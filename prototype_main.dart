@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show PlatformDispatcher;
 import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -16,7 +17,17 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'l10n/app_localizations.dart';
 
-final localeNotifier = ValueNotifier<Locale>(const Locale('en'));
+/// First-launch language: follow the device system language when it is one
+/// of the ten supported locales, otherwise fall back to English. A manual
+/// choice in onboarding or Settings overrides this for the session; once a
+/// stored preference exists it should win over this default.
+Locale systemDefaultLocale() {
+  final code = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
+  const supported = {'en', 'zh', 'es', 'pt', 'ja', 'fr', 'de', 'it', 'ko', 'ru'};
+  return Locale(supported.contains(code) ? code : 'en');
+}
+
+final localeNotifier = ValueNotifier<Locale>(systemDefaultLocale());
 
 void main() => runApp(const DizzyApp());
 
@@ -83,7 +94,7 @@ class Onboarding extends StatefulWidget {
 class _OnboardingState extends State<Onboarding> {
   int step = 0;
   String role = 'patient';
-  String langCode = 'en';
+  String langCode = localeNotifier.value.languageCode;
 
   static const langOptions = [
     ('en', 'English'),
