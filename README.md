@@ -1,10 +1,17 @@
-# Dizzy Today?
+# dizzy_today
 
-Smartphone front-camera vertigo attack archive: daily three-state check-in, one-tap
-attack recording (caregiver-first), iris-trajectory waveform with three-state
-screening marks, longitudinal attack archive, clinician viewing mode and PDF
-visit reports. Flutter — one codebase for Google Play and App Store.
-Ten UI languages; all data stays on-device; free of charge.
+A new Flutter project.
 
-Design deposit (private, embargoed): OSF project 4qmre.
-Specification: product_specification_v0_2026-11-09.md (project archive).
+## Getting Started
+
+This project is a starting point for a Flutter application.
+
+A few resources to get you started if this is your first Flutter project:
+
+- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
+- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
+- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+
+For help getting started with Flutter development, view the
+[online documentation](https://docs.flutter.dev/), which offers tutorials,
+samples, guidance on mobile development, and a full API reference.
