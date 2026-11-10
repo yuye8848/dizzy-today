@@ -3,8 +3,14 @@
 // Flow: onboarding -> three-state check-in -> recording (attack / baseline) ->
 // back-fill -> archive -> notebook -> doctor view -> PDF mock -> SOS mock.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
+import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 import 'l10n/app_localizations.dart';
 
 final localeNotifier = ValueNotifier<Locale>(const Locale('en'));
@@ -422,7 +428,14 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// ---------- recording (mock) ----------
+// ---------- recording (real camera + gyroscope sidecar) ----------
+class GyroSample {
+  final int tMs;
+  final double x, y, z;
+  const GyroSample(this.tMs, this.x, this.y, this.z);
+  Map<String, dynamic> toJson() => {'t': tMs, 'x': x, 'y': y, 'z': z};
+}
+
 class RecordPage extends StatefulWidget {
   final String mode; // 'attack' | 'baseline'
   const RecordPage({super.key, this.mode = 'attack'});
@@ -434,11 +447,82 @@ class _RecordPageState extends State<RecordPage> {
   bool recording = false;
   int seconds = 0;
   Timer? timer;
+  CameraController? cam;
+  bool camReady = false;
+  String? summary;
+  final List<GyroSample> gyro = [];
+  StreamSubscription<GyroscopeEvent>? gyroSub;
+  DateTime? recStart;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCam();
+  }
+
+  Future<void> _initCam() async {
+    try {
+      final cams = await availableCameras();
+      if (cams.isEmpty) return;
+      final front = cams.firstWhere(
+          (c) => c.lensDirection == CameraLensDirection.front,
+          orElse: () => cams.first);
+      cam = CameraController(front, ResolutionPreset.medium, enableAudio: false);
+      await cam!.initialize();
+      if (mounted) setState(() => camReady = true);
+    } catch (_) {
+      // No camera / permission denied: the mock preview stays.
+    }
+  }
 
   @override
   void dispose() {
     timer?.cancel();
+    gyroSub?.cancel();
+    cam?.dispose();
     super.dispose();
+  }
+
+  Future<String> _startCapture() async {
+    gyro.clear();
+    recStart = DateTime.now();
+    try {
+      gyroSub = gyroscopeEventStream(samplingPeriod: const Duration(milliseconds: 20))
+          .listen((e) {
+        if (recStart != null) {
+          gyro.add(GyroSample(
+              DateTime.now().difference(recStart!).inMilliseconds, e.x, e.y, e.z));
+        }
+      }, onError: (_) {});
+    } catch (_) {}
+    if (camReady && cam != null) {
+      try {
+        await cam!.startVideoRecording();
+      } catch (_) {}
+    }
+    return '';
+  }
+
+  Future<String> _stopCapture() async {
+    await gyroSub?.cancel();
+    final s = S.of(context);
+    String videoNote = '';
+    if (camReady && cam != null && cam!.value.isRecordingVideo) {
+      try {
+        final file = await cam!.stopVideoRecording();
+        if (!kIsWeb) {
+          final dir = await getApplicationDocumentsDirectory();
+          final stamp = DateTime.now().millisecondsSinceEpoch;
+          final mediaDir = Directory('${dir.path}/media/proto');
+          await mediaDir.create(recursive: true);
+          await File(file.path).copy('${mediaDir.path}/$stamp.mp4');
+          await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
+              {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
+        }
+        videoNote = 'video';
+      } catch (_) {}
+    }
+    return videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
   }
 
   void _toggle() {
@@ -447,18 +531,22 @@ class _RecordPageState extends State<RecordPage> {
         recording = true;
         seconds = 0;
       });
+      _startCapture();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => seconds++));
     } else {
       timer?.cancel();
-      if (widget.mode == 'baseline') {
-        Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const BaselineDonePage()))
-            .then((_) => Navigator.of(context).pop(true));
-      } else {
-        Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const BackfillPage()))
-            .then((saved) => Navigator.of(context).pop(saved));
-      }
+      _stopCapture().then((sum) {
+        if (!mounted) return;
+        if (widget.mode == 'baseline') {
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => BaselineDonePage(summary: sum)))
+              .then((_) => Navigator.of(context).pop(true));
+        } else {
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => BackfillPage(summary: sum)))
+              .then((saved) => Navigator.of(context).pop(saved));
+        }
+      });
     }
   }
 
@@ -479,11 +567,23 @@ class _RecordPageState extends State<RecordPage> {
                   color: const Color(0xFF222831),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: Center(
-                  child: Text(s.cameraMock,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.white70, fontSize: 18)),
-                ),
+                child: camReady && cam != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: FittedBox(
+                          fit: BoxFit.cover,
+                          child: SizedBox(
+                            width: cam!.value.previewSize?.height ?? 480,
+                            height: cam!.value.previewSize?.width ?? 640,
+                            child: CameraPreview(cam!),
+                          ),
+                        ),
+                      )
+                    : Center(
+                        child: Text(s.cameraMock,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70, fontSize: 18)),
+                      ),
               ),
             ),
             const SizedBox(height: 12),
@@ -504,6 +604,8 @@ class _RecordPageState extends State<RecordPage> {
                       : s.guidanceNote,
               textAlign: TextAlign.center,
             ),
+            if (!camReady)
+              Text(s.cameraOff, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 13)),
             const SizedBox(height: 12),
             FilledButton(
               style: FilledButton.styleFrom(
@@ -522,7 +624,8 @@ class _RecordPageState extends State<RecordPage> {
 }
 
 class BaselineDonePage extends StatelessWidget {
-  const BaselineDonePage({super.key});
+  final String? summary;
+  const BaselineDonePage({super.key, this.summary});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -540,6 +643,10 @@ class BaselineDonePage extends StatelessWidget {
                 style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(s.baselineSavedBody, textAlign: TextAlign.center),
+            if (summary != null) ...[
+              const SizedBox(height: 10),
+              Text(summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+            ],
             const Spacer(),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -556,7 +663,8 @@ class BaselineDonePage extends StatelessWidget {
 }
 
 class BackfillPage extends StatelessWidget {
-  const BackfillPage({super.key});
+  final String? summary;
+  const BackfillPage({super.key, this.summary});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -565,6 +673,10 @@ class BackfillPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (summary != null) ...[
+            Text(summary!, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+            const SizedBox(height: 12),
+          ],
           Text(s.howLongLast, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
           Wrap(spacing: 8, children: [
             Chip(label: Text(s.dur1)), Chip(label: Text(s.dur2)),
