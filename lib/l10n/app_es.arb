@@ -1,0 +1,245 @@
+{
+ "@@locale": "es",
+ "@detailBody": {
+  "placeholders": {
+   "sev": {
+    "type": "int"
+   },
+   "trigger": {
+    "type": "String"
+   },
+   "who": {
+    "type": "String"
+   }
+  }
+ },
+ "@doctorLine": {
+  "placeholders": {
+   "date": {
+    "type": "String"
+   },
+   "sev": {
+    "type": "int"
+   }
+  }
+ },
+ "@doctorSub": {
+  "placeholders": {
+   "tri": {
+    "type": "String"
+   },
+   "trigger": {
+    "type": "String"
+   },
+   "who": {
+    "type": "String"
+   }
+  }
+ },
+ "@recordingEllipsis": {
+  "placeholders": {
+   "time": {
+    "type": "String"
+   }
+  }
+ },
+ "@screeningMark": {
+  "placeholders": {
+   "tri": {
+    "type": "String"
+   }
+  }
+ },
+ "@severityOf": {
+  "placeholders": {
+   "sev": {
+    "type": "int"
+   },
+   "tri": {
+    "type": "String"
+   },
+   "trigger": {
+    "type": "String"
+   },
+   "who": {
+    "type": "String"
+   }
+  }
+ },
+ "@streak": {
+  "placeholders": {
+   "days": {
+    "type": "int"
+   }
+  }
+ },
+ "aBitDizzy": "A bit dizzy",
+ "alsoRecordEyes": "Also record my eyes now (30 s)",
+ "appTitle": "Dizzy Today?",
+ "archiveTitle": "Attack archive",
+ "attack": "Attack!",
+ "backfillTitle": "Complete this record (≤60 s)",
+ "baselineCardSub": "Comparison reference · Recorded by: self · Quality: good",
+ "baselineCardTitle": "Baseline — Nov 8, felt well",
+ "baselineDetailBody": "State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.",
+ "baselineDetailTitle": "Baseline — Nov 8",
+ "baselineHint": "A well-day recording is the comparison reference for attack videos. Suggested about once a month.",
+ "baselineIntro": "A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.",
+ "baselineRecording": "Baseline recording",
+ "baselineSaved": "Baseline saved",
+ "baselineSavedBody": "When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).",
+ "baselineSavedTitle": "This is now your comparison baseline.",
+ "baselineTraceNote": "Baseline trace — flat, no nystagmus pattern (prototype drawing)",
+ "cameraMock": "(camera preview — mock)\nKeep both eyes in the frame",
+ "checkedInNotDizzy": "Checked in: not dizzy today.",
+ "chooseLanguage": "Choose your language",
+ "compareBaseline": "Compare with my baseline (Nov 8, well day)",
+ "compareExplainer": "Same person, same phone: the attack trace above stands out against your own well-day trace.",
+ "continueBtn": "Continue",
+ "detailBody": "Severity: {sev}/5\nTrigger: {trigger}\nRecorded by: {who}\nSymptoms: nausea, tinnitus\nMedication taken: (recorded, none listed)",
+ "dizzyTodayQ": "Dizzy today?",
+ "doctorLine": "{date} — severity {sev}/5",
+ "doctorPeriod": "Last 3 months",
+ "doctorSub": "{trigger} · {tri} · recorded by {who}",
+ "doctorSummary": "9 attacks · 21 dizzy days · check-in adherence 92%",
+ "doctorTitle": "For your doctor",
+ "done": "Done",
+ "dur1": "< 1 min",
+ "dur2": "1–5 min",
+ "dur3": "5–20 min",
+ "dur4": "> 20 min",
+ "durAllDay": "All day",
+ "durHalfDay": "Half a day",
+ "durHour": "About an hour",
+ "durJustStarted": "Just started",
+ "exportPdf": "Export visit report (PDF)",
+ "flatTrace": "Flat trace — no nystagmus pattern (prototype drawing)",
+ "guidanceNote": "Voice guidance will talk you through the gaze steps.",
+ "guideC1Sub": "Face the patient, keep both eyes in the frame.",
+ "guideC1Title": "Hold the phone steady",
+ "guideC2Sub": "Start, Stop, Re-record. The app talks you through it.",
+ "guideC2Title": "Three buttons only",
+ "guideC3Sub": "A short form (under 60 seconds) completes the record.",
+ "guideC3Title": "After recording",
+ "guideP1Sub": "One tap: Not dizzy / A bit dizzy / Attack!",
+ "guideP1Title": "Check in every day",
+ "guideP2Sub": "Tap \"Attack!\" — recording opens at once. No forms first.",
+ "guideP2Title": "If an attack starts",
+ "guideP3Sub": "Sit or lie down. Long-press SOS if it feels severe.",
+ "guideP3Title": "Stay safe",
+ "homeDate": "Tue, Nov 10",
+ "howItWorksPatient": "How it works for you",
+ "howLong": "How long has it lasted?",
+ "howLongLast": "How long did it last?",
+ "howRecordingWorks": "How recording works",
+ "howStrong": "How strong?",
+ "iAmFamily": "I am a family member",
+ "iAmFamilySub": "I record attacks for my family member and keep the archive.",
+ "iAmOk": "I am OK now",
+ "iAmPatient": "I am the patient",
+ "iAmPatientSub": "I record my own attacks and check in daily.",
+ "learnGuide": "Record a usable video — 60-second guide for family",
+ "learnGuideSub": "How-to guide",
+ "learnNotices": "Notices",
+ "learnNoticesSub": "What this app does and does not do",
+ "learnRedFlags": "Red flags — when to call emergency services",
+ "learnRedFlagsSub": "Education, not triage",
+ "learnSafety": "Staying safe during an attack",
+ "learnSafetySub": "Fall prevention",
+ "learnTitle": "Learn",
+ "mildTitle": "A bit dizzy — 30-second note",
+ "monthSummary": "This month: 2 attacks · 6 dizzy days · 24 check-ins\nTop triggers: getting up, poor sleep",
+ "newNote": "New note",
+ "notDizzy": "Not dizzy",
+ "noteBodyField": "Write anything — symptoms, sleep, food, questions for the doctor…",
+ "noteCardSub": "Felt pressure in the left ear after the flight. Slept badly two nights.",
+ "noteCardTitle": "Note — Nov 6",
+ "noteLinkNote": "Linked to: today's check-in (automatic, can be removed). Stored on this phone only.",
+ "noteSaved": "Note saved (prototype).",
+ "noteTitle": "Note",
+ "noteTitleField": "Title (optional)",
+ "notebook": "Notebook",
+ "notesPrivacy": "Free notes, kept on this phone only. Notes appear in the archive timeline; they are included in the doctor report only if you choose so when exporting.",
+ "notice1": "This app is a recording aid. It does not diagnose anything.",
+ "notice2": "If there are emergency warning signs (fainting, weakness, slurred speech, worst-ever dizziness), call emergency services first.",
+ "notice3": "During an attack: sit or lie down, do not drive, do not walk around filming.",
+ "notice4": "All videos and health notes stay on this phone only. No account, no cloud.",
+ "oneTimeSetup": "One-time setup",
+ "otherSymptoms": "Other symptoms?",
+ "pdfBody": "Dizzy Today? — Visit report\n\nOverview: frequency curve, trigger mix, severity trend (page 1)\nThen: attack by attack — waveform + key frames + structured history\n\nEmergency info: diagnoses / regular medication / allergies / clinician",
+ "pdfTitle": "Visit report (PDF preview)",
+ "pleaseNote": "Please note",
+ "possibleTrigger": "Possible trigger:",
+ "qcEyes": "Eyes in frame",
+ "qcLight": "Light OK",
+ "qcSteady": "Steady",
+ "reRecord": "Re-record",
+ "recFamily": "Family",
+ "recSelf": "Self",
+ "recordBaseline": "Record my eyes now — baseline (30 s)",
+ "recordingCaregiver": "Recording — caregiver mode",
+ "recordingEllipsis": "Recording… {time}  ·  Look straight… now left… now right…",
+ "roleSwitchNote": "You can switch roles anytime in Settings. Records always show who recorded them.",
+ "save": "Save",
+ "saveNote": "Save note",
+ "saveToArchive": "Save to archive",
+ "savedArchive": "Saved to your archive.",
+ "savedMild": "Saved: a bit dizzy today.",
+ "screeningMark": "Screening mark: {tri} · Beats: 14 · Fast phase: left",
+ "setContacts": "Emergency contacts",
+ "setContactsSub": "1–3 family members",
+ "setLanguage": "Language",
+ "setLanguageSub": "English (10 languages available)",
+ "setPause": "Pause mode",
+ "setPauseSub": "Pause check-ins while in hospital or travelling",
+ "setRole": "Role",
+ "setRoleSub": "Patient / Family member — tap to switch",
+ "setStorage": "Storage",
+ "setStorageSub": "All data on this device only",
+ "settingsTitle": "Settings",
+ "setupContacts": "Emergency contacts",
+ "setupContactsSub": "Add 1–3 family members (prototype: skipped)",
+ "setupReminder": "Daily reminder",
+ "setupReminderSub": "Default 20:00, deadline 21:00 with 2 h grace",
+ "setupTrigger": "Quick trigger",
+ "setupTriggerSub": "Triple back-tap / lock-screen shortcut (prototype: skipped)",
+ "severityOf": "Severity {sev}/5 · {trigger} · Recorded by: {who}\n{tri}",
+ "shareReport": "Share report",
+ "shareSnack": "Prototype: share sheet would open here.",
+ "showDoctor": "Show to my doctor",
+ "sosBody": "If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.",
+ "sosHint": "SOS — long press if this attack is severe",
+ "sosSitDown": "Sit or lie down somewhere safe.",
+ "sosSnack": "Long-press to arm the safety countdown (prototype).",
+ "sosTitle": "Safety countdown",
+ "start": "START",
+ "startUsing": "Start using Dizzy Today?",
+ "stop": "STOP",
+ "streak": "Check-in streak: {days} days",
+ "symEarFullness": "Ear fullness",
+ "symHeadache": "Headache",
+ "symHearingChange": "Hearing change",
+ "symNausea": "Nausea",
+ "symTinnitus": "Tinnitus",
+ "tabArchive": "Archive",
+ "tabHome": "Home",
+ "tabLearn": "Learn",
+ "tabNotes": "Notes",
+ "tabSettings": "Settings",
+ "triNoneSeen": "No nystagmus seen",
+ "triSuspected": "Suspected nystagmus",
+ "trigDiet": "Diet",
+ "trigGettingUp": "Getting up",
+ "trigHeadTurn": "Head turn",
+ "trigPoorSleep": "Poor sleep",
+ "trigSkippedMeal": "Skipped meal",
+ "trigStress": "Stress",
+ "trigWeather": "Weather",
+ "voiceFollowsLanguage": "Voice guidance will speak this language too.",
+ "welcome": "Welcome",
+ "wfLabel": "Eye-movement waveform (assisted record — not a diagnosis)",
+ "wfWellDay": "Eye-movement waveform — well day",
+ "whatTrigger": "What may have triggered it?",
+ "whoUsesPhone": "Who will use this phone?",
+ "writeNote": "Write a notebook note"
+}

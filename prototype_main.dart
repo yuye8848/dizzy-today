@@ -1,11 +1,13 @@
-// Dizzy Today? — clickable flow prototype (fake data, no camera, no storage).
-// Flow: onboarding (language -> role -> guide -> notices -> setup) ->
-// home three-state check-in -> attack recording (mock) -> back-fill ->
-// archive timeline -> doctor view -> attack detail with waveform -> PDF mock.
-// SOS countdown mock included. English UI; real localization lands in Step 3.
+// Dizzy Today? — clickable flow prototype v3 (fake data, localized).
+// All UI strings come from ARB tables (lib/l10n) via gen-l10n — no hardcoded copy.
+// Flow: onboarding -> three-state check-in -> recording (attack / baseline) ->
+// back-fill -> archive -> notebook -> doctor view -> PDF mock -> SOS mock.
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'l10n/app_localizations.dart';
+
+final localeNotifier = ValueNotifier<Locale>(const Locale('en'));
 
 void main() => runApp(const DizzyApp());
 
@@ -13,35 +15,54 @@ class DizzyApp extends StatelessWidget {
   const DizzyApp({super.key});
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Dizzy Today?',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C5488)),
-        textTheme: const TextTheme(bodyLarge: TextStyle(fontSize: 18)),
+    return ValueListenableBuilder<Locale>(
+      valueListenable: localeNotifier,
+      builder: (context, locale, _) => MaterialApp(
+        onGenerateTitle: (c) => S.of(c).appTitle,
+        debugShowCheckedModeBanner: false,
+        locale: locale,
+        localizationsDelegates: S.localizationsDelegates,
+        supportedLocales: S.supportedLocales,
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C5488)),
+          textTheme: const TextTheme(bodyLarge: TextStyle(fontSize: 18)),
+        ),
+        home: const Onboarding(),
       ),
-      home: const Onboarding(),
     );
   }
 }
 
-// ---------- shared fake data ----------
+// ---------- shared fake data (codes, localized at display) ----------
 class Attack {
   final String dateLabel;
   final int severity;
-  final String trigger;
-  final String recorder;
-  final String triState;
-  const Attack(this.dateLabel, this.severity, this.trigger, this.recorder, this.triState);
+  final String triggerKey; // gettingUp | headTurn | poorSleep | stress
+  final String recorderKey; // self | family
+  final String triKey; // suspected | noneSeen
+  const Attack(this.dateLabel, this.severity, this.triggerKey, this.recorderKey, this.triKey);
 }
 
-final List<Attack> kAttacks = [
-  const Attack('Oct 28, 09:12', 4, 'Getting up', 'Family', 'Suspected nystagmus'),
-  const Attack('Oct 19, 21:40', 3, 'Head turn', 'Self', 'Suspected nystagmus'),
-  const Attack('Oct 03, 07:25', 5, 'Poor sleep', 'Family', 'Suspected nystagmus'),
-  const Attack('Sep 21, 14:03', 2, 'Stress', 'Self', 'No nystagmus seen'),
+const List<Attack> kAttacks = [
+  Attack('Oct 28, 09:12', 4, 'gettingUp', 'family', 'suspected'),
+  Attack('Oct 19, 21:40', 3, 'headTurn', 'self', 'suspected'),
+  Attack('Oct 03, 07:25', 5, 'poorSleep', 'family', 'suspected'),
+  Attack('Sep 21, 14:03', 2, 'stress', 'self', 'noneSeen'),
 ];
+
+String triggerLabel(S s, String k) => switch (k) {
+      'gettingUp' => s.trigGettingUp,
+      'headTurn' => s.trigHeadTurn,
+      'poorSleep' => s.trigPoorSleep,
+      'stress' => s.trigStress,
+      'diet' => s.trigDiet,
+      'weather' => s.trigWeather,
+      _ => k,
+    };
+
+String recorderLabel(S s, String k) => k == 'family' ? s.recFamily : s.recSelf;
+String triLabel(S s, String k) => k == 'suspected' ? s.triSuspected : s.triNoneSeen;
 
 // ---------- onboarding ----------
 class Onboarding extends StatefulWidget {
@@ -53,19 +74,27 @@ class Onboarding extends StatefulWidget {
 class _OnboardingState extends State<Onboarding> {
   int step = 0;
   String role = 'patient';
-  String lang = 'English';
+  String langCode = 'en';
+
+  static const langOptions = [
+    ('en', 'English'),
+    ('zh', '简体中文'),
+    ('es', 'Español'),
+    ('pt', 'Português'),
+    ('ja', '日本語'),
+    ('fr', 'Français'),
+    ('de', 'Deutsch'),
+    ('it', 'Italiano'),
+    ('ko', '한국어'),
+    ('ru', 'Русский'),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final pages = <Widget>[
-      _langPage(),
-      _rolePage(),
-      _guidePage(),
-      _noticesPage(),
-      _setupPage(),
-    ];
+    final s = S.of(context);
+    final pages = <Widget>[_langPage(s), _rolePage(s), _guidePage(s), _noticesPage(s), _setupPage(s)];
     return Scaffold(
-      appBar: AppBar(title: const Text('Welcome')),
+      appBar: AppBar(title: Text(s.welcome)),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -77,9 +106,9 @@ class _OnboardingState extends State<Onboarding> {
             if (step < pages.length - 1)
               FilledButton(
                 onPressed: () => setState(() => step++),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Text('Continue', style: TextStyle(fontSize: 20)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(s.continueBtn, style: const TextStyle(fontSize: 20)),
                 ),
               )
             else
@@ -87,9 +116,9 @@ class _OnboardingState extends State<Onboarding> {
                 onPressed: () => Navigator.of(context).pushReplacement(
                   MaterialPageRoute(builder: (_) => HomeShell(role: role)),
                 ),
-                child: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Text('Start using Dizzy Today?', style: TextStyle(fontSize: 20)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  child: Text(s.startUsing, style: const TextStyle(fontSize: 20)),
                 ),
               ),
           ],
@@ -98,22 +127,24 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _langPage() {
-    const langs = ['English', '简体中文', 'Español', 'Português', '日本語',
-      'Français', 'Deutsch', 'Italiano', '한국어', 'Русский'];
+  Widget _langPage(S s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Choose your language', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+        Text(s.chooseLanguage, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
-        const Text('Voice guidance will speak this language too.'),
+        Text(s.voiceFollowsLanguage),
         const SizedBox(height: 12),
         Expanded(
           child: ListView(
-            children: langs.map((l) => RadioListTile<String>(
-              title: Text(l, style: const TextStyle(fontSize: 20)),
-              value: l, groupValue: lang,
-              onChanged: (v) => setState(() => lang = v!),
+            children: langOptions.map((o) => RadioListTile<String>(
+              title: Text(o.$2, style: const TextStyle(fontSize: 20)),
+              value: o.$1,
+              groupValue: langCode,
+              onChanged: (v) => setState(() {
+                langCode = v!;
+                localeNotifier.value = Locale(v);
+              }),
             )).toList(),
           ),
         ),
@@ -121,23 +152,21 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _rolePage() {
+  Widget _rolePage(S s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Who will use this phone?', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+        Text(s.whoUsesPhone, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
-        _roleCard('patient', Icons.person, 'I am the patient',
-            'I record my own attacks and check in daily.'),
-        _roleCard('caregiver', Icons.family_restroom, 'I am a family member',
-            'I record attacks for my family member and keep the archive.'),
+        _roleCard(s, 'patient', Icons.person, s.iAmPatient, s.iAmPatientSub),
+        _roleCard(s, 'caregiver', Icons.family_restroom, s.iAmFamily, s.iAmFamilySub),
         const SizedBox(height: 12),
-        const Text('You can switch roles anytime in Settings. Records always show who recorded them.'),
+        Text(s.roleSwitchNote),
       ],
     );
   }
 
-  Widget _roleCard(String value, IconData icon, String title, String sub) {
+  Widget _roleCard(S s, String value, IconData icon, String title, String sub) {
     final selected = role == value;
     return Card(
       color: selected ? const Color(0xFFE8EDF7) : null,
@@ -152,22 +181,14 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _guidePage() {
+  Widget _guidePage(S s) {
     final items = role == 'patient'
-        ? const [
-            ('1', 'Check in every day', 'One tap: Not dizzy / A bit dizzy / Attack!'),
-            ('2', 'If an attack starts', 'Tap "Attack!" — recording opens at once. No forms first.'),
-            ('3', 'Stay safe', 'Sit or lie down. Long-press SOS if it feels severe.'),
-          ]
-        : const [
-            ('1', 'Hold the phone steady', 'Face the patient, keep both eyes in the frame.'),
-            ('2', 'Three buttons only', 'Start, Stop, Re-record. The app talks you through it.'),
-            ('3', 'After recording', 'A short form (under 60 seconds) completes the record.'),
-          ];
+        ? [( '1', s.guideP1Title, s.guideP1Sub), ('2', s.guideP2Title, s.guideP2Sub), ('3', s.guideP3Title, s.guideP3Sub)]
+        : [('1', s.guideC1Title, s.guideC1Sub), ('2', s.guideC2Title, s.guideC2Sub), ('3', s.guideC3Title, s.guideC3Sub)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(role == 'patient' ? 'How it works for you' : 'How recording works',
+        Text(role == 'patient' ? s.howItWorksPatient : s.howRecordingWorks,
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         ...items.map((it) => ListTile(
@@ -179,45 +200,40 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _noticesPage() {
-    const lines = [
-      'This app is a recording aid. It does not diagnose anything.',
-      'If there are emergency warning signs (fainting, weakness, slurred speech, worst-ever dizziness), call emergency services first.',
-      'During an attack: sit or lie down, do not drive, do not walk around filming.',
-      'All videos and health notes stay on this phone only. No account, no cloud.',
-    ];
+  Widget _noticesPage(S s) {
+    final lines = [s.notice1, s.notice2, s.notice3, s.notice4];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Please note', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+        Text(s.pleaseNote, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
-        ...lines.map((s) => Padding(
+        ...lines.map((t) => Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Icon(Icons.info_outline),
                 const SizedBox(width: 10),
-                Expanded(child: Text(s, style: const TextStyle(fontSize: 18))),
+                Expanded(child: Text(t, style: const TextStyle(fontSize: 18))),
               ]),
             )),
       ],
     );
   }
 
-  Widget _setupPage() {
+  Widget _setupPage(S s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: const [
-        Text('One-time setup', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-        SizedBox(height: 16),
-        ListTile(leading: Icon(Icons.contact_emergency, size: 32),
-            title: Text('Emergency contacts', style: TextStyle(fontSize: 20)),
-            subtitle: Text('Add 1–3 family members (prototype: skipped)')),
-        ListTile(leading: Icon(Icons.touch_app, size: 32),
-            title: Text('Quick trigger', style: TextStyle(fontSize: 20)),
-            subtitle: Text('Triple back-tap / lock-screen shortcut (prototype: skipped)')),
-        ListTile(leading: Icon(Icons.alarm, size: 32),
-            title: Text('Daily reminder', style: TextStyle(fontSize: 20)),
-            subtitle: Text('Default 20:00, deadline 21:00 with 2 h grace')),
+      children: [
+        Text(s.oneTimeSetup, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        ListTile(leading: const Icon(Icons.contact_emergency, size: 32),
+            title: Text(s.setupContacts, style: const TextStyle(fontSize: 20)),
+            subtitle: Text(s.setupContactsSub)),
+        ListTile(leading: const Icon(Icons.touch_app, size: 32),
+            title: Text(s.setupTrigger, style: const TextStyle(fontSize: 20)),
+            subtitle: Text(s.setupTriggerSub)),
+        ListTile(leading: const Icon(Icons.alarm, size: 32),
+            title: Text(s.setupReminder, style: const TextStyle(fontSize: 20)),
+            subtitle: Text(s.setupReminderSub)),
       ],
     );
   }
@@ -235,18 +251,19 @@ class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final pages = [const HomePage(), const ArchivePage(), const NotesPage(), const LearnPage(), const SettingsPage()];
     return Scaffold(
       body: pages[tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.folder_open), label: 'Archive'),
-          NavigationDestination(icon: Icon(Icons.note_alt), label: 'Notes'),
-          NavigationDestination(icon: Icon(Icons.school), label: 'Learn'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.home), label: s.tabHome),
+          NavigationDestination(icon: const Icon(Icons.folder_open), label: s.tabArchive),
+          NavigationDestination(icon: const Icon(Icons.note_alt), label: s.tabNotes),
+          NavigationDestination(icon: const Icon(Icons.school), label: s.tabLearn),
+          NavigationDestination(icon: const Icon(Icons.settings), label: s.tabSettings),
         ],
       ),
     );
@@ -263,23 +280,24 @@ class _HomePageState extends State<HomePage> {
   String? todayState;
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Dizzy Today?')),
+      appBar: AppBar(title: Text(s.appTitle)),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Tue, Nov 10', style: TextStyle(color: Colors.grey)),
+            Text(s.homeDate, style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 6),
-            const Text('Dizzy today?', style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
+            Text(s.dizzyTodayQ, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text('Check-in streak: 12 days'),
+            Text(s.streak(12)),
             const SizedBox(height: 24),
             if (todayState == null) ...[
-              _bigStateButton('Not dizzy', const Color(0xFF4DBBD5), () => setState(() => todayState = 'none')),
-              _bigStateButton('A bit dizzy', const Color(0xFFE8A13A), () => _mildLog(context)),
-              _bigStateButton('Attack!', const Color(0xFFE64B35), () => _startRecording(context)),
+              _bigStateButton(s.notDizzy, const Color(0xFF4DBBD5), () => setState(() => todayState = 'none')),
+              _bigStateButton(s.aBitDizzy, const Color(0xFFE8A13A), () => _mildLog(context)),
+              _bigStateButton(s.attack, const Color(0xFFE64B35), () => _startRecording(context)),
             ] else
               Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -289,10 +307,10 @@ class _HomePageState extends State<HomePage> {
                       padding: const EdgeInsets.all(20),
                       child: Text(
                         todayState == 'none'
-                            ? 'Checked in: not dizzy today.'
+                            ? s.checkedInNotDizzy
                             : todayState == 'mild'
-                                ? 'Saved: a bit dizzy today.'
-                                : 'Saved to your archive.',
+                                ? s.savedMild
+                                : s.savedArchive,
                         style: const TextStyle(fontSize: 20),
                       ),
                     ),
@@ -303,21 +321,18 @@ class _HomePageState extends State<HomePage> {
                       onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                           builder: (_) => const RecordPage(mode: 'baseline'))),
                       icon: const Icon(Icons.videocam),
-                      label: const Text('Record my eyes now — baseline (30 s)',
-                          style: TextStyle(fontSize: 17)),
+                      label: Text(s.recordBaseline, style: const TextStyle(fontSize: 17)),
                     ),
-                    const Padding(
-                      padding: EdgeInsets.only(left: 12, top: 4),
-                      child: Text(
-                          'A well-day recording is the comparison reference for attack videos. Suggested about once a month.',
-                          style: TextStyle(color: Colors.grey, fontSize: 14)),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 12, top: 4),
+                      child: Text(s.baselineHint, style: const TextStyle(color: Colors.grey, fontSize: 14)),
                     ),
                     const SizedBox(height: 6),
                     OutlinedButton.icon(
                       onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const NoteEditorPage())),
                       icon: const Icon(Icons.note_alt),
-                      label: const Text('Write a notebook note', style: TextStyle(fontSize: 17)),
+                      label: Text(s.writeNote, style: const TextStyle(fontSize: 17)),
                     ),
                   ],
                 ],
@@ -327,10 +342,9 @@ class _HomePageState extends State<HomePage> {
               onLongPress: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SosPage())),
               onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Long-press to arm the safety countdown (prototype).'))),
+                  SnackBar(content: Text(s.sosSnack))),
               icon: const Icon(Icons.sos, color: Color(0xFFE64B35)),
-              label: const Text('SOS — long press if this attack is severe',
-                  style: TextStyle(fontSize: 17, color: Color(0xFFE64B35))),
+              label: Text(s.sosHint, style: const TextStyle(fontSize: 17, color: Color(0xFFE64B35))),
             ),
           ],
         ),
@@ -343,8 +357,7 @@ class _HomePageState extends State<HomePage> {
       padding: const EdgeInsets.only(bottom: 14),
       child: FilledButton(
         style: FilledButton.styleFrom(
-            backgroundColor: color,
-            padding: const EdgeInsets.symmetric(vertical: 22)),
+            backgroundColor: color, padding: const EdgeInsets.symmetric(vertical: 22)),
         onPressed: onTap,
         child: Text(label, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
       ),
@@ -352,6 +365,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _mildLog(BuildContext context) {
+    final s = S.of(context);
     showModalBottomSheet(
       context: context,
       builder: (_) => Padding(
@@ -360,20 +374,20 @@ class _HomePageState extends State<HomePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('A bit dizzy — 30-second note', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+            Text(s.mildTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            const Text('How strong?  (slider placeholder)'),
+            Text(s.howStrong),
             Slider(value: 2, min: 1, max: 5, divisions: 4, onChanged: (_) {}),
-            const Text('Possible trigger:'),
-            Wrap(spacing: 8, children: const [
-              Chip(label: Text('Poor sleep')), Chip(label: Text('Stress')),
-              Chip(label: Text('Skipped meal')), Chip(label: Text('Weather')),
+            Text(s.possibleTrigger),
+            Wrap(spacing: 8, children: [
+              Chip(label: Text(s.trigPoorSleep)), Chip(label: Text(s.trigStress)),
+              Chip(label: Text(s.trigSkippedMeal)), Chip(label: Text(s.trigWeather)),
             ]),
             const SizedBox(height: 8),
-            const Text('How long has it lasted?'),
-            Wrap(spacing: 8, children: const [
-              Chip(label: Text('Just started')), Chip(label: Text('About an hour')),
-              Chip(label: Text('Half a day')), Chip(label: Text('All day')),
+            Text(s.howLong),
+            Wrap(spacing: 8, children: [
+              Chip(label: Text(s.durJustStarted)), Chip(label: Text(s.durHour)),
+              Chip(label: Text(s.durHalfDay)), Chip(label: Text(s.durAllDay)),
             ]),
             TextButton.icon(
               onPressed: () {
@@ -383,7 +397,7 @@ class _HomePageState extends State<HomePage> {
                     builder: (_) => const RecordPage(mode: 'baseline')));
               },
               icon: const Icon(Icons.videocam),
-              label: const Text('Also record my eyes now (30 s)'),
+              label: Text(s.alsoRecordEyes),
             ),
             const SizedBox(height: 4),
             FilledButton(
@@ -391,7 +405,7 @@ class _HomePageState extends State<HomePage> {
                 Navigator.pop(context);
                 setState(() => todayState = 'mild');
               },
-              child: const Text('Save', style: TextStyle(fontSize: 19)),
+              child: Text(s.save, style: const TextStyle(fontSize: 19)),
             ),
           ],
         ),
@@ -450,10 +464,10 @@ class _RecordPageState extends State<RecordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    final mmss = '00:${seconds.toString().padLeft(2, '0')}';
     return Scaffold(
-      appBar: AppBar(title: Text(widget.mode == 'baseline'
-          ? 'Baseline recording'
-          : 'Recording — caregiver mode')),
+      appBar: AppBar(title: Text(widget.mode == 'baseline' ? s.baselineRecording : s.recordingCaregiver)),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -465,29 +479,29 @@ class _RecordPageState extends State<RecordPage> {
                   color: const Color(0xFF222831),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Center(
-                  child: Text('(camera preview — mock)\nKeep both eyes in the frame',
+                child: Center(
+                  child: Text(s.cameraMock,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white70, fontSize: 18)),
+                      style: const TextStyle(color: Colors.white70, fontSize: 18)),
                 ),
               ),
             ),
             const SizedBox(height: 12),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: const [
-                Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('Eyes in frame')),
-                Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('Light OK')),
-                Chip(avatar: Icon(Icons.check_circle, color: Colors.green), label: Text('Steady')),
+              children: [
+                Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(s.qcEyes)),
+                Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(s.qcLight)),
+                Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(s.qcSteady)),
               ],
             ),
             const SizedBox(height: 8),
             Text(
               recording
-                  ? 'Recording… 00:${seconds.toString().padLeft(2, '0')}  ·  Look straight… now left… now right…'
+                  ? s.recordingEllipsis(mmss)
                   : widget.mode == 'baseline'
-                      ? 'A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.'
-                      : 'Voice guidance will talk you through the gaze steps.',
+                      ? s.baselineIntro
+                      : s.guidanceNote,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
@@ -496,10 +510,10 @@ class _RecordPageState extends State<RecordPage> {
                   backgroundColor: recording ? Colors.grey : const Color(0xFFE64B35),
                   padding: const EdgeInsets.symmetric(vertical: 20)),
               onPressed: _toggle,
-              child: Text(recording ? 'STOP' : 'START',
+              child: Text(recording ? s.stop : s.start,
                   style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
             ),
-            TextButton(onPressed: recording ? _toggle : null, child: const Text('Re-record')),
+            TextButton(onPressed: recording ? _toggle : null, child: Text(s.reRecord)),
           ],
         ),
       ),
@@ -511,8 +525,9 @@ class BaselineDonePage extends StatelessWidget {
   const BaselineDonePage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Baseline saved')),
+      appBar: AppBar(title: Text(s.baselineSaved)),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
@@ -520,19 +535,17 @@ class BaselineDonePage extends StatelessWidget {
           children: [
             const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 72),
             const SizedBox(height: 16),
-            const Text('This is now your comparison baseline.',
+            Text(s.baselineSavedTitle,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text(
-                'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).',
-                textAlign: TextAlign.center),
+            Text(s.baselineSavedBody, textAlign: TextAlign.center),
             const Spacer(),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Done', style: TextStyle(fontSize: 20)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(s.done, style: const TextStyle(fontSize: 20)),
               ),
             ),
           ],
@@ -546,34 +559,35 @@ class BackfillPage extends StatelessWidget {
   const BackfillPage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Complete this record (≤60 s)')),
+      appBar: AppBar(title: Text(s.backfillTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text('How long did it last?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-          Wrap(spacing: 8, children: const [
-            Chip(label: Text('< 1 min')), Chip(label: Text('1–5 min')),
-            Chip(label: Text('5–20 min')), Chip(label: Text('> 20 min')),
+          Text(s.howLongLast, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          Wrap(spacing: 8, children: [
+            Chip(label: Text(s.dur1)), Chip(label: Text(s.dur2)),
+            Chip(label: Text(s.dur3)), Chip(label: Text(s.dur4)),
           ]),
           const SizedBox(height: 16),
-          const Text('What may have triggered it?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-          Wrap(spacing: 8, children: const [
-            Chip(label: Text('Getting up')), Chip(label: Text('Head turn')),
-            Chip(label: Text('Stress')), Chip(label: Text('Poor sleep')), Chip(label: Text('Diet')),
+          Text(s.whatTrigger, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          Wrap(spacing: 8, children: [
+            Chip(label: Text(s.trigGettingUp)), Chip(label: Text(s.trigHeadTurn)),
+            Chip(label: Text(s.trigStress)), Chip(label: Text(s.trigPoorSleep)), Chip(label: Text(s.trigDiet)),
           ]),
           const SizedBox(height: 16),
-          const Text('Other symptoms?', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-          Wrap(spacing: 8, children: const [
-            Chip(label: Text('Tinnitus')), Chip(label: Text('Ear fullness')),
-            Chip(label: Text('Hearing change')), Chip(label: Text('Nausea')), Chip(label: Text('Headache')),
+          Text(s.otherSymptoms, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          Wrap(spacing: 8, children: [
+            Chip(label: Text(s.symTinnitus)), Chip(label: Text(s.symEarFullness)),
+            Chip(label: Text(s.symHearingChange)), Chip(label: Text(s.symNausea)), Chip(label: Text(s.symHeadache)),
           ]),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Text('Save to archive', style: TextStyle(fontSize: 20)),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(s.saveToArchive, style: const TextStyle(fontSize: 20)),
             ),
           ),
         ],
@@ -587,16 +601,16 @@ class ArchivePage extends StatelessWidget {
   const ArchivePage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Attack archive')),
+      appBar: AppBar(title: Text(s.archiveTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Card(
+          Card(
             child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text('This month: 2 attacks · 6 dizzy days · 24 check-ins\nTop triggers: getting up, poor sleep',
-                  style: TextStyle(fontSize: 17)),
+              padding: const EdgeInsets.all(16),
+              child: Text(s.monthSummary, style: const TextStyle(fontSize: 17)),
             ),
           ),
           const SizedBox(height: 8),
@@ -604,9 +618,8 @@ class ArchivePage extends StatelessWidget {
             color: const Color(0xFFE8F5E9),
             child: ListTile(
               leading: const Icon(Icons.videocam, size: 34),
-              title: const Text('Baseline — Nov 8, felt well',
-                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-              subtitle: const Text('Comparison reference · Recorded by: self · Quality: good'),
+              title: Text(s.baselineCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              subtitle: Text(s.baselineCardSub),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const BaselineDetailPage())),
@@ -616,8 +629,8 @@ class ArchivePage extends StatelessWidget {
             color: const Color(0xFFFFF8E1),
             child: ListTile(
               leading: const Icon(Icons.note_alt, size: 34),
-              title: const Text('Note — Nov 6', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-              subtitle: const Text('Felt pressure in the left ear after the flight. Slept badly two nights.'),
+              title: Text(s.noteCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              subtitle: Text(s.noteCardSub),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const NoteEditorPage())),
@@ -627,7 +640,7 @@ class ArchivePage extends StatelessWidget {
                 child: ListTile(
                   leading: const Icon(Icons.video_file, size: 34),
                   title: Text(a.dateLabel, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                  subtitle: Text('Severity ${a.severity}/5 · ${a.trigger} · Recorded by: ${a.recorder}\n${a.triState}'),
+                  subtitle: Text(s.severityOf(a.severity, triggerLabel(s, a.triggerKey), recorderLabel(s, a.recorderKey), triLabel(s, a.triKey))),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
@@ -638,12 +651,12 @@ class ArchivePage extends StatelessWidget {
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const DoctorView())),
             icon: const Icon(Icons.medical_services),
-            label: const Text('Show to my doctor', style: TextStyle(fontSize: 19)),
+            label: Text(s.showDoctor, style: const TextStyle(fontSize: 19)),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const PdfPreview())),
-            child: const Text('Export visit report (PDF)'),
+            child: Text(s.exportPdf),
           ),
         ],
       ),
@@ -655,8 +668,9 @@ class BaselineDetailPage extends StatelessWidget {
   const BaselineDetailPage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Baseline — Nov 8')),
+      appBar: AppBar(title: Text(s.baselineDetailTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -666,15 +680,15 @@ class BaselineDetailPage extends StatelessWidget {
             child: const Center(child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 64)),
           ),
           const SizedBox(height: 16),
-          const Text('Eye-movement waveform — well day', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(s.wfWellDay, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Container(
             height: 120,
             decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-            child: const Center(child: Text('Flat trace — no nystagmus pattern (prototype drawing)', style: TextStyle(color: Colors.grey))),
+            child: Center(child: Text(s.flatTrace, style: const TextStyle(color: Colors.grey))),
           ),
           const SizedBox(height: 12),
-          const Text('State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.'),
+          Text(s.baselineDetailBody),
         ],
       ),
     );
@@ -692,6 +706,7 @@ class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final attack = widget.attack;
     return Scaffold(
       appBar: AppBar(title: Text(attack.dateLabel)),
@@ -705,8 +720,7 @@ class _AttackDetailState extends State<AttackDetail> {
                 child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 64)),
           ),
           const SizedBox(height: 16),
-          const Text('Eye-movement waveform (assisted record — not a diagnosis)',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(s.wfLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Container(
             height: 120,
@@ -714,10 +728,10 @@ class _AttackDetailState extends State<AttackDetail> {
             child: CustomPaint(painter: WavePainter(), child: const SizedBox.expand()),
           ),
           const SizedBox(height: 6),
-          Text('Screening mark: ${attack.triState} · Beats: 14 · Fast phase: left'),
+          Text(s.screeningMark(triLabel(s, attack.triKey))),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Compare with my baseline (Nov 8, well day)'),
+            title: Text(s.compareBaseline),
             value: compare,
             onChanged: (v) => setState(() => compare = v),
           ),
@@ -725,13 +739,13 @@ class _AttackDetailState extends State<AttackDetail> {
             Container(
               height: 90,
               decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-              child: const Center(child: Text('Baseline trace — flat, no nystagmus pattern (prototype drawing)', style: TextStyle(color: Colors.grey))),
+              child: Center(child: Text(s.baselineTraceNote, style: const TextStyle(color: Colors.grey))),
             ),
             const SizedBox(height: 6),
-            const Text('Same person, same phone: the attack trace above stands out against your own well-day trace.'),
+            Text(s.compareExplainer),
           ],
           const SizedBox(height: 16),
-          Text('Severity: ${attack.severity}/5\nTrigger: ${attack.trigger}\nRecorded by: ${attack.recorder}\nSymptoms: nausea, tinnitus\nMedication taken: (recorded, none listed)'),
+          Text(s.detailBody(attack.severity, triggerLabel(s, attack.triggerKey), recorderLabel(s, attack.recorderKey))),
         ],
       ),
     );
@@ -748,7 +762,6 @@ class WavePainter extends CustomPainter {
     final path = Path();
     final mid = size.height / 2;
     path.moveTo(0, mid);
-    // sawtooth-like nystagmus trace: slow drift + fast reset
     double x = 0;
     while (x < size.width) {
       final slowEnd = x + 26;
@@ -770,21 +783,20 @@ class DoctorView extends StatelessWidget {
   const DoctorView({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('For your doctor')),
+      appBar: AppBar(title: Text(s.doctorTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text('Last 3 months', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+          Text(s.doctorPeriod, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
-          const Text('9 attacks · 21 dizzy days · check-in adherence 92%',
-              style: TextStyle(fontSize: 20)),
+          Text(s.doctorSummary, style: const TextStyle(fontSize: 20)),
           const Divider(height: 32),
           ...kAttacks.map((a) => ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text('${a.dateLabel} — severity ${a.severity}/5',
-                    style: const TextStyle(fontSize: 20)),
-                subtitle: Text('${a.trigger} · ${a.triState} · recorded by ${a.recorder.toLowerCase()}',
+                title: Text(s.doctorLine(a.dateLabel, a.severity), style: const TextStyle(fontSize: 20)),
+                subtitle: Text(s.doctorSub(triggerLabel(s, a.triggerKey), triLabel(s, a.triKey), recorderLabel(s, a.recorderKey)),
                     style: const TextStyle(fontSize: 16)),
                 trailing: const Icon(Icons.play_circle_outline, size: 34),
                 onTap: () => Navigator.of(context).push(
@@ -800,25 +812,23 @@ class PdfPreview extends StatelessWidget {
   const PdfPreview({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Visit report (PDF preview)')),
+      appBar: AppBar(title: Text(s.pdfTitle)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-            child: const Text(
-              'Dizzy Today? — Visit report\n\nOverview: frequency curve, trigger mix, severity trend (page 1)\nThen: attack by attack — waveform + key frames + structured history\n\nEmergency info: diagnoses / regular medication / allergies / clinician',
-              style: TextStyle(fontSize: 17),
-            ),
+            child: Text(s.pdfBody, style: const TextStyle(fontSize: 17)),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Prototype: share sheet would open here.'))),
+                SnackBar(content: Text(s.shareSnack))),
             icon: const Icon(Icons.share),
-            label: const Text('Share report', style: TextStyle(fontSize: 19)),
+            label: Text(s.shareReport, style: const TextStyle(fontSize: 19)),
           ),
         ],
       ),
@@ -852,19 +862,20 @@ class _SosPageState extends State<SosPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     final mm = (left ~/ 60).toString().padLeft(2, '0');
     final ss = (left % 60).toString().padLeft(2, '0');
     return Scaffold(
       backgroundColor: const Color(0xFFFFF3E0),
-      appBar: AppBar(title: const Text('Safety countdown')),
+      appBar: AppBar(title: Text(s.sosTitle)),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Sit or lie down somewhere safe.', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            Text(s.sosSitDown, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
             const SizedBox(height: 12),
-            const Text('If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.'),
+            Text(s.sosBody),
             const SizedBox(height: 24),
             Center(child: Text('$mm:$ss', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.bold))),
             const Spacer(),
@@ -873,7 +884,7 @@ class _SosPageState extends State<SosPage> {
                   backgroundColor: const Color(0xFF2E7D32),
                   padding: const EdgeInsets.symmetric(vertical: 20)),
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('I am OK now', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+              child: Text(s.iAmOk, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -887,35 +898,30 @@ class NotesPage extends StatelessWidget {
   const NotesPage({super.key});
   @override
   Widget build(BuildContext context) {
-    const notes = [
-      ('Nov 6', 'Felt pressure in the left ear after the flight. Slept badly two nights.'),
-      ('Oct 30', 'The dizziness after lunch might be the new blood-pressure pill timing. Ask the doctor.'),
-      ('Oct 12', 'Rainy week — two mild days in a row. Weather as a trigger?'),
-    ];
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Notebook')),
+      appBar: AppBar(title: Text(s.notebook)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Free notes, kept on this phone only. Notes appear in the archive timeline; they are included in the doctor report only if you choose so when exporting.',
-              style: TextStyle(color: Colors.grey)),
+          Text(s.notesPrivacy, style: const TextStyle(color: Colors.grey)),
           const SizedBox(height: 12),
-          ...notes.map((n) => Card(
-                child: ListTile(
-                  leading: const Icon(Icons.note_alt, size: 32),
-                  title: Text(n.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(n.$2),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const NoteEditorPage())),
-                ),
-              )),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.note_alt, size: 32),
+              title: Text(s.noteCardTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+              subtitle: Text(s.noteCardSub),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+            ),
+          ),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const NoteEditorPage())),
         icon: const Icon(Icons.edit),
-        label: const Text('New note'),
+        label: Text(s.newNote),
       ),
     );
   }
@@ -925,42 +931,42 @@ class NoteEditorPage extends StatelessWidget {
   const NoteEditorPage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Note')),
+      appBar: AppBar(title: Text(s.noteTitle)),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const TextField(
-              decoration: InputDecoration(labelText: 'Title (optional)', border: OutlineInputBorder()),
+            TextField(
+              decoration: InputDecoration(labelText: s.noteTitleField, border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
-            const Expanded(
+            Expanded(
               child: TextField(
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
                 decoration: InputDecoration(
-                  labelText: 'Write anything — symptoms, sleep, food, questions for the doctor…',
-                  border: OutlineInputBorder(),
+                  labelText: s.noteBodyField,
+                  border: const OutlineInputBorder(),
                   alignLabelWithHint: true,
                 ),
               ),
             ),
             const SizedBox(height: 8),
-            const Text('Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.',
-                style: TextStyle(color: Colors.grey, fontSize: 14)),
+            Text(s.noteLinkNote, style: const TextStyle(color: Colors.grey, fontSize: 14)),
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () {
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Note saved (prototype).')));
+                    SnackBar(content: Text(s.noteSaved)));
               },
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Save note', style: TextStyle(fontSize: 20)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(s.saveNote, style: const TextStyle(fontSize: 20)),
               ),
             ),
           ],
@@ -975,19 +981,16 @@ class LearnPage extends StatelessWidget {
   const LearnPage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Learn')),
+      appBar: AppBar(title: Text(s.learnTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
-        children: const [
-          ListTile(leading: Icon(Icons.videocam), title: Text('Record a usable video — 60-second guide for family'),
-              subtitle: Text('How-to guide')),
-          ListTile(leading: Icon(Icons.health_and_safety), title: Text('Staying safe during an attack'),
-              subtitle: Text('Fall prevention')),
-          ListTile(leading: Icon(Icons.warning_amber), title: Text('Red flags — when to call emergency services'),
-              subtitle: Text('Education, not triage')),
-          ListTile(leading: Icon(Icons.info_outline), title: Text('Notices'),
-              subtitle: Text('What this app does and does not do')),
+        children: [
+          ListTile(leading: const Icon(Icons.videocam), title: Text(s.learnGuide), subtitle: Text(s.learnGuideSub)),
+          ListTile(leading: const Icon(Icons.health_and_safety), title: Text(s.learnSafety), subtitle: Text(s.learnSafetySub)),
+          ListTile(leading: const Icon(Icons.warning_amber), title: Text(s.learnRedFlags), subtitle: Text(s.learnRedFlagsSub)),
+          ListTile(leading: const Icon(Icons.info_outline), title: Text(s.learnNotices), subtitle: Text(s.learnNoticesSub)),
         ],
       ),
     );
@@ -998,16 +1001,39 @@ class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(s.settingsTitle)),
       body: ListView(
-        children: const [
-          ListTile(leading: Icon(Icons.swap_horiz), title: Text('Role'), subtitle: Text('Patient / Family member — tap to switch')),
-          ListTile(leading: Icon(Icons.language), title: Text('Language'), subtitle: Text('English (10 languages available)')),
-          ListTile(leading: Icon(Icons.contact_emergency), title: Text('Emergency contacts'), subtitle: Text('1–3 family members')),
-          ListTile(leading: Icon(Icons.pause_circle), title: Text('Pause mode'), subtitle: Text('Pause check-ins while in hospital or travelling')),
-          ListTile(leading: Icon(Icons.storage), title: Text('Storage'), subtitle: Text('All data on this device only')),
+        children: [
+          ListTile(leading: const Icon(Icons.swap_horiz), title: Text(s.setRole), subtitle: Text(s.setRoleSub)),
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(s.setLanguage),
+            subtitle: Text(s.setLanguageSub),
+            onTap: () => _pickLanguage(context),
+          ),
+          ListTile(leading: const Icon(Icons.contact_emergency), title: Text(s.setContacts), subtitle: Text(s.setContactsSub)),
+          ListTile(leading: const Icon(Icons.pause_circle), title: Text(s.setPause), subtitle: Text(s.setPauseSub)),
+          ListTile(leading: const Icon(Icons.storage), title: Text(s.setStorage), subtitle: Text(s.setStorageSub)),
         ],
+      ),
+    );
+  }
+
+  void _pickLanguage(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => ListView(
+        shrinkWrap: true,
+        children: _OnboardingState.langOptions.map((o) => ListTile(
+          title: Text(o.$2, style: const TextStyle(fontSize: 20)),
+          trailing: localeNotifier.value.languageCode == o.$1 ? const Icon(Icons.check) : null,
+          onTap: () {
+            localeNotifier.value = Locale(o.$1);
+            Navigator.pop(context);
+          },
+        )).toList(),
       ),
     );
   }
