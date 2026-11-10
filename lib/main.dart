@@ -235,7 +235,7 @@ class _HomeShellState extends State<HomeShell> {
   int tab = 0;
   @override
   Widget build(BuildContext context) {
-    final pages = [const HomePage(), const ArchivePage(), const LearnPage(), const SettingsPage()];
+    final pages = [const HomePage(), const ArchivePage(), const NotesPage(), const LearnPage(), const SettingsPage()];
     return Scaffold(
       body: pages[tab],
       bottomNavigationBar: NavigationBar(
@@ -244,6 +244,7 @@ class _HomeShellState extends State<HomeShell> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.folder_open), label: 'Archive'),
+          NavigationDestination(icon: Icon(Icons.note_alt), label: 'Notes'),
           NavigationDestination(icon: Icon(Icons.school), label: 'Learn'),
           NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
         ],
@@ -280,14 +281,46 @@ class _HomePageState extends State<HomePage> {
               _bigStateButton('A bit dizzy', const Color(0xFFE8A13A), () => _mildLog(context)),
               _bigStateButton('Attack!', const Color(0xFFE64B35), () => _startRecording(context)),
             ] else
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(
-                    todayState == 'none' ? 'Checked in: not dizzy today. See you tomorrow.' : 'Saved to your archive.',
-                    style: const TextStyle(fontSize: 20),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        todayState == 'none'
+                            ? 'Checked in: not dizzy today.'
+                            : todayState == 'mild'
+                                ? 'Saved: a bit dizzy today.'
+                                : 'Saved to your archive.',
+                        style: const TextStyle(fontSize: 20),
+                      ),
+                    ),
                   ),
-                ),
+                  if (todayState == 'none' || todayState == 'mild') ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => const RecordPage(mode: 'baseline'))),
+                      icon: const Icon(Icons.videocam),
+                      label: const Text('Record my eyes now — baseline (30 s)',
+                          style: TextStyle(fontSize: 17)),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(left: 12, top: 4),
+                      child: Text(
+                          'A well-day recording is the comparison reference for attack videos. Suggested about once a month.',
+                          style: TextStyle(color: Colors.grey, fontSize: 14)),
+                    ),
+                    const SizedBox(height: 6),
+                    OutlinedButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+                      icon: const Icon(Icons.note_alt),
+                      label: const Text('Write a notebook note', style: TextStyle(fontSize: 17)),
+                    ),
+                  ],
+                ],
               ),
             const Spacer(),
             OutlinedButton.icon(
@@ -336,7 +369,23 @@ class _HomePageState extends State<HomePage> {
               Chip(label: Text('Poor sleep')), Chip(label: Text('Stress')),
               Chip(label: Text('Skipped meal')), Chip(label: Text('Weather')),
             ]),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            const Text('How long has it lasted?'),
+            Wrap(spacing: 8, children: const [
+              Chip(label: Text('Just started')), Chip(label: Text('About an hour')),
+              Chip(label: Text('Half a day')), Chip(label: Text('All day')),
+            ]),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(context);
+                setState(() => todayState = 'mild');
+                Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const RecordPage(mode: 'baseline')));
+              },
+              icon: const Icon(Icons.videocam),
+              label: const Text('Also record my eyes now (30 s)'),
+            ),
+            const SizedBox(height: 4),
             FilledButton(
               onPressed: () {
                 Navigator.pop(context);
@@ -361,7 +410,8 @@ class _HomePageState extends State<HomePage> {
 
 // ---------- recording (mock) ----------
 class RecordPage extends StatefulWidget {
-  const RecordPage({super.key});
+  final String mode; // 'attack' | 'baseline'
+  const RecordPage({super.key, this.mode = 'attack'});
   @override
   State<RecordPage> createState() => _RecordPageState();
 }
@@ -386,16 +436,24 @@ class _RecordPageState extends State<RecordPage> {
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => seconds++));
     } else {
       timer?.cancel();
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => const BackfillPage()))
-          .then((saved) => Navigator.of(context).pop(saved));
+      if (widget.mode == 'baseline') {
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const BaselineDonePage()))
+            .then((_) => Navigator.of(context).pop(true));
+      } else {
+        Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const BackfillPage()))
+            .then((saved) => Navigator.of(context).pop(saved));
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Recording — caregiver mode')),
+      appBar: AppBar(title: Text(widget.mode == 'baseline'
+          ? 'Baseline recording'
+          : 'Recording — caregiver mode')),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -425,8 +483,11 @@ class _RecordPageState extends State<RecordPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              recording ? 'Recording… 00:${seconds.toString().padLeft(2, '0')}  ·  Look straight… now left… now right…'
-                  : 'Voice guidance will talk you through the gaze steps.',
+              recording
+                  ? 'Recording… 00:${seconds.toString().padLeft(2, '0')}  ·  Look straight… now left… now right…'
+                  : widget.mode == 'baseline'
+                      ? 'A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.'
+                      : 'Voice guidance will talk you through the gaze steps.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
@@ -439,6 +500,41 @@ class _RecordPageState extends State<RecordPage> {
                   style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
             ),
             TextButton(onPressed: recording ? _toggle : null, child: const Text('Re-record')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class BaselineDonePage extends StatelessWidget {
+  const BaselineDonePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Baseline saved')),
+      body: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 72),
+            const SizedBox(height: 16),
+            const Text('This is now your comparison baseline.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            const Text(
+                'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).',
+                textAlign: TextAlign.center),
+            const Spacer(),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Done', style: TextStyle(fontSize: 20)),
+              ),
+            ),
           ],
         ),
       ),
@@ -504,6 +600,29 @@ class ArchivePage extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
+          Card(
+            color: const Color(0xFFE8F5E9),
+            child: ListTile(
+              leading: const Icon(Icons.videocam, size: 34),
+              title: const Text('Baseline — Nov 8, felt well',
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              subtitle: const Text('Comparison reference · Recorded by: self · Quality: good'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const BaselineDetailPage())),
+            ),
+          ),
+          Card(
+            color: const Color(0xFFFFF8E1),
+            child: ListTile(
+              leading: const Icon(Icons.note_alt, size: 34),
+              title: const Text('Note — Nov 6', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+              subtitle: const Text('Felt pressure in the left ear after the flight. Slept badly two nights.'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+            ),
+          ),
           ...kAttacks.map((a) => Card(
                 child: ListTile(
                   leading: const Icon(Icons.video_file, size: 34),
@@ -532,11 +651,48 @@ class ArchivePage extends StatelessWidget {
   }
 }
 
-class AttackDetail extends StatelessWidget {
+class BaselineDetailPage extends StatelessWidget {
+  const BaselineDetailPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Baseline — Nov 8')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            height: 190,
+            decoration: BoxDecoration(color: const Color(0xFF222831), borderRadius: BorderRadius.circular(12)),
+            child: const Center(child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 64)),
+          ),
+          const SizedBox(height: 16),
+          const Text('Eye-movement waveform — well day', style: TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Container(
+            height: 120,
+            decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+            child: const Center(child: Text('Flat trace — no nystagmus pattern (prototype drawing)', style: TextStyle(color: Colors.grey))),
+          ),
+          const SizedBox(height: 12),
+          const Text('State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.'),
+        ],
+      ),
+    );
+  }
+}
+
+class AttackDetail extends StatefulWidget {
   final Attack attack;
   const AttackDetail({super.key, required this.attack});
   @override
+  State<AttackDetail> createState() => _AttackDetailState();
+}
+
+class _AttackDetailState extends State<AttackDetail> {
+  bool compare = false;
+  @override
   Widget build(BuildContext context) {
+    final attack = widget.attack;
     return Scaffold(
       appBar: AppBar(title: Text(attack.dateLabel)),
       body: ListView(
@@ -559,6 +715,21 @@ class AttackDetail extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text('Screening mark: ${attack.triState} · Beats: 14 · Fast phase: left'),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Compare with my baseline (Nov 8, well day)'),
+            value: compare,
+            onChanged: (v) => setState(() => compare = v),
+          ),
+          if (compare) ...[
+            Container(
+              height: 90,
+              decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+              child: const Center(child: Text('Baseline trace — flat, no nystagmus pattern (prototype drawing)', style: TextStyle(color: Colors.grey))),
+            ),
+            const SizedBox(height: 6),
+            const Text('Same person, same phone: the attack trace above stands out against your own well-day trace.'),
+          ],
           const SizedBox(height: 16),
           Text('Severity: ${attack.severity}/5\nTrigger: ${attack.trigger}\nRecorded by: ${attack.recorder}\nSymptoms: nausea, tinnitus\nMedication taken: (recorded, none listed)'),
         ],
@@ -703,6 +874,94 @@ class _SosPageState extends State<SosPage> {
                   padding: const EdgeInsets.symmetric(vertical: 20)),
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('I am OK now', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------- notebook ----------
+class NotesPage extends StatelessWidget {
+  const NotesPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    const notes = [
+      ('Nov 6', 'Felt pressure in the left ear after the flight. Slept badly two nights.'),
+      ('Oct 30', 'The dizziness after lunch might be the new blood-pressure pill timing. Ask the doctor.'),
+      ('Oct 12', 'Rainy week — two mild days in a row. Weather as a trigger?'),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('Notebook')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Free notes, kept on this phone only. Notes appear in the archive timeline; they are included in the doctor report only if you choose so when exporting.',
+              style: TextStyle(color: Colors.grey)),
+          const SizedBox(height: 12),
+          ...notes.map((n) => Card(
+                child: ListTile(
+                  leading: const Icon(Icons.note_alt, size: 32),
+                  title: Text(n.$1, style: const TextStyle(fontWeight: FontWeight.bold)),
+                  subtitle: Text(n.$2),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+                ),
+              )),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+        icon: const Icon(Icons.edit),
+        label: const Text('New note'),
+      ),
+    );
+  }
+}
+
+class NoteEditorPage extends StatelessWidget {
+  const NoteEditorPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Note')),
+      body: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const TextField(
+              decoration: InputDecoration(labelText: 'Title (optional)', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            const Expanded(
+              child: TextField(
+                maxLines: null,
+                expands: true,
+                textAlignVertical: TextAlignVertical.top,
+                decoration: InputDecoration(
+                  labelText: 'Write anything — symptoms, sleep, food, questions for the doctor…',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text('Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.',
+                style: TextStyle(color: Colors.grey, fontSize: 14)),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Note saved (prototype).')));
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Text('Save note', style: TextStyle(fontSize: 20)),
+              ),
             ),
           ],
         ),
