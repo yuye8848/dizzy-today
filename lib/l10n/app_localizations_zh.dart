@@ -1,0 +1,1172 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class SZh extends S {
+  SZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get aBitDizzy => '有点晕';
+
+  @override
+  String get alsoRecordEyes => '顺便录一段现在的眼睛（30 秒）';
+
+  @override
+  String get appTitle => '晕了吗';
+
+  @override
+  String get archiveTitle => '发作档案';
+
+  @override
+  String get attack => '发作了！';
+
+  @override
+  String get backfillTitle => '补全这条记录（60 秒内）';
+
+  @override
+  String get baselineCardSub => '对照基线 · 记录人：本人 · 质量：好';
+
+  @override
+  String get baselineCardTitle => '基线 — 11 月 8 日，感觉良好';
+
+  @override
+  String get baselineDetailBody =>
+      '录制时状态：不晕 · 记录人：本人 · 质量：好\n这段录像是个人对照基线，发作波形将与它对比。';
+
+  @override
+  String get baselineDetailTitle => '基线 — 11 月 8 日';
+
+  @override
+  String get baselineHint => '好日子录的基线是发作视频的对照参照，建议大约每月录一次。';
+
+  @override
+  String get baselineIntro => '在平常日子录一小段您的眼睛，它将成为发作视频的对照基线。';
+
+  @override
+  String get baselineRecording => '基线录制';
+
+  @override
+  String get baselineSaved => '基线已保存';
+
+  @override
+  String get baselineSavedBody =>
+      '有了发作视频后，它的波形可以在档案和医生查看模式中与这条基线并排显示。质量标签：好（原型）。';
+
+  @override
+  String get baselineSavedTitle => '这现在是您的对照基线。';
+
+  @override
+  String get baselineTraceNote => '基线波形 — 平坦，未见眼震图形（原型绘图）';
+
+  @override
+  String get cameraMock => '（摄像头预览 — 模拟）\n请让双眼保持在取景框内';
+
+  @override
+  String get checkedInNotDizzy => '已打卡：今天不晕。';
+
+  @override
+  String get chooseLanguage => '选择语言';
+
+  @override
+  String get compareBaseline => '与我的基线对比（11 月 8 日，好日子）';
+
+  @override
+  String get compareExplainer => '同一个人、同一部手机：上面的发作波形与您自己的好日子波形一比就显出来了。';
+
+  @override
+  String get continueBtn => '继续';
+
+  @override
+  String detailBody(int sev, String trigger, String who) {
+    return '严重程度：$sev/5\n诱因：$trigger\n记录人：$who\n伴随症状：恶心、耳鸣\n当时用药：（已记录，未填写）';
+  }
+
+  @override
+  String get dizzyTodayQ => '今天晕了吗？';
+
+  @override
+  String doctorLine(String date, int sev) {
+    return '$date — 严重程度 $sev/5';
+  }
+
+  @override
+  String get doctorPeriod => '近 3 个月';
+
+  @override
+  String doctorSub(String tri, String trigger, String who) {
+    return '$trigger · $tri · $who记录';
+  }
+
+  @override
+  String get doctorSummary => '9 次发作 · 21 个晕日 · 打卡依从率 92%';
+
+  @override
+  String get doctorTitle => '给医生看';
+
+  @override
+  String get done => '完成';
+
+  @override
+  String get dur1 => '< 1 分钟';
+
+  @override
+  String get dur2 => '1–5 分钟';
+
+  @override
+  String get dur3 => '5–20 分钟';
+
+  @override
+  String get dur4 => '> 20 分钟';
+
+  @override
+  String get durAllDay => '一整天';
+
+  @override
+  String get durHalfDay => '半天';
+
+  @override
+  String get durHour => '约一小时';
+
+  @override
+  String get durJustStarted => '刚开始';
+
+  @override
+  String get exportPdf => '导出就诊报告（PDF）';
+
+  @override
+  String get flatTrace => '平坦波形 — 未见眼震图形（原型绘图）';
+
+  @override
+  String get guidanceNote => '语音引导会带您完成注视步骤。';
+
+  @override
+  String get guideC1Sub => '正对患者，让双眼保持在取景框内。';
+
+  @override
+  String get guideC1Title => '把手机拿稳';
+
+  @override
+  String get guideC2Sub => '开始、停止、重录。应用会全程语音提示。';
+
+  @override
+  String get guideC2Title => '只有三个按钮';
+
+  @override
+  String get guideC3Sub => '一段 60 秒内的小表格补全记录。';
+
+  @override
+  String get guideC3Title => '录完之后';
+
+  @override
+  String get guideP1Sub => '一键：不晕 / 有点晕 / 发作了。';
+
+  @override
+  String get guideP1Title => '每天打卡';
+
+  @override
+  String get guideP2Sub => '点「发作了」立刻进入录制，先不填任何表。';
+
+  @override
+  String get guideP2Title => '发作开始时';
+
+  @override
+  String get guideP3Sub => '先坐下或躺下。感觉严重就长按 SOS。';
+
+  @override
+  String get guideP3Title => '注意安全';
+
+  @override
+  String get homeDate => '11 月 10 日，周二';
+
+  @override
+  String get howItWorksPatient => '为您说明使用方式';
+
+  @override
+  String get howLong => '已经持续多久了？';
+
+  @override
+  String get howLongLast => '持续了多长时间？';
+
+  @override
+  String get howRecordingWorks => '录制是怎样进行的';
+
+  @override
+  String get howStrong => '有多强？';
+
+  @override
+  String get iAmFamily => '我是家属';
+
+  @override
+  String get iAmFamilySub => '我替家人记录发作并保管档案。';
+
+  @override
+  String get iAmOk => '我没事了';
+
+  @override
+  String get iAmPatient => '我是患者本人';
+
+  @override
+  String get iAmPatientSub => '我记录自己的发作，每天打卡。';
+
+  @override
+  String get learnGuide => '录出可用的视频 — 给家属的 60 秒教学';
+
+  @override
+  String get learnGuideSub => '操作指南';
+
+  @override
+  String get learnNotices => '注意事项';
+
+  @override
+  String get learnNoticesSub => '这个应用能做什么、不能做什么';
+
+  @override
+  String get learnRedFlags => '红旗症状 — 何时拨打急救电话';
+
+  @override
+  String get learnRedFlagsSub => '健康教育，不是分诊判定';
+
+  @override
+  String get learnSafety => '发作期间的安全';
+
+  @override
+  String get learnSafetySub => '防跌倒';
+
+  @override
+  String get learnTitle => '学习区';
+
+  @override
+  String get mildTitle => '有点晕 — 30 秒轻记录';
+
+  @override
+  String get monthSummary => '本月：2 次发作 · 6 个晕日 · 24 次打卡\n主要诱因：起身、没睡好';
+
+  @override
+  String get newNote => '新笔记';
+
+  @override
+  String get notDizzy => '不晕';
+
+  @override
+  String get noteBodyField => '随便写 — 症状、睡眠、饮食、想问医生的问题……';
+
+  @override
+  String get noteCardSub => '坐完飞机后左耳发闷，连着两晚没睡好。';
+
+  @override
+  String get noteCardTitle => '笔记 — 11 月 6 日';
+
+  @override
+  String get noteLinkNote => '已关联：今天的打卡（自动，可移除）。仅存于本机。';
+
+  @override
+  String get noteSaved => '笔记已保存（原型）。';
+
+  @override
+  String get noteTitle => '笔记';
+
+  @override
+  String get noteTitleField => '标题（可选）';
+
+  @override
+  String get notebook => '笔记本';
+
+  @override
+  String get notesPrivacy => '自由笔记，仅存于本机。笔记会出现在档案时间线中；导出医生报告时只有您勾选才会带上。';
+
+  @override
+  String get notice1 => '本应用是记录辅助工具，不做任何诊断。';
+
+  @override
+  String get notice2 => '出现急救警示症状（晕厥、肢体无力、言语不清、有生以来最重的眩晕）时，先拨打急救电话。';
+
+  @override
+  String get notice3 => '发作期间：坐下或躺下，不要开车，不要拿着手机边走边拍。';
+
+  @override
+  String get notice4 => '全部视频和健康笔记只存于这部手机，没有账号、没有云端。';
+
+  @override
+  String get oneTimeSetup => '一次性设置';
+
+  @override
+  String get otherSymptoms => '还有其他症状吗？';
+
+  @override
+  String get pdfBody =>
+      '晕了吗 — 就诊报告\n\n总览：频次曲线、诱因构成、严重程度趋势（第 1 页）\n然后逐次发作：波形 + 关键帧 + 结构化病史\n\n紧急信息：已确诊疾病 / 常用药 / 过敏 / 主治医生';
+
+  @override
+  String get pdfTitle => '就诊报告（PDF 预览）';
+
+  @override
+  String get pleaseNote => '请注意';
+
+  @override
+  String get possibleTrigger => '可能的诱因：';
+
+  @override
+  String get qcEyes => '双眼在框内';
+
+  @override
+  String get qcLight => '光线可以';
+
+  @override
+  String get qcSteady => '拿得稳';
+
+  @override
+  String get reRecord => '重录';
+
+  @override
+  String get recFamily => '家属';
+
+  @override
+  String get recSelf => '本人';
+
+  @override
+  String get recordBaseline => '录一段我现在的眼睛 — 基线（30 秒）';
+
+  @override
+  String get recordingCaregiver => '录制中 — 照护者模式';
+
+  @override
+  String recordingEllipsis(String time) {
+    return '录制中… $time · 请正视前方……再看左边……再看右边……';
+  }
+
+  @override
+  String get roleSwitchNote => '角色随时可在设置里切换。每条记录都会标注是谁记录的。';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get saveNote => '保存笔记';
+
+  @override
+  String get saveToArchive => '存入档案';
+
+  @override
+  String get savedArchive => '已存入档案。';
+
+  @override
+  String get savedMild => '已保存：今天有点晕。';
+
+  @override
+  String screeningMark(String tri) {
+    return '筛查标记：$tri · 节拍数：14 · 快相方向：向左';
+  }
+
+  @override
+  String get setContacts => '紧急联系人';
+
+  @override
+  String get setContactsSub => '1–3 位家人';
+
+  @override
+  String get setLanguage => '语言';
+
+  @override
+  String get setLanguageSub => '简体中文（共 10 种语言）';
+
+  @override
+  String get setPause => '暂停模式';
+
+  @override
+  String get setPauseSub => '住院或旅行时暂停打卡';
+
+  @override
+  String get setRole => '角色';
+
+  @override
+  String get setRoleSub => '患者 / 家属 — 点击切换';
+
+  @override
+  String get setStorage => '存储';
+
+  @override
+  String get setStorageSub => '全部数据仅存于本机';
+
+  @override
+  String get settingsTitle => '设置';
+
+  @override
+  String get setupContacts => '紧急联系人';
+
+  @override
+  String get setupContactsSub => '添加 1–3 位家人（原型：已跳过）';
+
+  @override
+  String get setupReminder => '每日提醒';
+
+  @override
+  String get setupReminderSub => '默认 20:00，截止 21:00、宽限 2 小时';
+
+  @override
+  String get setupTrigger => '快捷触发';
+
+  @override
+  String get setupTriggerSub => '轻点背面三下 / 锁屏快捷方式（原型：已跳过）';
+
+  @override
+  String severityOf(int sev, String tri, String trigger, String who) {
+    return '严重程度 $sev/5 · $trigger · 记录人：$who\n$tri';
+  }
+
+  @override
+  String get shareReport => '分享报告';
+
+  @override
+  String get shareSnack => '原型：此处会打开系统分享面板。';
+
+  @override
+  String get showDoctor => '给医生看';
+
+  @override
+  String get sosBody => '如果在倒计时结束前没有确认平安，本机将发出大声警报，并引导一键向紧急联系人发送带定位的求助信息。';
+
+  @override
+  String get sosHint => 'SOS — 这次发作很严重时请长按';
+
+  @override
+  String get sosSitDown => '先在安全的地方坐下或躺下。';
+
+  @override
+  String get sosSnack => '长按以启动安全倒计时（原型）。';
+
+  @override
+  String get sosTitle => '安全倒计时';
+
+  @override
+  String get start => '开始';
+
+  @override
+  String get startUsing => '开始使用晕了吗';
+
+  @override
+  String get stop => '停止';
+
+  @override
+  String streak(int days) {
+    return '打卡连续 $days 天';
+  }
+
+  @override
+  String get symEarFullness => '耳闷';
+
+  @override
+  String get symHeadache => '头痛';
+
+  @override
+  String get symHearingChange => '听力变化';
+
+  @override
+  String get symNausea => '恶心';
+
+  @override
+  String get symTinnitus => '耳鸣';
+
+  @override
+  String get tabArchive => '档案';
+
+  @override
+  String get tabHome => '首页';
+
+  @override
+  String get tabLearn => '学习';
+
+  @override
+  String get tabNotes => '笔记';
+
+  @override
+  String get tabSettings => '设置';
+
+  @override
+  String get triNoneSeen => '未见眼震';
+
+  @override
+  String get triSuspected => '疑似眼震';
+
+  @override
+  String get trigDiet => '饮食';
+
+  @override
+  String get trigGettingUp => '起身';
+
+  @override
+  String get trigHeadTurn => '转头';
+
+  @override
+  String get trigPoorSleep => '没睡好';
+
+  @override
+  String get trigSkippedMeal => '没吃饭';
+
+  @override
+  String get trigStress => '压力大';
+
+  @override
+  String get trigWeather => '天气';
+
+  @override
+  String get voiceFollowsLanguage => '语音引导也会使用这种语言。';
+
+  @override
+  String get welcome => '欢迎';
+
+  @override
+  String get wfLabel => '眼动波形（辅助记录 — 不是诊断结论）';
+
+  @override
+  String get wfWellDay => '眼动波形 — 好日子';
+
+  @override
+  String get whatTrigger => '可能是什么诱发的？';
+
+  @override
+  String get whoUsesPhone => '这部手机由谁使用？';
+
+  @override
+  String get writeNote => '写一条笔记本笔记';
+
+  @override
+  String get headMotionLabel => '头位（陀螺仪）';
+
+  @override
+  String get headMotionBody =>
+      '基本静止 · 0:12 有一次转头 · 与所报诱因吻合。判读波形前，先把头动从眼动中分离出去。';
+
+  @override
+  String get cameraOff => '摄像头不可用 — 显示模拟预览';
+
+  @override
+  String recSummary(int sec, int n) {
+    return '录制已保存 · 视频 $sec 秒 · 陀螺仪 $n 个采样 · 存于本机';
+  }
+
+  @override
+  String get qcDark => '太暗了';
+
+  @override
+  String get qcBlurry => '画面模糊';
+
+  @override
+  String get qcShaky => '请拿稳一点';
+
+  @override
+  String get qcNoFace => '没找到眼睛';
+
+  @override
+  String qcVerdict(String label) {
+    return '质量：$label';
+  }
+
+  @override
+  String get qcGood => '好';
+
+  @override
+  String get qcMarginal => '一般';
+
+  @override
+  String get qcPoor => '差';
+
+  @override
+  String get lowLightOn => '低光辅助已开 — 屏幕正在为眼睛补光';
+
+  @override
+  String get seekCareTitle => '请及时就医';
+
+  @override
+  String get seekCareBody =>
+      '本应用只做记录，不能诊断、不能治疗。如果头晕同时出现一侧肢体无力或麻木、说话不清、看东西重影、剧烈头痛、胸痛、晕倒，或者站不稳、走不了路，请立即拨打 120 或前往医院，不要只顾着录制。';
+
+  @override
+  String get recordSeekCare => '出现肢体无力、说话不清、剧烈头痛、晕倒等红旗症状？请立即拨打 120，不要只顾录制。';
+}
+
+/// The translations for Chinese, using the Han script (`zh_Hant`).
+class SZhHant extends SZh {
+  SZhHant() : super('zh_Hant');
+
+  @override
+  String get aBitDizzy => '有點暈';
+
+  @override
+  String get alsoRecordEyes => '順便錄一段現在的眼睛（30 秒）';
+
+  @override
+  String get appTitle => '暈了嗎';
+
+  @override
+  String get archiveTitle => '發作檔案';
+
+  @override
+  String get attack => '發作了！';
+
+  @override
+  String get backfillTitle => '補全這條記錄（60 秒內）';
+
+  @override
+  String get baselineCardSub => '對照基線 · 記錄人：本人 · 質量：好';
+
+  @override
+  String get baselineCardTitle => '基線 — 11 月 8 日，感覺良好';
+
+  @override
+  String get baselineDetailBody =>
+      '錄製時狀態：不暈 · 記錄人：本人 · 質量：好\n這段錄像是個人對照基線，發作波形將與它對比。';
+
+  @override
+  String get baselineDetailTitle => '基線 — 11 月 8 日';
+
+  @override
+  String get baselineHint => '好日子錄的基線是發作視頻的對照參照，建議大約每月錄一次。';
+
+  @override
+  String get baselineIntro => '在平常日子錄一小段您的眼睛，它將成為發作視頻的對照基線。';
+
+  @override
+  String get baselineRecording => '基線錄製';
+
+  @override
+  String get baselineSaved => '基線已保存';
+
+  @override
+  String get baselineSavedBody =>
+      '有了發作視頻後，它的波形可以在檔案和醫生查看模式中與這條基線並排顯示。質量標籤：好（原型）。';
+
+  @override
+  String get baselineSavedTitle => '這現在是您的對照基線。';
+
+  @override
+  String get baselineTraceNote => '基線波形 — 平坦，未見眼震圖形（原型繪圖）';
+
+  @override
+  String get cameraMock => '（攝像頭預覽 — 模擬）\n請讓雙眼保持在取景框內';
+
+  @override
+  String get checkedInNotDizzy => '已打卡：今天不暈。';
+
+  @override
+  String get chooseLanguage => '選擇語言';
+
+  @override
+  String get compareBaseline => '與我的基線對比（11 月 8 日，好日子）';
+
+  @override
+  String get compareExplainer => '同一個人、同一部手機：上面的發作波形與您自己的好日子波形一比就顯出來了。';
+
+  @override
+  String get continueBtn => '繼續';
+
+  @override
+  String detailBody(int sev, String trigger, String who) {
+    return '嚴重程度：$sev/5\n誘因：$trigger\n記錄人：$who\n伴隨症狀：噁心、耳鳴\n當時用藥：（已記錄，未填寫）';
+  }
+
+  @override
+  String get dizzyTodayQ => '今天暈了嗎？';
+
+  @override
+  String doctorLine(String date, int sev) {
+    return '$date — 嚴重程度 $sev/5';
+  }
+
+  @override
+  String get doctorPeriod => '近 3 個月';
+
+  @override
+  String doctorSub(String tri, String trigger, String who) {
+    return '$trigger · $tri · $who記錄';
+  }
+
+  @override
+  String get doctorSummary => '9 次發作 · 21 個暈日 · 打卡依從率 92%';
+
+  @override
+  String get doctorTitle => '給醫生看';
+
+  @override
+  String get done => '完成';
+
+  @override
+  String get dur1 => '< 1 分鐘';
+
+  @override
+  String get dur2 => '1–5 分鐘';
+
+  @override
+  String get dur3 => '5–20 分鐘';
+
+  @override
+  String get dur4 => '> 20 分鐘';
+
+  @override
+  String get durAllDay => '一整天';
+
+  @override
+  String get durHalfDay => '半天';
+
+  @override
+  String get durHour => '約一小時';
+
+  @override
+  String get durJustStarted => '剛開始';
+
+  @override
+  String get exportPdf => '導出就診報告（PDF）';
+
+  @override
+  String get flatTrace => '平坦波形 — 未見眼震圖形（原型繪圖）';
+
+  @override
+  String get guidanceNote => '語音引導會帶您完成注視步驟。';
+
+  @override
+  String get guideC1Sub => '正對患者，讓雙眼保持在取景框內。';
+
+  @override
+  String get guideC1Title => '把手機拿穩';
+
+  @override
+  String get guideC2Sub => '開始、停止、重錄。應用會全程語音提示。';
+
+  @override
+  String get guideC2Title => '只有三個按鈕';
+
+  @override
+  String get guideC3Sub => '一段 60 秒內的小表格補全記錄。';
+
+  @override
+  String get guideC3Title => '錄完之後';
+
+  @override
+  String get guideP1Sub => '一鍵：不暈 / 有點暈 / 發作了。';
+
+  @override
+  String get guideP1Title => '每天打卡';
+
+  @override
+  String get guideP2Sub => '點「發作了」立刻進入錄製，先不填任何表。';
+
+  @override
+  String get guideP2Title => '發作開始時';
+
+  @override
+  String get guideP3Sub => '先坐下或躺下。感覺嚴重就長按 SOS。';
+
+  @override
+  String get guideP3Title => '注意安全';
+
+  @override
+  String get homeDate => '11 月 10 日，週二';
+
+  @override
+  String get howItWorksPatient => '為您說明使用方式';
+
+  @override
+  String get howLong => '已經持續多久了？';
+
+  @override
+  String get howLongLast => '持續了多長時間？';
+
+  @override
+  String get howRecordingWorks => '錄製是怎樣進行的';
+
+  @override
+  String get howStrong => '有多強？';
+
+  @override
+  String get iAmFamily => '我是家屬';
+
+  @override
+  String get iAmFamilySub => '我替家人記錄發作並保管檔案。';
+
+  @override
+  String get iAmOk => '我沒事了';
+
+  @override
+  String get iAmPatient => '我是患者本人';
+
+  @override
+  String get iAmPatientSub => '我記錄自己的發作，每天打卡。';
+
+  @override
+  String get learnGuide => '錄出可用的視頻 — 給家屬的 60 秒教學';
+
+  @override
+  String get learnGuideSub => '操作指南';
+
+  @override
+  String get learnNotices => '注意事項';
+
+  @override
+  String get learnNoticesSub => '這個應用能做什麼、不能做什麼';
+
+  @override
+  String get learnRedFlags => '紅旗症狀 — 何時撥打急救電話';
+
+  @override
+  String get learnRedFlagsSub => '健康教育，不是分診判定';
+
+  @override
+  String get learnSafety => '發作期間的安全';
+
+  @override
+  String get learnSafetySub => '防跌倒';
+
+  @override
+  String get learnTitle => '學習區';
+
+  @override
+  String get mildTitle => '有點暈 — 30 秒輕記錄';
+
+  @override
+  String get monthSummary => '本月：2 次發作 · 6 個暈日 · 24 次打卡\n主要誘因：起身、沒睡好';
+
+  @override
+  String get newNote => '新筆記';
+
+  @override
+  String get notDizzy => '不暈';
+
+  @override
+  String get noteBodyField => '隨便寫 — 症狀、睡眠、飲食、想問醫生的問題……';
+
+  @override
+  String get noteCardSub => '坐完飛機後左耳發悶，連著兩晚沒睡好。';
+
+  @override
+  String get noteCardTitle => '筆記 — 11 月 6 日';
+
+  @override
+  String get noteLinkNote => '已關聯：今天的打卡（自動，可移除）。僅存於本機。';
+
+  @override
+  String get noteSaved => '筆記已保存（原型）。';
+
+  @override
+  String get noteTitle => '筆記';
+
+  @override
+  String get noteTitleField => '標題（可選）';
+
+  @override
+  String get notebook => '筆記本';
+
+  @override
+  String get notesPrivacy => '自由筆記，僅存於本機。筆記會出現在檔案時間線中；導出醫生報告時只有您勾選才會帶上。';
+
+  @override
+  String get notice1 => '本應用是記錄輔助工具，不做任何診斷。';
+
+  @override
+  String get notice2 => '出現急救警示症狀（暈厥、肢體無力、言語不清、有生以來最重的眩暈）時，先撥打急救電話。';
+
+  @override
+  String get notice3 => '發作期間：坐下或躺下，不要開車，不要拿著手機邊走邊拍。';
+
+  @override
+  String get notice4 => '全部視頻和健康筆記只存於這部手機，沒有賬號、沒有云端。';
+
+  @override
+  String get oneTimeSetup => '一次性設置';
+
+  @override
+  String get otherSymptoms => '還有其他症狀嗎？';
+
+  @override
+  String get pdfBody =>
+      '暈了嗎 — 就診報告\n\n總覽：頻次曲線、誘因構成、嚴重程度趨勢（第 1 頁）\n然後逐次發作：波形 + 關鍵幀 + 結構化病史\n\n緊急信息：已確診疾病 / 常用藥 / 過敏 / 主治醫生';
+
+  @override
+  String get pdfTitle => '就診報告（PDF 預覽）';
+
+  @override
+  String get pleaseNote => '請注意';
+
+  @override
+  String get possibleTrigger => '可能的誘因：';
+
+  @override
+  String get qcEyes => '雙眼在框內';
+
+  @override
+  String get qcLight => '光線可以';
+
+  @override
+  String get qcSteady => '拿得穩';
+
+  @override
+  String get reRecord => '重錄';
+
+  @override
+  String get recFamily => '家屬';
+
+  @override
+  String get recSelf => '本人';
+
+  @override
+  String get recordBaseline => '錄一段我現在的眼睛 — 基線（30 秒）';
+
+  @override
+  String get recordingCaregiver => '錄製中 — 照護者模式';
+
+  @override
+  String recordingEllipsis(String time) {
+    return '錄製中… $time · 請正視前方……再看左邊……再看右邊……';
+  }
+
+  @override
+  String get roleSwitchNote => '角色隨時可在設置裡切換。每條記錄都會標註是誰記錄的。';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get saveNote => '保存筆記';
+
+  @override
+  String get saveToArchive => '存入檔案';
+
+  @override
+  String get savedArchive => '已存入檔案。';
+
+  @override
+  String get savedMild => '已保存：今天有點暈。';
+
+  @override
+  String screeningMark(String tri) {
+    return '篩查標記：$tri · 節拍數：14 · 快相方向：向左';
+  }
+
+  @override
+  String get setContacts => '緊急聯繫人';
+
+  @override
+  String get setContactsSub => '1–3 位家人';
+
+  @override
+  String get setLanguage => '語言';
+
+  @override
+  String get setLanguageSub => '簡體中文（共 10 種語言）';
+
+  @override
+  String get setPause => '暫停模式';
+
+  @override
+  String get setPauseSub => '住院或旅行時暫停打卡';
+
+  @override
+  String get setRole => '角色';
+
+  @override
+  String get setRoleSub => '患者 / 家屬 — 點擊切換';
+
+  @override
+  String get setStorage => '存儲';
+
+  @override
+  String get setStorageSub => '全部數據僅存於本機';
+
+  @override
+  String get settingsTitle => '設置';
+
+  @override
+  String get setupContacts => '緊急聯繫人';
+
+  @override
+  String get setupContactsSub => '添加 1–3 位家人（原型：已跳過）';
+
+  @override
+  String get setupReminder => '每日提醒';
+
+  @override
+  String get setupReminderSub => '默認 20:00，截止 21:00、寬限 2 小時';
+
+  @override
+  String get setupTrigger => '快捷觸發';
+
+  @override
+  String get setupTriggerSub => '輕點背面三下 / 鎖屏快捷方式（原型：已跳過）';
+
+  @override
+  String severityOf(int sev, String tri, String trigger, String who) {
+    return '嚴重程度 $sev/5 · $trigger · 記錄人：$who\n$tri';
+  }
+
+  @override
+  String get shareReport => '分享報告';
+
+  @override
+  String get shareSnack => '原型：此處會打開系統分享面板。';
+
+  @override
+  String get showDoctor => '給醫生看';
+
+  @override
+  String get sosBody => '如果在倒計時結束前沒有確認平安，本機將發出大聲警報，並引導一鍵向緊急聯繫人發送帶定位的求助信息。';
+
+  @override
+  String get sosHint => 'SOS — 這次發作很嚴重時請長按';
+
+  @override
+  String get sosSitDown => '先在安全的地方坐下或躺下。';
+
+  @override
+  String get sosSnack => '長按以啟動安全倒計時（原型）。';
+
+  @override
+  String get sosTitle => '安全倒計時';
+
+  @override
+  String get start => '開始';
+
+  @override
+  String get startUsing => '開始使用暈了嗎';
+
+  @override
+  String get stop => '停止';
+
+  @override
+  String streak(int days) {
+    return '打卡連續 $days 天';
+  }
+
+  @override
+  String get symEarFullness => '耳悶';
+
+  @override
+  String get symHeadache => '頭痛';
+
+  @override
+  String get symHearingChange => '聽力變化';
+
+  @override
+  String get symNausea => '噁心';
+
+  @override
+  String get symTinnitus => '耳鳴';
+
+  @override
+  String get tabArchive => '檔案';
+
+  @override
+  String get tabHome => '首頁';
+
+  @override
+  String get tabLearn => '學習';
+
+  @override
+  String get tabNotes => '筆記';
+
+  @override
+  String get tabSettings => '設置';
+
+  @override
+  String get triNoneSeen => '未見眼震';
+
+  @override
+  String get triSuspected => '疑似眼震';
+
+  @override
+  String get trigDiet => '飲食';
+
+  @override
+  String get trigGettingUp => '起身';
+
+  @override
+  String get trigHeadTurn => '轉頭';
+
+  @override
+  String get trigPoorSleep => '沒睡好';
+
+  @override
+  String get trigSkippedMeal => '沒吃飯';
+
+  @override
+  String get trigStress => '壓力大';
+
+  @override
+  String get trigWeather => '天氣';
+
+  @override
+  String get voiceFollowsLanguage => '語音引導也會使用這種語言。';
+
+  @override
+  String get welcome => '歡迎';
+
+  @override
+  String get wfLabel => '眼動波形（輔助記錄 — 不是診斷結論）';
+
+  @override
+  String get wfWellDay => '眼動波形 — 好日子';
+
+  @override
+  String get whatTrigger => '可能是什麼誘發的？';
+
+  @override
+  String get whoUsesPhone => '這部手機由誰使用？';
+
+  @override
+  String get writeNote => '寫一條筆記本筆記';
+
+  @override
+  String get headMotionLabel => '頭位（陀螺儀）';
+
+  @override
+  String get headMotionBody =>
+      '基本靜止 · 0:12 有一次轉頭 · 與所報誘因吻合。判讀波形前，先把頭動從眼動中分離出去。';
+
+  @override
+  String get cameraOff => '攝像頭不可用 — 顯示模擬預覽';
+
+  @override
+  String recSummary(int sec, int n) {
+    return '錄製已保存 · 視頻 $sec 秒 · 陀螺儀 $n 個採樣 · 存於本機';
+  }
+
+  @override
+  String get qcDark => '太暗了';
+
+  @override
+  String get qcBlurry => '畫面模糊';
+
+  @override
+  String get qcShaky => '請拿穩一點';
+
+  @override
+  String get qcNoFace => '沒找到眼睛';
+
+  @override
+  String qcVerdict(String label) {
+    return '質量：$label';
+  }
+
+  @override
+  String get qcGood => '好';
+
+  @override
+  String get qcMarginal => '一般';
+
+  @override
+  String get qcPoor => '差';
+
+  @override
+  String get lowLightOn => '低光輔助已開 — 屏幕正在為眼睛補光';
+
+  @override
+  String get seekCareTitle => '請及時就醫';
+
+  @override
+  String get seekCareBody =>
+      '本應用只做記錄，不能診斷、不能治療。如果頭暈同時出現一側肢體無力或麻木、說話不清、看東西重影、劇烈頭痛、胸痛、暈倒，或者站不穩、走不了路，請立即撥打 120 或前往醫院，不要只顧著錄製。';
+
+  @override
+  String get recordSeekCare => '出現肢體無力、說話不清、劇烈頭痛、暈倒等紅旗症狀？請立即撥打 120，不要只顧錄製。';
+}

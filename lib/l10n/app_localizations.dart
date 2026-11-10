@@ -1,0 +1,1297 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
+import 'app_localizations_fr.dart';
+import 'app_localizations_it.dart';
+import 'app_localizations_ja.dart';
+import 'app_localizations_ko.dart';
+import 'app_localizations_pt.dart';
+import 'app_localizations_ru.dart';
+import 'app_localizations_zh.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of S
+/// returned by `S.of(context)`.
+///
+/// Applications need to include `S.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: S.localizationsDelegates,
+///   supportedLocales: S.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the S.supportedLocales
+/// property.
+abstract class S {
+  S(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static S of(BuildContext context) {
+    return Localizations.of<S>(context, S)!;
+  }
+
+  static const LocalizationsDelegate<S> delegate = _SDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('de'),
+    Locale('en'),
+    Locale('es'),
+    Locale('fr'),
+    Locale('it'),
+    Locale('ja'),
+    Locale('ko'),
+    Locale('pt'),
+    Locale('ru'),
+    Locale('zh'),
+    Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant'),
+  ];
+
+  /// No description provided for @aBitDizzy.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit dizzy'**
+  String get aBitDizzy;
+
+  /// No description provided for @alsoRecordEyes.
+  ///
+  /// In en, this message translates to:
+  /// **'Also record my eyes now (30 s)'**
+  String get alsoRecordEyes;
+
+  /// No description provided for @appTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizzy Today?'**
+  String get appTitle;
+
+  /// No description provided for @archiveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack archive'**
+  String get archiveTitle;
+
+  /// No description provided for @attack.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack!'**
+  String get attack;
+
+  /// No description provided for @backfillTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete this record (≤60 s)'**
+  String get backfillTitle;
+
+  /// No description provided for @baselineCardSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparison reference · Recorded by: self · Quality: good'**
+  String get baselineCardSub;
+
+  /// No description provided for @baselineCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline — Nov 8, felt well'**
+  String get baselineCardTitle;
+
+  /// No description provided for @baselineDetailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.'**
+  String get baselineDetailBody;
+
+  /// No description provided for @baselineDetailTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline — Nov 8'**
+  String get baselineDetailTitle;
+
+  /// No description provided for @baselineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A well-day recording is the comparison reference for attack videos. Suggested about once a month.'**
+  String get baselineHint;
+
+  /// No description provided for @baselineIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.'**
+  String get baselineIntro;
+
+  /// No description provided for @baselineRecording.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline recording'**
+  String get baselineRecording;
+
+  /// No description provided for @baselineSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline saved'**
+  String get baselineSaved;
+
+  /// No description provided for @baselineSavedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).'**
+  String get baselineSavedBody;
+
+  /// No description provided for @baselineSavedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This is now your comparison baseline.'**
+  String get baselineSavedTitle;
+
+  /// No description provided for @baselineTraceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline trace — flat, no nystagmus pattern (prototype drawing)'**
+  String get baselineTraceNote;
+
+  /// No description provided for @cameraMock.
+  ///
+  /// In en, this message translates to:
+  /// **'(camera preview — mock)\nKeep both eyes in the frame'**
+  String get cameraMock;
+
+  /// No description provided for @checkedInNotDizzy.
+  ///
+  /// In en, this message translates to:
+  /// **'Checked in: not dizzy today.'**
+  String get checkedInNotDizzy;
+
+  /// No description provided for @chooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language'**
+  String get chooseLanguage;
+
+  /// No description provided for @compareBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare with my baseline (Nov 8, well day)'**
+  String get compareBaseline;
+
+  /// No description provided for @compareExplainer.
+  ///
+  /// In en, this message translates to:
+  /// **'Same person, same phone: the attack trace above stands out against your own well-day trace.'**
+  String get compareExplainer;
+
+  /// No description provided for @continueBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get continueBtn;
+
+  /// No description provided for @detailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity: {sev}/5\nTrigger: {trigger}\nRecorded by: {who}\nSymptoms: nausea, tinnitus\nMedication taken: (recorded, none listed)'**
+  String detailBody(int sev, String trigger, String who);
+
+  /// No description provided for @dizzyTodayQ.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizzy today?'**
+  String get dizzyTodayQ;
+
+  /// No description provided for @doctorLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} — severity {sev}/5'**
+  String doctorLine(String date, int sev);
+
+  /// No description provided for @doctorPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Last 3 months'**
+  String get doctorPeriod;
+
+  /// No description provided for @doctorSub.
+  ///
+  /// In en, this message translates to:
+  /// **'{trigger} · {tri} · recorded by {who}'**
+  String doctorSub(String tri, String trigger, String who);
+
+  /// No description provided for @doctorSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'9 attacks · 21 dizzy days · check-in adherence 92%'**
+  String get doctorSummary;
+
+  /// No description provided for @doctorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'For your doctor'**
+  String get doctorTitle;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @dur1.
+  ///
+  /// In en, this message translates to:
+  /// **'< 1 min'**
+  String get dur1;
+
+  /// No description provided for @dur2.
+  ///
+  /// In en, this message translates to:
+  /// **'1–5 min'**
+  String get dur2;
+
+  /// No description provided for @dur3.
+  ///
+  /// In en, this message translates to:
+  /// **'5–20 min'**
+  String get dur3;
+
+  /// No description provided for @dur4.
+  ///
+  /// In en, this message translates to:
+  /// **'> 20 min'**
+  String get dur4;
+
+  /// No description provided for @durAllDay.
+  ///
+  /// In en, this message translates to:
+  /// **'All day'**
+  String get durAllDay;
+
+  /// No description provided for @durHalfDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Half a day'**
+  String get durHalfDay;
+
+  /// No description provided for @durHour.
+  ///
+  /// In en, this message translates to:
+  /// **'About an hour'**
+  String get durHour;
+
+  /// No description provided for @durJustStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Just started'**
+  String get durJustStarted;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export visit report (PDF)'**
+  String get exportPdf;
+
+  /// No description provided for @flatTrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat trace — no nystagmus pattern (prototype drawing)'**
+  String get flatTrace;
+
+  /// No description provided for @guidanceNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice guidance will talk you through the gaze steps.'**
+  String get guidanceNote;
+
+  /// No description provided for @guideC1Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Face the patient, keep both eyes in the frame.'**
+  String get guideC1Sub;
+
+  /// No description provided for @guideC1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone steady'**
+  String get guideC1Title;
+
+  /// No description provided for @guideC2Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Start, Stop, Re-record. The app talks you through it.'**
+  String get guideC2Sub;
+
+  /// No description provided for @guideC2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Three buttons only'**
+  String get guideC2Title;
+
+  /// No description provided for @guideC3Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'A short form (under 60 seconds) completes the record.'**
+  String get guideC3Sub;
+
+  /// No description provided for @guideC3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'After recording'**
+  String get guideC3Title;
+
+  /// No description provided for @guideP1Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap: Not dizzy / A bit dizzy / Attack!'**
+  String get guideP1Sub;
+
+  /// No description provided for @guideP1Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Check in every day'**
+  String get guideP1Title;
+
+  /// No description provided for @guideP2Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap \"Attack!\" — recording opens at once. No forms first.'**
+  String get guideP2Sub;
+
+  /// No description provided for @guideP2Title.
+  ///
+  /// In en, this message translates to:
+  /// **'If an attack starts'**
+  String get guideP2Title;
+
+  /// No description provided for @guideP3Sub.
+  ///
+  /// In en, this message translates to:
+  /// **'Sit or lie down. Long-press SOS if it feels severe.'**
+  String get guideP3Sub;
+
+  /// No description provided for @guideP3Title.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay safe'**
+  String get guideP3Title;
+
+  /// No description provided for @homeDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue, Nov 10'**
+  String get homeDate;
+
+  /// No description provided for @howItWorksPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'How it works for you'**
+  String get howItWorksPatient;
+
+  /// No description provided for @howLong.
+  ///
+  /// In en, this message translates to:
+  /// **'How long has it lasted?'**
+  String get howLong;
+
+  /// No description provided for @howLongLast.
+  ///
+  /// In en, this message translates to:
+  /// **'How long did it last?'**
+  String get howLongLast;
+
+  /// No description provided for @howRecordingWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'How recording works'**
+  String get howRecordingWorks;
+
+  /// No description provided for @howStrong.
+  ///
+  /// In en, this message translates to:
+  /// **'How strong?'**
+  String get howStrong;
+
+  /// No description provided for @iAmFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'I am a family member'**
+  String get iAmFamily;
+
+  /// No description provided for @iAmFamilySub.
+  ///
+  /// In en, this message translates to:
+  /// **'I record attacks for my family member and keep the archive.'**
+  String get iAmFamilySub;
+
+  /// No description provided for @iAmOk.
+  ///
+  /// In en, this message translates to:
+  /// **'I am OK now'**
+  String get iAmOk;
+
+  /// No description provided for @iAmPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'I am the patient'**
+  String get iAmPatient;
+
+  /// No description provided for @iAmPatientSub.
+  ///
+  /// In en, this message translates to:
+  /// **'I record my own attacks and check in daily.'**
+  String get iAmPatientSub;
+
+  /// No description provided for @learnGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a usable video — 60-second guide for family'**
+  String get learnGuide;
+
+  /// No description provided for @learnGuideSub.
+  ///
+  /// In en, this message translates to:
+  /// **'How-to guide'**
+  String get learnGuideSub;
+
+  /// No description provided for @learnNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Notices'**
+  String get learnNotices;
+
+  /// No description provided for @learnNoticesSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What this app does and does not do'**
+  String get learnNoticesSub;
+
+  /// No description provided for @learnRedFlags.
+  ///
+  /// In en, this message translates to:
+  /// **'Red flags — when to call emergency services'**
+  String get learnRedFlags;
+
+  /// No description provided for @learnRedFlagsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Education, not triage'**
+  String get learnRedFlagsSub;
+
+  /// No description provided for @learnSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'Staying safe during an attack'**
+  String get learnSafety;
+
+  /// No description provided for @learnSafetySub.
+  ///
+  /// In en, this message translates to:
+  /// **'Fall prevention'**
+  String get learnSafetySub;
+
+  /// No description provided for @learnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get learnTitle;
+
+  /// No description provided for @mildTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A bit dizzy — 30-second note'**
+  String get mildTitle;
+
+  /// No description provided for @monthSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'This month: 2 attacks · 6 dizzy days · 24 check-ins\nTop triggers: getting up, poor sleep'**
+  String get monthSummary;
+
+  /// No description provided for @newNote.
+  ///
+  /// In en, this message translates to:
+  /// **'New note'**
+  String get newNote;
+
+  /// No description provided for @notDizzy.
+  ///
+  /// In en, this message translates to:
+  /// **'Not dizzy'**
+  String get notDizzy;
+
+  /// No description provided for @noteBodyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Write anything — symptoms, sleep, food, questions for the doctor…'**
+  String get noteBodyField;
+
+  /// No description provided for @noteCardSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Felt pressure in the left ear after the flight. Slept badly two nights.'**
+  String get noteCardSub;
+
+  /// No description provided for @noteCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note — Nov 6'**
+  String get noteCardTitle;
+
+  /// No description provided for @noteLinkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.'**
+  String get noteLinkNote;
+
+  /// No description provided for @noteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Note saved (prototype).'**
+  String get noteSaved;
+
+  /// No description provided for @noteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get noteTitle;
+
+  /// No description provided for @noteTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (optional)'**
+  String get noteTitleField;
+
+  /// No description provided for @notebook.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook'**
+  String get notebook;
+
+  /// No description provided for @notesPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Free notes, kept on this phone only. Notes appear in the archive timeline; they are included in the doctor report only if you choose so when exporting.'**
+  String get notesPrivacy;
+
+  /// No description provided for @notice1.
+  ///
+  /// In en, this message translates to:
+  /// **'This app is a recording aid. It does not diagnose anything.'**
+  String get notice1;
+
+  /// No description provided for @notice2.
+  ///
+  /// In en, this message translates to:
+  /// **'If there are emergency warning signs (fainting, weakness, slurred speech, worst-ever dizziness), call emergency services first.'**
+  String get notice2;
+
+  /// No description provided for @notice3.
+  ///
+  /// In en, this message translates to:
+  /// **'During an attack: sit or lie down, do not drive, do not walk around filming.'**
+  String get notice3;
+
+  /// No description provided for @notice4.
+  ///
+  /// In en, this message translates to:
+  /// **'All videos and health notes stay on this phone only. No account, no cloud.'**
+  String get notice4;
+
+  /// No description provided for @oneTimeSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'One-time setup'**
+  String get oneTimeSetup;
+
+  /// No description provided for @otherSymptoms.
+  ///
+  /// In en, this message translates to:
+  /// **'Other symptoms?'**
+  String get otherSymptoms;
+
+  /// No description provided for @pdfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizzy Today? — Visit report\n\nOverview: frequency curve, trigger mix, severity trend (page 1)\nThen: attack by attack — waveform + key frames + structured history\n\nEmergency info: diagnoses / regular medication / allergies / clinician'**
+  String get pdfBody;
+
+  /// No description provided for @pdfTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit report (PDF preview)'**
+  String get pdfTitle;
+
+  /// No description provided for @pleaseNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Please note'**
+  String get pleaseNote;
+
+  /// No description provided for @possibleTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Possible trigger:'**
+  String get possibleTrigger;
+
+  /// No description provided for @qcEyes.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyes in frame'**
+  String get qcEyes;
+
+  /// No description provided for @qcLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light OK'**
+  String get qcLight;
+
+  /// No description provided for @qcSteady.
+  ///
+  /// In en, this message translates to:
+  /// **'Steady'**
+  String get qcSteady;
+
+  /// No description provided for @reRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-record'**
+  String get reRecord;
+
+  /// No description provided for @recFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'Family'**
+  String get recFamily;
+
+  /// No description provided for @recSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Self'**
+  String get recSelf;
+
+  /// No description provided for @recordBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Record my eyes now — baseline (30 s)'**
+  String get recordBaseline;
+
+  /// No description provided for @recordingCaregiver.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording — caregiver mode'**
+  String get recordingCaregiver;
+
+  /// No description provided for @recordingEllipsis.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording… {time}  ·  Look straight… now left… now right…'**
+  String recordingEllipsis(String time);
+
+  /// No description provided for @roleSwitchNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You can switch roles anytime in Settings. Records always show who recorded them.'**
+  String get roleSwitchNote;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @saveNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save note'**
+  String get saveNote;
+
+  /// No description provided for @saveToArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Save to archive'**
+  String get saveToArchive;
+
+  /// No description provided for @savedArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to your archive.'**
+  String get savedArchive;
+
+  /// No description provided for @savedMild.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: a bit dizzy today.'**
+  String get savedMild;
+
+  /// No description provided for @screeningMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Screening mark: {tri} · Beats: 14 · Fast phase: left'**
+  String screeningMark(String tri);
+
+  /// No description provided for @setContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contacts'**
+  String get setContacts;
+
+  /// No description provided for @setContactsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'1–3 family members'**
+  String get setContactsSub;
+
+  /// No description provided for @setLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get setLanguage;
+
+  /// No description provided for @setLanguageSub.
+  ///
+  /// In en, this message translates to:
+  /// **'English (10 languages available)'**
+  String get setLanguageSub;
+
+  /// No description provided for @setPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause mode'**
+  String get setPause;
+
+  /// No description provided for @setPauseSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause check-ins while in hospital or travelling'**
+  String get setPauseSub;
+
+  /// No description provided for @setRole.
+  ///
+  /// In en, this message translates to:
+  /// **'Role'**
+  String get setRole;
+
+  /// No description provided for @setRoleSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient / Family member — tap to switch'**
+  String get setRoleSub;
+
+  /// No description provided for @setStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get setStorage;
+
+  /// No description provided for @setStorageSub.
+  ///
+  /// In en, this message translates to:
+  /// **'All data on this device only'**
+  String get setStorageSub;
+
+  /// No description provided for @settingsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// No description provided for @setupContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Emergency contacts'**
+  String get setupContacts;
+
+  /// No description provided for @setupContactsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add 1–3 family members (prototype: skipped)'**
+  String get setupContactsSub;
+
+  /// No description provided for @setupReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get setupReminder;
+
+  /// No description provided for @setupReminderSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Default 20:00, deadline 21:00 with 2 h grace'**
+  String get setupReminderSub;
+
+  /// No description provided for @setupTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick trigger'**
+  String get setupTrigger;
+
+  /// No description provided for @setupTriggerSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Triple back-tap / lock-screen shortcut (prototype: skipped)'**
+  String get setupTriggerSub;
+
+  /// No description provided for @severityOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity {sev}/5 · {trigger} · Recorded by: {who}\n{tri}'**
+  String severityOf(int sev, String tri, String trigger, String who);
+
+  /// No description provided for @shareReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Share report'**
+  String get shareReport;
+
+  /// No description provided for @shareSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Prototype: share sheet would open here.'**
+  String get shareSnack;
+
+  /// No description provided for @showDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Show to my doctor'**
+  String get showDoctor;
+
+  /// No description provided for @sosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.'**
+  String get sosBody;
+
+  /// No description provided for @sosHint.
+  ///
+  /// In en, this message translates to:
+  /// **'SOS — long press if this attack is severe'**
+  String get sosHint;
+
+  /// No description provided for @sosSitDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Sit or lie down somewhere safe.'**
+  String get sosSitDown;
+
+  /// No description provided for @sosSnack.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press to arm the safety countdown (prototype).'**
+  String get sosSnack;
+
+  /// No description provided for @sosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safety countdown'**
+  String get sosTitle;
+
+  /// No description provided for @start.
+  ///
+  /// In en, this message translates to:
+  /// **'START'**
+  String get start;
+
+  /// No description provided for @startUsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Start using Dizzy Today?'**
+  String get startUsing;
+
+  /// No description provided for @stop.
+  ///
+  /// In en, this message translates to:
+  /// **'STOP'**
+  String get stop;
+
+  /// No description provided for @streak.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in streak: {days} days'**
+  String streak(int days);
+
+  /// No description provided for @symEarFullness.
+  ///
+  /// In en, this message translates to:
+  /// **'Ear fullness'**
+  String get symEarFullness;
+
+  /// No description provided for @symHeadache.
+  ///
+  /// In en, this message translates to:
+  /// **'Headache'**
+  String get symHeadache;
+
+  /// No description provided for @symHearingChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Hearing change'**
+  String get symHearingChange;
+
+  /// No description provided for @symNausea.
+  ///
+  /// In en, this message translates to:
+  /// **'Nausea'**
+  String get symNausea;
+
+  /// No description provided for @symTinnitus.
+  ///
+  /// In en, this message translates to:
+  /// **'Tinnitus'**
+  String get symTinnitus;
+
+  /// No description provided for @tabArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get tabArchive;
+
+  /// No description provided for @tabHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get tabHome;
+
+  /// No description provided for @tabLearn.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn'**
+  String get tabLearn;
+
+  /// No description provided for @tabNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get tabNotes;
+
+  /// No description provided for @tabSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get tabSettings;
+
+  /// No description provided for @triNoneSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'No nystagmus seen'**
+  String get triNoneSeen;
+
+  /// No description provided for @triSuspected.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspected nystagmus'**
+  String get triSuspected;
+
+  /// No description provided for @trigDiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Diet'**
+  String get trigDiet;
+
+  /// No description provided for @trigGettingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Getting up'**
+  String get trigGettingUp;
+
+  /// No description provided for @trigHeadTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Head turn'**
+  String get trigHeadTurn;
+
+  /// No description provided for @trigPoorSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor sleep'**
+  String get trigPoorSleep;
+
+  /// No description provided for @trigSkippedMeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped meal'**
+  String get trigSkippedMeal;
+
+  /// No description provided for @trigStress.
+  ///
+  /// In en, this message translates to:
+  /// **'Stress'**
+  String get trigStress;
+
+  /// No description provided for @trigWeather.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get trigWeather;
+
+  /// No description provided for @voiceFollowsLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice guidance will speak this language too.'**
+  String get voiceFollowsLanguage;
+
+  /// No description provided for @welcome.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome'**
+  String get welcome;
+
+  /// No description provided for @wfLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Eye-movement waveform (assisted record — not a diagnosis)'**
+  String get wfLabel;
+
+  /// No description provided for @wfWellDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Eye-movement waveform — well day'**
+  String get wfWellDay;
+
+  /// No description provided for @whatTrigger.
+  ///
+  /// In en, this message translates to:
+  /// **'What may have triggered it?'**
+  String get whatTrigger;
+
+  /// No description provided for @whoUsesPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Who will use this phone?'**
+  String get whoUsesPhone;
+
+  /// No description provided for @writeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a notebook note'**
+  String get writeNote;
+
+  /// No description provided for @headMotionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Head motion (gyroscope)'**
+  String get headMotionLabel;
+
+  /// No description provided for @headMotionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.'**
+  String get headMotionBody;
+
+  /// No description provided for @cameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable — showing mock preview'**
+  String get cameraOff;
+
+  /// No description provided for @recSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording saved · video {sec}s · gyroscope {n} samples · stored on this device'**
+  String recSummary(int sec, int n);
+
+  /// No description provided for @qcDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Too dark'**
+  String get qcDark;
+
+  /// No description provided for @qcBlurry.
+  ///
+  /// In en, this message translates to:
+  /// **'Blurry'**
+  String get qcBlurry;
+
+  /// No description provided for @qcShaky.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold steadier'**
+  String get qcShaky;
+
+  /// No description provided for @qcNoFace.
+  ///
+  /// In en, this message translates to:
+  /// **'Eyes not found'**
+  String get qcNoFace;
+
+  /// No description provided for @qcVerdict.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality: {label}'**
+  String qcVerdict(String label);
+
+  /// No description provided for @qcGood.
+  ///
+  /// In en, this message translates to:
+  /// **'good'**
+  String get qcGood;
+
+  /// No description provided for @qcMarginal.
+  ///
+  /// In en, this message translates to:
+  /// **'marginal'**
+  String get qcMarginal;
+
+  /// No description provided for @qcPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'poor'**
+  String get qcPoor;
+
+  /// No description provided for @lowLightOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Low-light assist on — screen is lighting your eyes'**
+  String get lowLightOn;
+
+  /// No description provided for @seekCareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Seek medical care promptly'**
+  String get seekCareTitle;
+
+  /// No description provided for @seekCareBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This app only records - it cannot diagnose or treat. If dizziness comes with weakness or numbness on one side, slurred speech, double vision, a severe headache, chest pain, fainting, or you cannot stand or walk, call emergency services now or go to hospital. Do not just record.'**
+  String get seekCareBody;
+
+  /// No description provided for @recordSeekCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Red flags - weakness, slurred speech, severe headache, fainting? Call emergency services now. Do not just record.'**
+  String get recordSeekCare;
+}
+
+class _SDelegate extends LocalizationsDelegate<S> {
+  const _SDelegate();
+
+  @override
+  Future<S> load(Locale locale) {
+    return SynchronousFuture<S>(lookupS(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) => <String>[
+    'de',
+    'en',
+    'es',
+    'fr',
+    'it',
+    'ja',
+    'ko',
+    'pt',
+    'ru',
+    'zh',
+  ].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_SDelegate old) => false;
+}
+
+S lookupS(Locale locale) {
+  // Lookup logic when language+script codes are specified.
+  switch (locale.languageCode) {
+    case 'zh':
+      {
+        switch (locale.scriptCode) {
+          case 'Hant':
+            return SZhHant();
+        }
+        break;
+      }
+  }
+
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'de':
+      return SDe();
+    case 'en':
+      return SEn();
+    case 'es':
+      return SEs();
+    case 'fr':
+      return SFr();
+    case 'it':
+      return SIt();
+    case 'ja':
+      return SJa();
+    case 'ko':
+      return SKo();
+    case 'pt':
+      return SPt();
+    case 'ru':
+      return SRu();
+    case 'zh':
+      return SZh();
+  }
+
+  throw FlutterError(
+    'S.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

@@ -1,0 +1,618 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class SEs extends S {
+  SEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get aBitDizzy => 'A bit dizzy';
+
+  @override
+  String get alsoRecordEyes => 'Also record my eyes now (30 s)';
+
+  @override
+  String get appTitle => 'Dizzy Today?';
+
+  @override
+  String get archiveTitle => 'Attack archive';
+
+  @override
+  String get attack => 'Attack!';
+
+  @override
+  String get backfillTitle => 'Complete this record (≤60 s)';
+
+  @override
+  String get baselineCardSub =>
+      'Comparison reference · Recorded by: self · Quality: good';
+
+  @override
+  String get baselineCardTitle => 'Baseline — Nov 8, felt well';
+
+  @override
+  String get baselineDetailBody =>
+      'State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.';
+
+  @override
+  String get baselineDetailTitle => 'Baseline — Nov 8';
+
+  @override
+  String get baselineHint =>
+      'A well-day recording is the comparison reference for attack videos. Suggested about once a month.';
+
+  @override
+  String get baselineIntro =>
+      'A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.';
+
+  @override
+  String get baselineRecording => 'Baseline recording';
+
+  @override
+  String get baselineSaved => 'Baseline saved';
+
+  @override
+  String get baselineSavedBody =>
+      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+
+  @override
+  String get baselineSavedTitle => 'This is now your comparison baseline.';
+
+  @override
+  String get baselineTraceNote =>
+      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+
+  @override
+  String get cameraMock =>
+      '(camera preview — mock)\nKeep both eyes in the frame';
+
+  @override
+  String get checkedInNotDizzy => 'Checked in: not dizzy today.';
+
+  @override
+  String get chooseLanguage => 'Choose your language';
+
+  @override
+  String get compareBaseline => 'Compare with my baseline (Nov 8, well day)';
+
+  @override
+  String get compareExplainer =>
+      'Same person, same phone: the attack trace above stands out against your own well-day trace.';
+
+  @override
+  String get continueBtn => 'Continue';
+
+  @override
+  String detailBody(int sev, String trigger, String who) {
+    return 'Severity: $sev/5\nTrigger: $trigger\nRecorded by: $who\nSymptoms: nausea, tinnitus\nMedication taken: (recorded, none listed)';
+  }
+
+  @override
+  String get dizzyTodayQ => 'Dizzy today?';
+
+  @override
+  String doctorLine(String date, int sev) {
+    return '$date — severity $sev/5';
+  }
+
+  @override
+  String get doctorPeriod => 'Last 3 months';
+
+  @override
+  String doctorSub(String tri, String trigger, String who) {
+    return '$trigger · $tri · recorded by $who';
+  }
+
+  @override
+  String get doctorSummary =>
+      '9 attacks · 21 dizzy days · check-in adherence 92%';
+
+  @override
+  String get doctorTitle => 'For your doctor';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get dur1 => '< 1 min';
+
+  @override
+  String get dur2 => '1–5 min';
+
+  @override
+  String get dur3 => '5–20 min';
+
+  @override
+  String get dur4 => '> 20 min';
+
+  @override
+  String get durAllDay => 'All day';
+
+  @override
+  String get durHalfDay => 'Half a day';
+
+  @override
+  String get durHour => 'About an hour';
+
+  @override
+  String get durJustStarted => 'Just started';
+
+  @override
+  String get exportPdf => 'Export visit report (PDF)';
+
+  @override
+  String get flatTrace =>
+      'Flat trace — no nystagmus pattern (prototype drawing)';
+
+  @override
+  String get guidanceNote =>
+      'Voice guidance will talk you through the gaze steps.';
+
+  @override
+  String get guideC1Sub => 'Face the patient, keep both eyes in the frame.';
+
+  @override
+  String get guideC1Title => 'Hold the phone steady';
+
+  @override
+  String get guideC2Sub =>
+      'Start, Stop, Re-record. The app talks you through it.';
+
+  @override
+  String get guideC2Title => 'Three buttons only';
+
+  @override
+  String get guideC3Sub =>
+      'A short form (under 60 seconds) completes the record.';
+
+  @override
+  String get guideC3Title => 'After recording';
+
+  @override
+  String get guideP1Sub => 'One tap: Not dizzy / A bit dizzy / Attack!';
+
+  @override
+  String get guideP1Title => 'Check in every day';
+
+  @override
+  String get guideP2Sub =>
+      'Tap \"Attack!\" — recording opens at once. No forms first.';
+
+  @override
+  String get guideP2Title => 'If an attack starts';
+
+  @override
+  String get guideP3Sub =>
+      'Sit or lie down. Long-press SOS if it feels severe.';
+
+  @override
+  String get guideP3Title => 'Stay safe';
+
+  @override
+  String get homeDate => 'Tue, Nov 10';
+
+  @override
+  String get howItWorksPatient => 'How it works for you';
+
+  @override
+  String get howLong => 'How long has it lasted?';
+
+  @override
+  String get howLongLast => 'How long did it last?';
+
+  @override
+  String get howRecordingWorks => 'How recording works';
+
+  @override
+  String get howStrong => 'How strong?';
+
+  @override
+  String get iAmFamily => 'I am a family member';
+
+  @override
+  String get iAmFamilySub =>
+      'I record attacks for my family member and keep the archive.';
+
+  @override
+  String get iAmOk => 'I am OK now';
+
+  @override
+  String get iAmPatient => 'I am the patient';
+
+  @override
+  String get iAmPatientSub => 'I record my own attacks and check in daily.';
+
+  @override
+  String get learnGuide => 'Record a usable video — 60-second guide for family';
+
+  @override
+  String get learnGuideSub => 'How-to guide';
+
+  @override
+  String get learnNotices => 'Notices';
+
+  @override
+  String get learnNoticesSub => 'What this app does and does not do';
+
+  @override
+  String get learnRedFlags => 'Red flags — when to call emergency services';
+
+  @override
+  String get learnRedFlagsSub => 'Education, not triage';
+
+  @override
+  String get learnSafety => 'Staying safe during an attack';
+
+  @override
+  String get learnSafetySub => 'Fall prevention';
+
+  @override
+  String get learnTitle => 'Learn';
+
+  @override
+  String get mildTitle => 'A bit dizzy — 30-second note';
+
+  @override
+  String get monthSummary =>
+      'This month: 2 attacks · 6 dizzy days · 24 check-ins\nTop triggers: getting up, poor sleep';
+
+  @override
+  String get newNote => 'New note';
+
+  @override
+  String get notDizzy => 'Not dizzy';
+
+  @override
+  String get noteBodyField =>
+      'Write anything — symptoms, sleep, food, questions for the doctor…';
+
+  @override
+  String get noteCardSub =>
+      'Felt pressure in the left ear after the flight. Slept badly two nights.';
+
+  @override
+  String get noteCardTitle => 'Note — Nov 6';
+
+  @override
+  String get noteLinkNote =>
+      'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
+
+  @override
+  String get noteSaved => 'Note saved (prototype).';
+
+  @override
+  String get noteTitle => 'Note';
+
+  @override
+  String get noteTitleField => 'Title (optional)';
+
+  @override
+  String get notebook => 'Notebook';
+
+  @override
+  String get notesPrivacy =>
+      'Free notes, kept on this phone only. Notes appear in the archive timeline; they are included in the doctor report only if you choose so when exporting.';
+
+  @override
+  String get notice1 =>
+      'This app is a recording aid. It does not diagnose anything.';
+
+  @override
+  String get notice2 =>
+      'If there are emergency warning signs (fainting, weakness, slurred speech, worst-ever dizziness), call emergency services first.';
+
+  @override
+  String get notice3 =>
+      'During an attack: sit or lie down, do not drive, do not walk around filming.';
+
+  @override
+  String get notice4 =>
+      'All videos and health notes stay on this phone only. No account, no cloud.';
+
+  @override
+  String get oneTimeSetup => 'One-time setup';
+
+  @override
+  String get otherSymptoms => 'Other symptoms?';
+
+  @override
+  String get pdfBody =>
+      'Dizzy Today? — Visit report\n\nOverview: frequency curve, trigger mix, severity trend (page 1)\nThen: attack by attack — waveform + key frames + structured history\n\nEmergency info: diagnoses / regular medication / allergies / clinician';
+
+  @override
+  String get pdfTitle => 'Visit report (PDF preview)';
+
+  @override
+  String get pleaseNote => 'Please note';
+
+  @override
+  String get possibleTrigger => 'Possible trigger:';
+
+  @override
+  String get qcEyes => 'Eyes in frame';
+
+  @override
+  String get qcLight => 'Light OK';
+
+  @override
+  String get qcSteady => 'Steady';
+
+  @override
+  String get reRecord => 'Re-record';
+
+  @override
+  String get recFamily => 'Family';
+
+  @override
+  String get recSelf => 'Self';
+
+  @override
+  String get recordBaseline => 'Record my eyes now — baseline (30 s)';
+
+  @override
+  String get recordingCaregiver => 'Recording — caregiver mode';
+
+  @override
+  String recordingEllipsis(String time) {
+    return 'Recording… $time  ·  Look straight… now left… now right…';
+  }
+
+  @override
+  String get roleSwitchNote =>
+      'You can switch roles anytime in Settings. Records always show who recorded them.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get saveNote => 'Save note';
+
+  @override
+  String get saveToArchive => 'Save to archive';
+
+  @override
+  String get savedArchive => 'Saved to your archive.';
+
+  @override
+  String get savedMild => 'Saved: a bit dizzy today.';
+
+  @override
+  String screeningMark(String tri) {
+    return 'Screening mark: $tri · Beats: 14 · Fast phase: left';
+  }
+
+  @override
+  String get setContacts => 'Emergency contacts';
+
+  @override
+  String get setContactsSub => '1–3 family members';
+
+  @override
+  String get setLanguage => 'Language';
+
+  @override
+  String get setLanguageSub => 'English (10 languages available)';
+
+  @override
+  String get setPause => 'Pause mode';
+
+  @override
+  String get setPauseSub => 'Pause check-ins while in hospital or travelling';
+
+  @override
+  String get setRole => 'Role';
+
+  @override
+  String get setRoleSub => 'Patient / Family member — tap to switch';
+
+  @override
+  String get setStorage => 'Storage';
+
+  @override
+  String get setStorageSub => 'All data on this device only';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get setupContacts => 'Emergency contacts';
+
+  @override
+  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
+
+  @override
+  String get setupReminder => 'Daily reminder';
+
+  @override
+  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
+
+  @override
+  String get setupTrigger => 'Quick trigger';
+
+  @override
+  String get setupTriggerSub =>
+      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
+
+  @override
+  String severityOf(int sev, String tri, String trigger, String who) {
+    return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
+  }
+
+  @override
+  String get shareReport => 'Share report';
+
+  @override
+  String get shareSnack => 'Prototype: share sheet would open here.';
+
+  @override
+  String get showDoctor => 'Show to my doctor';
+
+  @override
+  String get sosBody =>
+      'If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.';
+
+  @override
+  String get sosHint => 'SOS — long press if this attack is severe';
+
+  @override
+  String get sosSitDown => 'Sit or lie down somewhere safe.';
+
+  @override
+  String get sosSnack => 'Long-press to arm the safety countdown (prototype).';
+
+  @override
+  String get sosTitle => 'Safety countdown';
+
+  @override
+  String get start => 'START';
+
+  @override
+  String get startUsing => 'Start using Dizzy Today?';
+
+  @override
+  String get stop => 'STOP';
+
+  @override
+  String streak(int days) {
+    return 'Check-in streak: $days days';
+  }
+
+  @override
+  String get symEarFullness => 'Ear fullness';
+
+  @override
+  String get symHeadache => 'Headache';
+
+  @override
+  String get symHearingChange => 'Hearing change';
+
+  @override
+  String get symNausea => 'Nausea';
+
+  @override
+  String get symTinnitus => 'Tinnitus';
+
+  @override
+  String get tabArchive => 'Archive';
+
+  @override
+  String get tabHome => 'Home';
+
+  @override
+  String get tabLearn => 'Learn';
+
+  @override
+  String get tabNotes => 'Notes';
+
+  @override
+  String get tabSettings => 'Settings';
+
+  @override
+  String get triNoneSeen => 'No nystagmus seen';
+
+  @override
+  String get triSuspected => 'Suspected nystagmus';
+
+  @override
+  String get trigDiet => 'Diet';
+
+  @override
+  String get trigGettingUp => 'Getting up';
+
+  @override
+  String get trigHeadTurn => 'Head turn';
+
+  @override
+  String get trigPoorSleep => 'Poor sleep';
+
+  @override
+  String get trigSkippedMeal => 'Skipped meal';
+
+  @override
+  String get trigStress => 'Stress';
+
+  @override
+  String get trigWeather => 'Weather';
+
+  @override
+  String get voiceFollowsLanguage =>
+      'Voice guidance will speak this language too.';
+
+  @override
+  String get welcome => 'Welcome';
+
+  @override
+  String get wfLabel =>
+      'Eye-movement waveform (assisted record — not a diagnosis)';
+
+  @override
+  String get wfWellDay => 'Eye-movement waveform — well day';
+
+  @override
+  String get whatTrigger => 'What may have triggered it?';
+
+  @override
+  String get whoUsesPhone => 'Who will use this phone?';
+
+  @override
+  String get writeNote => 'Write a notebook note';
+
+  @override
+  String get headMotionLabel => 'Head motion (gyroscope)';
+
+  @override
+  String get headMotionBody =>
+      'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
+
+  @override
+  String get cameraOff => 'Camera unavailable — showing mock preview';
+
+  @override
+  String recSummary(int sec, int n) {
+    return 'Recording saved · video ${sec}s · gyroscope $n samples · stored on this device';
+  }
+
+  @override
+  String get qcDark => 'Too dark';
+
+  @override
+  String get qcBlurry => 'Blurry';
+
+  @override
+  String get qcShaky => 'Hold steadier';
+
+  @override
+  String get qcNoFace => 'Eyes not found';
+
+  @override
+  String qcVerdict(String label) {
+    return 'Quality: $label';
+  }
+
+  @override
+  String get qcGood => 'good';
+
+  @override
+  String get qcMarginal => 'marginal';
+
+  @override
+  String get qcPoor => 'poor';
+
+  @override
+  String get lowLightOn => 'Low-light assist on — screen is lighting your eyes';
+
+  @override
+  String get seekCareTitle => 'Seek medical care promptly';
+
+  @override
+  String get seekCareBody =>
+      'This app only records - it cannot diagnose or treat. If dizziness comes with weakness or numbness on one side, slurred speech, double vision, a severe headache, chest pain, fainting, or you cannot stand or walk, call emergency services now or go to hospital. Do not just record.';
+
+  @override
+  String get recordSeekCare =>
+      'Red flags - weakness, slurred speech, severe headache, fainting? Call emergency services now. Do not just record.';
+}

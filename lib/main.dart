@@ -22,10 +22,28 @@ import 'l10n/app_localizations.dart';
 /// choice in onboarding or Settings overrides this for the session; once a
 /// stored preference exists it should win over this default.
 Locale systemDefaultLocale() {
-  final code = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
-  const supported = {'en', 'zh', 'es', 'pt', 'ja', 'fr', 'de', 'it', 'ko', 'ru'};
-  return Locale(supported.contains(code) ? code : 'en');
+  final sys = PlatformDispatcher.instance.locale;
+  final lang = sys.languageCode.toLowerCase();
+  if (lang == 'zh') {
+    // Traditional Chinese system (script Hant, or a TW/HK/MO region) shows
+    // Traditional; anything else in Chinese shows Simplified.
+    final traditional = sys.scriptCode == 'Hant' ||
+        ['TW', 'HK', 'MO'].contains(sys.countryCode?.toUpperCase());
+    return traditional
+        ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
+        : const Locale('zh');
+  }
+  const supported = {'en', 'es', 'pt', 'ja', 'fr', 'de', 'it', 'ko', 'ru'};
+  return Locale(supported.contains(lang) ? lang : 'en');
 }
+
+/// Language-option codes used by the pickers; 'zh_Hant' is Traditional Chinese.
+Locale localeForCode(String code) => code == 'zh_Hant'
+    ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
+    : Locale(code);
+
+String codeForLocale(Locale l) =>
+    (l.languageCode == 'zh' && l.scriptCode == 'Hant') ? 'zh_Hant' : l.languageCode;
 
 final localeNotifier = ValueNotifier<Locale>(systemDefaultLocale());
 
@@ -94,11 +112,12 @@ class Onboarding extends StatefulWidget {
 class _OnboardingState extends State<Onboarding> {
   int step = 0;
   String role = 'patient';
-  String langCode = localeNotifier.value.languageCode;
+  String langCode = codeForLocale(localeNotifier.value);
 
   static const langOptions = [
     ('en', 'English'),
     ('zh', '简体中文'),
+    ('zh_Hant', '繁體中文'),
     ('es', 'Español'),
     ('pt', 'Português'),
     ('ja', '日本語'),
@@ -163,7 +182,7 @@ class _OnboardingState extends State<Onboarding> {
               groupValue: langCode,
               onChanged: (v) => setState(() {
                 langCode = v!;
-                localeNotifier.value = Locale(v);
+                localeNotifier.value = localeForCode(v);
               }),
             )).toList(),
           ),
@@ -226,6 +245,25 @@ class _OnboardingState extends State<Onboarding> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(s.pleaseNote, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
+        Card(
+          color: const Color(0xFFFDECEA),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Icon(Icons.warning_amber, color: Color(0xFFE64B35), size: 30),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.seekCareTitle,
+                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Text(s.seekCareBody, style: const TextStyle(fontSize: 16)),
+                ]),
+              ),
+            ]),
+          ),
+        ),
         const SizedBox(height: 16),
         ...lines.map((t) => Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -744,6 +782,21 @@ class _RecordPageState extends State<RecordPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.mode != 'baseline') ...[
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDECEA),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Row(children: [
+                  const Icon(Icons.warning_amber, color: Color(0xFFE64B35)),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(s.recordSeekCare, style: const TextStyle(fontSize: 14))),
+                ]),
+              ),
+              const SizedBox(height: 10),
+            ],
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
@@ -1365,9 +1418,9 @@ class SettingsPage extends StatelessWidget {
         shrinkWrap: true,
         children: _OnboardingState.langOptions.map((o) => ListTile(
           title: Text(o.$2, style: const TextStyle(fontSize: 20)),
-          trailing: localeNotifier.value.languageCode == o.$1 ? const Icon(Icons.check) : null,
+          trailing: codeForLocale(localeNotifier.value) == o.$1 ? const Icon(Icons.check) : null,
           onTap: () {
-            localeNotifier.value = Locale(o.$1);
+            localeNotifier.value = localeForCode(o.$1);
             Navigator.pop(context);
           },
         )).toList(),
