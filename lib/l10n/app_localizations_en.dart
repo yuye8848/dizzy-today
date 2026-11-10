@@ -615,4 +615,52 @@ class SEn extends S {
   @override
   String get recordSeekCare =>
       'Red flags - weakness, slurred speech, severe headache, fainting? Call emergency services now. Do not just record.';
+
+  @override
+  String get learnTips => 'Knowledge bites';
+
+  @override
+  String get learnTipsSub => 'One-line tips for dizzy days and calm days';
+
+  @override
+  String get dailyTip => 'Tip of the day';
+
+  @override
+  String get learnDhi => 'Dizziness questionnaire (DHI)';
+
+  @override
+  String get learnDhiSub =>
+      'A self-report record for your doctor - not a diagnosis';
+
+  @override
+  String get dhiIntro =>
+      'Answer for your dizziness or unsteadiness over the past month. Answer every question: Yes, Sometimes or No.';
+
+  @override
+  String get dhiNote =>
+      'Your answers and the total score are saved as a record and can be included in your visit report. This app does not interpret your score.';
+
+  @override
+  String get ansYes => 'Yes';
+
+  @override
+  String get ansSometimes => 'Sometimes';
+
+  @override
+  String get ansNo => 'No';
+
+  @override
+  String get dhiTotal => 'Total score';
+
+  @override
+  String get dhiHistory => 'Previous results';
+
+  @override
+  String get dhiSaved => 'Saved';
+
+  @override
+  String get learnRehab => 'Vestibular rehab, explained';
+
+  @override
+  String get learnRehabSub => 'What it is, exercise types, and safety first';
 }

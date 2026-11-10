@@ -586,6 +586,51 @@ class SZh extends S {
 
   @override
   String get recordSeekCare => '出现肢体无力、说话不清、剧烈头痛、晕倒等红旗症状？请立即拨打 120，不要只顾录制。';
+
+  @override
+  String get learnTips => '小讲堂';
+
+  @override
+  String get learnTipsSub => '一句话小知识，晕与不晕都能看';
+
+  @override
+  String get dailyTip => '每日一则';
+
+  @override
+  String get learnDhi => '头晕问卷（DHI）';
+
+  @override
+  String get learnDhiSub => '自填记录，给医生看，不做诊断';
+
+  @override
+  String get dhiIntro => '请按过去一个月头晕或站立不稳的情况回答，每题必答：是、有时或否。';
+
+  @override
+  String get dhiNote => '您的答案和总分只作为记录保存，可附入就诊报告。本应用不解读分数。';
+
+  @override
+  String get ansYes => '是';
+
+  @override
+  String get ansSometimes => '有时';
+
+  @override
+  String get ansNo => '否';
+
+  @override
+  String get dhiTotal => '总分';
+
+  @override
+  String get dhiHistory => '历次结果';
+
+  @override
+  String get dhiSaved => '已保存';
+
+  @override
+  String get learnRehab => '前庭康复讲解';
+
+  @override
+  String get learnRehabSub => '是什么、有哪些类型、安全须知';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1169,4 +1214,49 @@ class SZhHant extends SZh {
 
   @override
   String get recordSeekCare => '出現肢體無力、說話不清、劇烈頭痛、暈倒等紅旗症狀？請立即撥打 120，不要只顧錄製。';
+
+  @override
+  String get learnTips => '小講堂';
+
+  @override
+  String get learnTipsSub => '一句話小知識，暈與不暈都能看';
+
+  @override
+  String get dailyTip => '每日一則';
+
+  @override
+  String get learnDhi => '頭暈問卷（DHI）';
+
+  @override
+  String get learnDhiSub => '自填記錄，給醫生看，不做診斷';
+
+  @override
+  String get dhiIntro => '請按過去一個月頭暈或站立不穩的情況回答，每題必答：是、有時或否。';
+
+  @override
+  String get dhiNote => '您的答案和總分只作為記錄保存，可附入就診報告。本應用不解讀分數。';
+
+  @override
+  String get ansYes => '是';
+
+  @override
+  String get ansSometimes => '有時';
+
+  @override
+  String get ansNo => '否';
+
+  @override
+  String get dhiTotal => '總分';
+
+  @override
+  String get dhiHistory => '歷次結果';
+
+  @override
+  String get dhiSaved => '已保存';
+
+  @override
+  String get learnRehab => '前庭康復講解';
+
+  @override
+  String get learnRehabSub => '是什麼、有哪些類型、安全須知';
 }

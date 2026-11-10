@@ -1223,6 +1223,96 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Red flags - weakness, slurred speech, severe headache, fainting? Call emergency services now. Do not just record.'**
   String get recordSeekCare;
+
+  /// No description provided for @learnTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge bites'**
+  String get learnTips;
+
+  /// No description provided for @learnTipsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'One-line tips for dizzy days and calm days'**
+  String get learnTipsSub;
+
+  /// No description provided for @dailyTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Tip of the day'**
+  String get dailyTip;
+
+  /// No description provided for @learnDhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizziness questionnaire (DHI)'**
+  String get learnDhi;
+
+  /// No description provided for @learnDhiSub.
+  ///
+  /// In en, this message translates to:
+  /// **'A self-report record for your doctor - not a diagnosis'**
+  String get learnDhiSub;
+
+  /// No description provided for @dhiIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer for your dizziness or unsteadiness over the past month. Answer every question: Yes, Sometimes or No.'**
+  String get dhiIntro;
+
+  /// No description provided for @dhiNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answers and the total score are saved as a record and can be included in your visit report. This app does not interpret your score.'**
+  String get dhiNote;
+
+  /// No description provided for @ansYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes'**
+  String get ansYes;
+
+  /// No description provided for @ansSometimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Sometimes'**
+  String get ansSometimes;
+
+  /// No description provided for @ansNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No'**
+  String get ansNo;
+
+  /// No description provided for @dhiTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total score'**
+  String get dhiTotal;
+
+  /// No description provided for @dhiHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous results'**
+  String get dhiHistory;
+
+  /// No description provided for @dhiSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get dhiSaved;
+
+  /// No description provided for @learnRehab.
+  ///
+  /// In en, this message translates to:
+  /// **'Vestibular rehab, explained'**
+  String get learnRehab;
+
+  /// No description provided for @learnRehabSub.
+  ///
+  /// In en, this message translates to:
+  /// **'What it is, exercise types, and safety first'**
+  String get learnRehabSub;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

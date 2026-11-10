@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'l10n/app_localizations.dart';
+import 'content.dart';
 
 /// First-launch language: follow the device system language when it is one
 /// of the ten supported locales, otherwise fall back to English. A manual
@@ -46,6 +47,16 @@ String codeForLocale(Locale l) =>
     (l.languageCode == 'zh' && l.scriptCode == 'Hant') ? 'zh_Hant' : l.languageCode;
 
 final localeNotifier = ValueNotifier<Locale>(systemDefaultLocale());
+
+/// DHI questionnaire results (record-only; in-memory in the prototype,
+/// persisted with the data layer in the full build).
+final dhiResults = <({DateTime at, int total, List<int> answers})>[];
+
+Tip tipOfTheDay() {
+  final now = DateTime.now();
+  final day = now.difference(DateTime(now.year)).inDays;
+  return tips[day % tips.length];
+}
 
 void main() => runApp(const DizzyApp());
 
@@ -373,6 +384,29 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   ),
+                  if (todayState == 'none') ...[
+                    const SizedBox(height: 10),
+                    Card(
+                      color: const Color(0xFFF3F6FB),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          const Icon(Icons.lightbulb_outline, color: Color(0xFF3C5488)),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text(s.dailyTip, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                              Text(tipOfTheDay().title.pick(codeForLocale(localeNotifier.value)),
+                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                              const SizedBox(height: 4),
+                              Text(tipOfTheDay().body.pick(codeForLocale(localeNotifier.value)),
+                                  style: const TextStyle(fontSize: 15)),
+                            ]),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ],
                   if (todayState == 'none' || todayState == 'mild') ...[
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
@@ -1372,16 +1406,208 @@ class LearnPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    void go(Widget page) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
     return Scaffold(
       appBar: AppBar(title: Text(s.learnTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          ListTile(leading: const Icon(Icons.school), title: Text(s.learnTips), subtitle: Text(s.learnTipsSub), onTap: () => go(const TipsPage())),
+          ListTile(leading: const Icon(Icons.assignment), title: Text(s.learnDhi), subtitle: Text(s.learnDhiSub), onTap: () => go(const DhiPage())),
+          ListTile(leading: const Icon(Icons.self_improvement), title: Text(s.learnRehab), subtitle: Text(s.learnRehabSub), onTap: () => go(const RehabPage())),
+          const Divider(),
           ListTile(leading: const Icon(Icons.videocam), title: Text(s.learnGuide), subtitle: Text(s.learnGuideSub)),
           ListTile(leading: const Icon(Icons.health_and_safety), title: Text(s.learnSafety), subtitle: Text(s.learnSafetySub)),
           ListTile(leading: const Icon(Icons.warning_amber), title: Text(s.learnRedFlags), subtitle: Text(s.learnRedFlagsSub)),
           ListTile(leading: const Icon(Icons.info_outline), title: Text(s.learnNotices), subtitle: Text(s.learnNoticesSub)),
         ],
+      ),
+    );
+  }
+}
+
+// ---------- knowledge bites (tips) ----------
+class TipsPage extends StatelessWidget {
+  const TipsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final code = codeForLocale(localeNotifier.value);
+    final daily = tipOfTheDay();
+    return Scaffold(
+      appBar: AppBar(title: Text(s.learnTips)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: const Color(0xFFF3F6FB),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(s.dailyTip, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                const SizedBox(height: 4),
+                Text(daily.title.pick(code),
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(daily.body.pick(code), style: const TextStyle(fontSize: 16)),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ...tips.map((t) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(t.title.pick(code),
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Text(t.body.pick(code), style: const TextStyle(fontSize: 15)),
+                  ]),
+                ),
+              )),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------- DHI questionnaire (record-only) ----------
+class DhiPage extends StatefulWidget {
+  const DhiPage({super.key});
+  @override
+  State<DhiPage> createState() => _DhiPageState();
+}
+
+class _DhiPageState extends State<DhiPage> {
+  final List<int?> answers = List.filled(25, null);
+  bool saved = false;
+
+  int get answered => answers.where((a) => a != null).length;
+  int get total => answers.fold(0, (sum, a) => sum + (a ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final code = codeForLocale(localeNotifier.value);
+    final options = [(s.ansYes, 4), (s.ansSometimes, 2), (s.ansNo, 0)];
+    return Scaffold(
+      appBar: AppBar(title: Text(s.learnDhi)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text(s.dhiIntro, style: const TextStyle(fontSize: 16)),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F6FB),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(s.dhiNote, style: const TextStyle(fontSize: 14)),
+          ),
+          const SizedBox(height: 8),
+          Text('$answered / 25', style: const TextStyle(color: Colors.grey)),
+          ...List.generate(25, (i) => Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('${i + 1}. ${dhiItems[i].pick(code)}',
+                        style: const TextStyle(fontSize: 16)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: options.map((o) => ChoiceChip(
+                            label: Text(o.$1),
+                            selected: answers[i] == o.$2,
+                            onSelected: (_) => setState(() {
+                              answers[i] = o.$2;
+                              saved = false;
+                            }),
+                          )).toList(),
+                    ),
+                  ]),
+                ),
+              )),
+          if (answered == 25) ...[
+            const SizedBox(height: 8),
+            Text('${s.dhiTotal}: $total / 100',
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            FilledButton(
+              onPressed: saved
+                  ? null
+                  : () {
+                      setState(() {
+                        dhiResults.insert(0, (
+                          at: DateTime.now(),
+                          total: total,
+                          answers: answers.map((a) => a!).toList(),
+                        ));
+                        saved = true;
+                      });
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(s.dhiSaved)));
+                    },
+              child: Text(s.save, style: const TextStyle(fontSize: 18)),
+            ),
+          ],
+          if (dhiResults.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(s.dhiHistory, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ...dhiResults.map((r) => ListTile(
+                  leading: const Icon(Icons.assignment_turned_in),
+                  title: Text('${s.dhiTotal}: ${r.total} / 100'),
+                  subtitle: Text('${r.at.year}-${r.at.month.toString().padLeft(2, '0')}-${r.at.day.toString().padLeft(2, '0')}'),
+                )),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ---------- vestibular rehabilitation, explained (education only) ----------
+class RehabPage extends StatelessWidget {
+  const RehabPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final code = codeForLocale(localeNotifier.value);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.learnRehab)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: rehabArticles
+            .map((a) => ListTile(
+                  leading: const Icon(Icons.menu_book),
+                  title: Text(a.title.pick(code), style: const TextStyle(fontSize: 18)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => ArticlePage(article: a))),
+                ))
+            .toList(),
+      ),
+    );
+  }
+}
+
+class ArticlePage extends StatelessWidget {
+  final Article article;
+  const ArticlePage({super.key, required this.article});
+  @override
+  Widget build(BuildContext context) {
+    final code = codeForLocale(localeNotifier.value);
+    return Scaffold(
+      appBar: AppBar(title: Text(article.title.pick(code))),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: article.paras
+            .map((p) => Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(p.pick(code), style: const TextStyle(fontSize: 17, height: 1.5)),
+                ))
+            .toList(),
       ),
     );
   }
