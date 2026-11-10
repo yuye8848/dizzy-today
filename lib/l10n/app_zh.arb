@@ -172,5 +172,14 @@
  "headMotionLabel": "头位（陀螺仪）",
  "headMotionBody": "基本静止 · 0:12 有一次转头 · 与所报诱因吻合。判读波形前，先把头动从眼动中分离出去。",
  "cameraOff": "摄像头不可用 — 显示模拟预览",
- "recSummary": "录制已保存 · 视频 {sec} 秒 · 陀螺仪 {n} 个采样 · 存于本机"
+ "recSummary": "录制已保存 · 视频 {sec} 秒 · 陀螺仪 {n} 个采样 · 存于本机",
+ "qcDark": "太暗了",
+ "qcBlurry": "画面模糊",
+ "qcShaky": "请拿稳一点",
+ "qcNoFace": "没找到眼睛",
+ "qcVerdict": "质量：{label}",
+ "qcGood": "好",
+ "qcMarginal": "一般",
+ "qcPoor": "差",
+ "lowLightOn": "低光辅助已开 — 屏幕正在为眼睛补光"
 }

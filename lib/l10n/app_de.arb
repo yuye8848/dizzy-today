@@ -245,5 +245,14 @@
  "headMotionLabel": "Head motion (gyroscope)",
  "headMotionBody": "Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.",
  "cameraOff": "Camera unavailable — showing mock preview",
- "recSummary": "Recording saved · video {sec}s · gyroscope {n} samples · stored on this device"
+ "recSummary": "Recording saved · video {sec}s · gyroscope {n} samples · stored on this device",
+ "qcDark": "Too dark",
+ "qcBlurry": "Blurry",
+ "qcShaky": "Hold steadier",
+ "qcNoFace": "Eyes not found",
+ "qcVerdict": "Quality: {label}",
+ "qcGood": "good",
+ "qcMarginal": "marginal",
+ "qcPoor": "poor",
+ "lowLightOn": "Low-light assist on — screen is lighting your eyes"
 }

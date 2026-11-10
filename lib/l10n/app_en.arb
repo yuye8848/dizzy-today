@@ -255,5 +255,21 @@
   }
  },
  "cameraOff": "Camera unavailable — showing mock preview",
- "recSummary": "Recording saved · video {sec}s · gyroscope {n} samples · stored on this device"
+ "recSummary": "Recording saved · video {sec}s · gyroscope {n} samples · stored on this device",
+ "@qcVerdict": {
+  "placeholders": {
+   "label": {
+    "type": "String"
+   }
+  }
+ },
+ "qcDark": "Too dark",
+ "qcBlurry": "Blurry",
+ "qcShaky": "Hold steadier",
+ "qcNoFace": "Eyes not found",
+ "qcVerdict": "Quality: {label}",
+ "qcGood": "good",
+ "qcMarginal": "marginal",
+ "qcPoor": "poor",
+ "lowLightOn": "Low-light assist on — screen is lighting your eyes"
 }

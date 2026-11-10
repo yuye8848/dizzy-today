@@ -5,11 +5,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'l10n/app_localizations.dart';
 
@@ -449,10 +452,21 @@ class _RecordPageState extends State<RecordPage> {
   Timer? timer;
   CameraController? cam;
   bool camReady = false;
-  String? summary;
   final List<GyroSample> gyro = [];
   StreamSubscription<GyroscopeEvent>? gyroSub;
   DateTime? recStart;
+
+  // --- L0 quality control state (roadmap step 5) ---
+  bool dark = false;      // mean luminance too low
+  bool blurry = false;    // Laplacian variance too low
+  bool shaky = false;     // gyroscope RMS above steadiness threshold
+  bool faceSeen = true;   // ML Kit face present in latest checked frame
+  bool qcActive = false;  // frame analysis running (mobile only)
+  int nFrames = 0, nDark = 0, nBlur = 0, nNoFace = 0;
+  DateTime lastFrameCheck = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
+  FaceDetector? faceDetector;
+  bool faceCheckBusy = false;
 
   @override
   void initState() {
@@ -470,21 +484,170 @@ class _RecordPageState extends State<RecordPage> {
       cam = CameraController(front, ResolutionPreset.medium, enableAudio: false);
       await cam!.initialize();
       if (mounted) setState(() => camReady = true);
+      // Focus/exposure lock once framed (absorbed principle: no hunting mid-recording).
+      try {
+        await cam!.setFocusMode(FocusMode.locked);
+        await cam!.setExposureMode(ExposureMode.locked);
+      } catch (_) {}
+      if (!kIsWeb) {
+        faceDetector = FaceDetector(
+            options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast));
+        try {
+          await cam!.startImageStream(_onFrame);
+          qcActive = true;
+        } catch (_) {}
+      }
     } catch (_) {
       // No camera / permission denied: the mock preview stays.
     }
+  }
+
+  // Sampled frame analysis at ~2 Hz: luminance + blur from the Y plane (Android YUV).
+  void _onFrame(CameraImage img) {
+    final now = DateTime.now();
+    if (now.difference(lastFrameCheck).inMilliseconds < 500) return;
+    lastFrameCheck = now;
+    try {
+      if (img.format.group != ImageFormatGroup.yuv420) return;
+      final y = img.planes[0];
+      final w = img.width, h = img.height, stride = y.bytesPerRow;
+      final bytes = y.bytes;
+      // mean luminance on a strided grid
+      double sum = 0;
+      int cnt = 0;
+      for (int r = 0; r < h; r += 8) {
+        for (int c = 0; c < w; c += 8) {
+          sum += bytes[r * stride + c];
+          cnt++;
+        }
+      }
+      final mean = sum / cnt;
+      // Laplacian variance on the same grid (sharpness proxy; threshold provisional)
+      double lsum = 0, lsum2 = 0;
+      int lcnt = 0;
+      for (int r = 8; r < h - 8; r += 8) {
+        for (int c = 8; c < w - 8; c += 8) {
+          final lap = 4 * bytes[r * stride + c] -
+              bytes[(r - 8) * stride + c] -
+              bytes[(r + 8) * stride + c] -
+              bytes[r * stride + c - 8] -
+              bytes[r * stride + c + 8];
+          lsum += lap;
+          lsum2 += lap * lap;
+          lcnt++;
+        }
+      }
+      final lmean = lsum / lcnt;
+      final lvar = lsum2 / lcnt - lmean * lmean;
+      final isDark = mean < 40;
+      final isBlur = lvar < 60;
+      nFrames++;
+      if (isDark) nDark++;
+      if (isBlur) nBlur++;
+      if (mounted && (isDark != dark || isBlur != blurry)) {
+        setState(() {
+          dark = isDark;
+          blurry = isBlur;
+        });
+      }
+      _checkFace(img);
+    } catch (_) {}
+  }
+
+  Future<void> _checkFace(CameraImage img) async {
+    if (faceDetector == null || faceCheckBusy) return;
+    faceCheckBusy = true;
+    try {
+      final nv21 = _yuvToNv21(img);
+      final input = InputImage.fromBytes(
+        bytes: nv21,
+        metadata: InputImageMetadata(
+          size: Size(img.width.toDouble(), img.height.toDouble()),
+          rotation: InputImageRotation.rotation90deg,
+          format: InputImageFormat.nv21,
+          bytesPerRow: img.width,
+        ),
+      );
+      final faces = await faceDetector!.processImage(input);
+      final seen = faces.isNotEmpty;
+      if (!seen) nNoFace++;
+      if (mounted && seen != faceSeen) setState(() => faceSeen = seen);
+    } catch (_) {
+      // Face QC is best-effort; failures leave the last known state.
+    } finally {
+      faceCheckBusy = false;
+    }
+  }
+
+  // Standard YUV420 -> NV21 conversion (Android camera frames).
+  Uint8List _yuvToNv21(CameraImage img) {
+    final w = img.width, h = img.height;
+    final yPlane = img.planes[0];
+    final uPlane = img.planes[1];
+    final vPlane = img.planes[2];
+    final out = Uint8List(w * h * 3 ~/ 2);
+    int idx = 0;
+    for (int r = 0; r < h; r++) {
+      for (int c = 0; c < w; c++) {
+        out[idx++] = yPlane.bytes[r * yPlane.bytesPerRow + c];
+      }
+    }
+    final uvH = h ~/ 2, uvW = w ~/ 2;
+    for (int r = 0; r < uvH; r++) {
+      for (int c = 0; c < uvW; c++) {
+        final v = vPlane.bytes[r * vPlane.bytesPerRow + c * (vPlane.bytesPerPixel ?? 1)];
+        final u = uPlane.bytes[r * uPlane.bytesPerRow + c * (uPlane.bytesPerPixel ?? 1)];
+        out[idx++] = v;
+        out[idx++] = u;
+      }
+    }
+    return out;
+  }
+
+  void _updateSteadiness() {
+    if (recStart == null || gyro.isEmpty) return;
+    final cutoff = DateTime.now().difference(recStart!).inMilliseconds - 1000;
+    double acc = 0;
+    int n = 0;
+    for (final g in gyro.reversed) {
+      if (g.tMs < cutoff) break;
+      acc += g.x * g.x + g.y * g.y + g.z * g.z;
+      n++;
+    }
+    if (n == 0) return;
+    final rms = math.sqrt(acc / n);
+    final isShaky = rms > 0.35;
+    if (isShaky != shaky && mounted) setState(() => shaky = isShaky);
+    if (isShaky && recording &&
+        DateTime.now().difference(lastHaptic).inSeconds >= 2) {
+      lastHaptic = DateTime.now();
+      HapticFeedback.mediumImpact();
+    }
+  }
+
+  String _qcVerdict(S s) {
+    if (nFrames == 0) return s.qcMarginal;
+    final fDark = nDark / nFrames, fBlur = nBlur / nFrames, fFace = nNoFace / math.max(1, nFrames ~/ 2);
+    if (fDark > 0.5 || fBlur > 0.5 || fFace > 0.5) return s.qcPoor;
+    if (fDark > 0.2 || fBlur > 0.2 || fFace > 0.2) return s.qcMarginal;
+    return s.qcGood;
   }
 
   @override
   void dispose() {
     timer?.cancel();
     gyroSub?.cancel();
+    try {
+      cam?.stopImageStream();
+    } catch (_) {}
+    faceDetector?.close();
     cam?.dispose();
     super.dispose();
   }
 
-  Future<String> _startCapture() async {
+  Future<void> _startCapture() async {
     gyro.clear();
+    nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
     recStart = DateTime.now();
     try {
       gyroSub = gyroscopeEventStream(samplingPeriod: const Duration(milliseconds: 20))
@@ -492,6 +655,7 @@ class _RecordPageState extends State<RecordPage> {
         if (recStart != null) {
           gyro.add(GyroSample(
               DateTime.now().difference(recStart!).inMilliseconds, e.x, e.y, e.z));
+          _updateSteadiness();
         }
       }, onError: (_) {});
     } catch (_) {}
@@ -500,7 +664,6 @@ class _RecordPageState extends State<RecordPage> {
         await cam!.startVideoRecording();
       } catch (_) {}
     }
-    return '';
   }
 
   Future<String> _stopCapture() async {
@@ -522,7 +685,8 @@ class _RecordPageState extends State<RecordPage> {
         videoNote = 'video';
       } catch (_) {}
     }
-    return videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
+    final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
+    return qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
   }
 
   void _toggle() {
@@ -550,6 +714,14 @@ class _RecordPageState extends State<RecordPage> {
     }
   }
 
+  Widget _qcChip(S s, String okLabel, String badLabel, bool bad) {
+    return Chip(
+      avatar: Icon(bad ? Icons.warning_amber : Icons.check_circle,
+          color: bad ? const Color(0xFFE8A13A) : Colors.green),
+      label: Text(bad ? badLabel : okLabel),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -566,6 +738,10 @@ class _RecordPageState extends State<RecordPage> {
                 decoration: BoxDecoration(
                   color: const Color(0xFF222831),
                   borderRadius: BorderRadius.circular(16),
+                  // Low-light assist: a bright neutral surround lights the eyes.
+                  border: dark
+                      ? Border.all(color: const Color(0xFFFFFDE7), width: 10)
+                      : null,
                 ),
                 child: camReady && cam != null
                     ? ClipRRect(
@@ -587,12 +763,14 @@ class _RecordPageState extends State<RecordPage> {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
               children: [
-                Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(s.qcEyes)),
-                Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(s.qcLight)),
-                Chip(avatar: const Icon(Icons.check_circle, color: Colors.green), label: Text(s.qcSteady)),
+                _qcChip(s, s.qcEyes, s.qcNoFace, qcActive && !faceSeen),
+                _qcChip(s, s.qcLight, s.qcDark, qcActive && dark),
+                _qcChip(s, s.qcSteady, s.qcShaky, shaky),
+                if (qcActive && blurry) _qcChip(s, '', s.qcBlurry, true),
               ],
             ),
             const SizedBox(height: 8),
@@ -604,6 +782,9 @@ class _RecordPageState extends State<RecordPage> {
                       : s.guidanceNote,
               textAlign: TextAlign.center,
             ),
+            if (dark)
+              Text(s.lowLightOn, textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFFE8A13A), fontSize: 14)),
             if (!camReady)
               Text(s.cameraOff, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 13)),
             const SizedBox(height: 12),
