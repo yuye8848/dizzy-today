@@ -241,5 +241,7 @@
  "wfWellDay": "Eye-movement waveform — well day",
  "whatTrigger": "What may have triggered it?",
  "whoUsesPhone": "Who will use this phone?",
- "writeNote": "Write a notebook note"
+ "writeNote": "Write a notebook note",
+ "headMotionLabel": "Head motion (gyroscope)",
+ "headMotionBody": "Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read."
 }

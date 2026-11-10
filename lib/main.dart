@@ -746,6 +746,16 @@ class _AttackDetailState extends State<AttackDetail> {
           ],
           const SizedBox(height: 16),
           Text(s.detailBody(attack.severity, triggerLabel(s, attack.triggerKey), recorderLabel(s, attack.recorderKey))),
+          const SizedBox(height: 16),
+          Text(s.headMotionLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 6),
+          Container(
+            height: 56,
+            decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+            child: CustomPaint(painter: HeadTracePainter(), child: const SizedBox.expand()),
+          ),
+          const SizedBox(height: 6),
+          Text(s.headMotionBody),
         ],
       ),
     );
@@ -772,6 +782,29 @@ class WavePainter extends CustomPainter {
     canvas.drawPath(path, paint);
     final hl = Paint()..color = const Color(0x33E64B35);
     canvas.drawRect(Rect.fromLTWH(size.width * 0.3, 0, size.width * 0.35, size.height), hl);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class HeadTracePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFF7E6148)
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+    final path = Path();
+    final mid = size.height / 2;
+    path.moveTo(0, mid);
+    // mostly flat (head still), one smooth bump (the head turn at ~40% of the clip)
+    for (double x = 0; x <= size.width; x += 4) {
+      final t = x / size.width;
+      final bump = 14 * math.exp(-math.pow((t - 0.4) / 0.05, 2));
+      path.lineTo(x, mid - bump);
+    }
+    canvas.drawPath(path, paint);
   }
 
   @override
