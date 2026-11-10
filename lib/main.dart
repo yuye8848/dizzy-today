@@ -975,7 +975,11 @@ class BackfillPage extends StatelessWidget {
           ]),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
+            onPressed: () async {
+              await Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => SavedPage(summary: summary)));
+              if (context.mounted) Navigator.of(context).pop(true);
+            },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(s.saveToArchive, style: const TextStyle(fontSize: 20)),
@@ -985,6 +989,153 @@ class BackfillPage extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------- shared archive presentation ----------
+Widget severityDots(int sev) {
+  return Row(
+    mainAxisSize: MainAxisSize.min,
+    children: List.generate(
+        5,
+        (i) => Padding(
+              padding: const EdgeInsets.only(right: 3),
+              child: Icon(Icons.circle,
+                  size: 11,
+                  color: i < sev ? const Color(0xFFE64B35) : const Color(0xFFD8DCE6)),
+            )),
+  );
+}
+
+Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
+  final day = a.dateLabel.split(',').first; // e.g. "Oct 28"
+  final time = a.dateLabel.contains(',') ? a.dateLabel.split(',').last.trim() : '';
+  return Card(
+    elevation: 1,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 58,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEF1F7),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Column(children: [
+                Text(day,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF3C5488))),
+                if (time.isNotEmpty)
+                  Text(time, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              ]),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    severityDots(a.severity),
+                    const SizedBox(width: 8),
+                    Text('${s.severityLabel} ${a.severity}/5', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                    if (newest) ...[
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0xFFE64B35), borderRadius: BorderRadius.circular(20)),
+                        child: Text(s.mostRecent, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ]),
+                  const SizedBox(height: 6),
+                  Text('${s.triggerLabel}: ${triggerLabel(s, a.triggerKey)} · ${s.recorderLabel}: ${recorderLabel(s, a.recorderKey)}',
+                      style: const TextStyle(fontSize: 14)),
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: a.triKey == 'suspected' ? const Color(0xFFFDECEA) : const Color(0xFFEEF1F7),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(triLabel(s, a.triKey),
+                        style: TextStyle(fontSize: 13, color: a.triKey == 'suspected' ? const Color(0xFFB3261E) : Colors.black54)),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right, color: Colors.black38),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class SavedPage extends StatelessWidget {
+  final String? summary;
+  const SavedPage({super.key, this.summary});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final a = kAttacks.first;
+    return Scaffold(
+      appBar: AppBar(title: Text(s.savedTitle)),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 64),
+          const SizedBox(height: 12),
+          Text(s.savedTitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Text(s.savedBody, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
+          if (summary != null) ...[
+            const SizedBox(height: 8),
+            Text(summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+          ],
+          const SizedBox(height: 20),
+          attackCard(context, s, a, newest: true),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(s.viewRecord, style: const TextStyle(fontSize: 20)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(s.done, style: const TextStyle(fontSize: 19)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<(String, List<Attack>)> monthGroups() {
+  final groups = <(String, List<Attack>)>[];
+  for (final a in kAttacks) {
+    final m = a.dateLabel.split(' ').first;
+    if (groups.isEmpty || groups.last.$1 != m) {
+      groups.add((m, [a]));
+    } else {
+      groups.last.$2.add(a);
+    }
+  }
+  return groups;
 }
 
 // ---------- archive ----------
@@ -999,9 +1150,18 @@ class ArchivePage extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Card(
+            color: const Color(0xFF3C5488),
             child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(s.monthSummary, style: const TextStyle(fontSize: 17)),
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.insights, color: Colors.white, size: 26),
+                  const SizedBox(height: 8),
+                  Text(s.monthSummary,
+                      style: const TextStyle(fontSize: 18, color: Colors.white, height: 1.45)),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1027,16 +1187,17 @@ class ArchivePage extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const NoteEditorPage())),
             ),
           ),
-          ...kAttacks.map((a) => Card(
-                child: ListTile(
-                  leading: const Icon(Icons.video_file, size: 34),
-                  title: Text(a.dateLabel, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                  subtitle: Text(s.severityOf(a.severity, triggerLabel(s, a.triggerKey), recorderLabel(s, a.recorderKey), triLabel(s, a.triKey))),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
-                ),
-              )),
+          for (final g in monthGroups()) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 6, left: 4),
+              child: Text(g.$1,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF3C5488))),
+            ),
+            ...g.$2.map((a) => Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: attackCard(context, s, a, newest: a == kAttacks.first),
+                )),
+          ],
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: () => Navigator.of(context).push(
@@ -1110,43 +1271,101 @@ class _AttackDetailState extends State<AttackDetail> {
             child: const Center(
                 child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 64)),
           ),
-          const SizedBox(height: 16),
-          Text(s.wfLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Container(
-            height: 120,
-            decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-            child: CustomPaint(painter: WavePainter(), child: const SizedBox.expand()),
-          ),
-          const SizedBox(height: 6),
-          Text(s.screeningMark(triLabel(s, attack.triKey))),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(s.compareBaseline),
-            value: compare,
-            onChanged: (v) => setState(() => compare = v),
-          ),
-          if (compare) ...[
-            Container(
-              height: 90,
-              decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-              child: Center(child: Text(s.baselineTraceNote, style: const TextStyle(color: Colors.grey))),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, runSpacing: 6, children: [
+            Chip(
+              avatar: const Icon(Icons.verified, size: 18, color: Color(0xFF2E7D32)),
+              label: Text(triLabel(s, attack.triKey)),
             ),
-            const SizedBox(height: 6),
-            Text(s.compareExplainer),
-          ],
-          const SizedBox(height: 16),
-          Text(s.detailBody(attack.severity, triggerLabel(s, attack.triggerKey), recorderLabel(s, attack.recorderKey))),
-          const SizedBox(height: 16),
-          Text(s.headMotionLabel, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Container(
-            height: 56,
-            decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-            child: CustomPaint(painter: HeadTracePainter(), child: const SizedBox.expand()),
+            Chip(
+              avatar: const Icon(Icons.person, size: 18),
+              label: Text('${s.recorderLabel}: ${recorderLabel(s, attack.recorderKey)}'),
+            ),
+            Chip(
+              avatar: const Icon(Icons.favorite, size: 18, color: Color(0xFFE64B35)),
+              label: Text('${s.severityLabel}: ${attack.severity}/5'),
+            ),
+          ]),
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Text(s.wfLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const Spacer(),
+                    Container(width: 14, height: 14, color: const Color(0x33E64B35)),
+                    const SizedBox(width: 6),
+                    Text(triLabel(s, attack.triKey), style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                  ]),
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 120,
+                    decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+                    child: CustomPaint(painter: WavePainter(), child: const SizedBox.expand()),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(s.screeningMark(triLabel(s, attack.triKey))),
+                  const Divider(height: 22),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(s.compareBaseline),
+                    value: compare,
+                    onChanged: (v) => setState(() => compare = v),
+                  ),
+                  if (compare) ...[
+                    Container(
+                      height: 90,
+                      decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+                      child: Center(child: Text(s.baselineTraceNote, style: const TextStyle(color: Colors.grey))),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(s.compareExplainer),
+                  ],
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 6),
-          Text(s.headMotionBody),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Text(s.detailBody(attack.severity, triggerLabel(s, attack.triggerKey), recorderLabel(s, attack.recorderKey)),
+                  style: const TextStyle(fontSize: 16, height: 1.6)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.headMotionLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 56,
+                    decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+                    child: CustomPaint(painter: HeadTracePainter(), child: const SizedBox.expand()),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(s.headMotionBody),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.icon(
+            onPressed: () => ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(s.shareSnack))),
+            icon: const Icon(Icons.share),
+            label: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(s.shareReport, style: const TextStyle(fontSize: 19)),
+            ),
+          ),
         ],
       ),
     );

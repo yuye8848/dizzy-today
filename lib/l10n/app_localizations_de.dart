@@ -663,4 +663,26 @@ class SDe extends S {
 
   @override
   String get learnRehabSub => 'What it is, exercise types, and safety first';
+
+  @override
+  String get savedTitle => 'Saved to your archive';
+
+  @override
+  String get savedBody =>
+      'This record is kept on this phone only. You can view, compare and share it any time.';
+
+  @override
+  String get viewRecord => 'View this record';
+
+  @override
+  String get mostRecent => 'Most recent';
+
+  @override
+  String get severityLabel => 'Severity';
+
+  @override
+  String get triggerLabel => 'Trigger';
+
+  @override
+  String get recorderLabel => 'Recorded by';
 }

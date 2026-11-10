@@ -1313,6 +1313,48 @@ abstract class S {
   /// In en, this message translates to:
   /// **'What it is, exercise types, and safety first'**
   String get learnRehabSub;
+
+  /// No description provided for @savedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to your archive'**
+  String get savedTitle;
+
+  /// No description provided for @savedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This record is kept on this phone only. You can view, compare and share it any time.'**
+  String get savedBody;
+
+  /// No description provided for @viewRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'View this record'**
+  String get viewRecord;
+
+  /// No description provided for @mostRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Most recent'**
+  String get mostRecent;
+
+  /// No description provided for @severityLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Severity'**
+  String get severityLabel;
+
+  /// No description provided for @triggerLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Trigger'**
+  String get triggerLabel;
+
+  /// No description provided for @recorderLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Recorded by'**
+  String get recorderLabel;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

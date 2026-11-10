@@ -631,6 +631,27 @@ class SZh extends S {
 
   @override
   String get learnRehabSub => '是什么、有哪些类型、安全须知';
+
+  @override
+  String get savedTitle => '已保存到档案';
+
+  @override
+  String get savedBody => '这条记录只保存在这部手机上，随时可以查看、对比和分享。';
+
+  @override
+  String get viewRecord => '查看这条记录';
+
+  @override
+  String get mostRecent => '最近一次';
+
+  @override
+  String get severityLabel => '严重程度';
+
+  @override
+  String get triggerLabel => '可能诱因';
+
+  @override
+  String get recorderLabel => '记录人';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1259,4 +1280,25 @@ class SZhHant extends SZh {
 
   @override
   String get learnRehabSub => '是什麼、有哪些類型、安全須知';
+
+  @override
+  String get savedTitle => '已保存到檔案';
+
+  @override
+  String get savedBody => '這條記錄只保存在這部手機上，隨時可以查看、對比和分享。';
+
+  @override
+  String get viewRecord => '查看這條記錄';
+
+  @override
+  String get mostRecent => '最近一次';
+
+  @override
+  String get severityLabel => '嚴重程度';
+
+  @override
+  String get triggerLabel => '可能誘因';
+
+  @override
+  String get recorderLabel => '記錄人';
 }

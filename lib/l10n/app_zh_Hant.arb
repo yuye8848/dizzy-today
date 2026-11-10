@@ -199,5 +199,12 @@
   "dhiHistory": "歷次結果",
   "dhiSaved": "已保存",
   "learnRehab": "前庭康復講解",
-  "learnRehabSub": "是什麼、有哪些類型、安全須知"
+  "learnRehabSub": "是什麼、有哪些類型、安全須知",
+  "savedTitle": "已保存到檔案",
+  "savedBody": "這條記錄只保存在這部手機上，隨時可以查看、對比和分享。",
+  "viewRecord": "查看這條記錄",
+  "mostRecent": "最近一次",
+  "severityLabel": "嚴重程度",
+  "triggerLabel": "可能誘因",
+  "recorderLabel": "記錄人"
 }

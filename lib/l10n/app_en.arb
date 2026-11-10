@@ -289,5 +289,12 @@
   "dhiHistory": "Previous results",
   "dhiSaved": "Saved",
   "learnRehab": "Vestibular rehab, explained",
-  "learnRehabSub": "What it is, exercise types, and safety first"
+  "learnRehabSub": "What it is, exercise types, and safety first",
+  "savedTitle": "Saved to your archive",
+  "savedBody": "This record is kept on this phone only. You can view, compare and share it any time.",
+  "viewRecord": "View this record",
+  "mostRecent": "Most recent",
+  "severityLabel": "Severity",
+  "triggerLabel": "Trigger",
+  "recorderLabel": "Recorded by"
 }
