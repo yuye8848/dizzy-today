@@ -206,5 +206,7 @@
   "mostRecent": "最近一次",
   "severityLabel": "严重程度",
   "triggerLabel": "可能诱因",
-  "recorderLabel": "记录人"
+  "recorderLabel": "记录人",
+  "sendToDoctor": "发送给医生",
+  "shareMsg": "「晕了吗」发作记录 — {date}\n严重程度：{sev}/5 · 可能诱因：{trigger}\n由「晕了吗」app 记录（如有录像见附件）。"
 }

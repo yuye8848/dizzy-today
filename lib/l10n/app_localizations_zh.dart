@@ -652,6 +652,14 @@ class SZh extends S {
 
   @override
   String get recorderLabel => '记录人';
+
+  @override
+  String get sendToDoctor => '发送给医生';
+
+  @override
+  String shareMsg(String date, int sev, String trigger) {
+    return '「晕了吗」发作记录 — $date\n严重程度：$sev/5 · 可能诱因：$trigger\n由「晕了吗」app 记录（如有录像见附件）。';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1301,4 +1309,12 @@ class SZhHant extends SZh {
 
   @override
   String get recorderLabel => '記錄人';
+
+  @override
+  String get sendToDoctor => '傳送給醫生';
+
+  @override
+  String shareMsg(String date, int sev, String trigger) {
+    return '「暈了嗎」發作記錄 — $date\n嚴重程度：$sev/5 · 可能誘因：$trigger\n由「暈了嗎」app 記錄（如有錄像見附件）。';
+  }
 }

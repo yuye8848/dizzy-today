@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:share_plus/share_plus.dart';
 import 'l10n/app_localizations.dart';
 import 'content.dart';
 
@@ -550,6 +551,16 @@ class _RecordPageState extends State<RecordPage> {
   DateTime lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
   FaceDetector? faceDetector;
   bool faceCheckBusy = false;
+  // ML Kit needs the sensor-compensated rotation; the old code hardcoded
+  // rotation90deg, which for most front cameras (sensor 270) feeds the
+  // detector an upside-down frame -> "eyes not found" forever (user report
+  // 2026-11-11, first-package test). We start from the computed value and,
+  // until a face is seen once, self-calibrate through the candidates.
+  InputImageRotation faceRotation = InputImageRotation.rotation270deg;
+  final Set<InputImageRotation> triedRotations = {};
+  int emptyFaceStreak = 0;
+  bool faceEverSeen = false;
+  String? savedVideoPath;
 
   @override
   void initState() {
@@ -566,6 +577,10 @@ class _RecordPageState extends State<RecordPage> {
           orElse: () => cams.first);
       cam = CameraController(front, ResolutionPreset.medium, enableAudio: false);
       await cam!.initialize();
+      try {
+        await cam!.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      } catch (_) {}
+      faceRotation = _computedFaceRotation();
       if (mounted) setState(() => camReady = true);
       // Focus/exposure lock once framed (absorbed principle: no hunting mid-recording).
       try {
@@ -637,6 +652,19 @@ class _RecordPageState extends State<RecordPage> {
     } catch (_) {}
   }
 
+  InputImageRotation _computedFaceRotation() {
+    final so = cam!.description.sensorOrientation;
+    final frontCam = cam!.description.lensDirection == CameraLensDirection.front;
+    // Portrait-locked capture: device orientation contribution is 0.
+    final deg = frontCam ? (so % 360) : ((so - 0) % 360 + 360) % 360;
+    return switch (deg) {
+      90 => InputImageRotation.rotation90deg,
+      180 => InputImageRotation.rotation180deg,
+      270 => InputImageRotation.rotation270deg,
+      _ => InputImageRotation.rotation0deg,
+    };
+  }
+
   Future<void> _checkFace(CameraImage img) async {
     if (faceDetector == null || faceCheckBusy) return;
     faceCheckBusy = true;
@@ -646,14 +674,39 @@ class _RecordPageState extends State<RecordPage> {
         bytes: nv21,
         metadata: InputImageMetadata(
           size: Size(img.width.toDouble(), img.height.toDouble()),
-          rotation: InputImageRotation.rotation90deg,
+          rotation: faceRotation,
           format: InputImageFormat.nv21,
           bytesPerRow: img.width,
         ),
       );
       final faces = await faceDetector!.processImage(input);
       final seen = faces.isNotEmpty;
-      if (!seen) nNoFace++;
+      if (seen) {
+        faceEverSeen = true;
+        emptyFaceStreak = 0;
+      } else {
+        nNoFace++;
+        emptyFaceStreak++;
+        // Self-calibration: if no face has EVER been seen and this rotation
+        // keeps coming back empty, the compensation is wrong for this
+        // device - try the next candidate instead of nagging the user.
+        if (!faceEverSeen && emptyFaceStreak >= 4) {
+          triedRotations.add(faceRotation);
+          const candidates = [
+            InputImageRotation.rotation270deg,
+            InputImageRotation.rotation90deg,
+            InputImageRotation.rotation0deg,
+            InputImageRotation.rotation180deg,
+          ];
+          for (final r in candidates) {
+            if (!triedRotations.contains(r)) {
+              faceRotation = r;
+              break;
+            }
+          }
+          emptyFaceStreak = 0;
+        }
+      }
       if (mounted && seen != faceSeen) setState(() => faceSeen = seen);
     } catch (_) {
       // Face QC is best-effort; failures leave the last known state.
@@ -761,7 +814,8 @@ class _RecordPageState extends State<RecordPage> {
           final stamp = DateTime.now().millisecondsSinceEpoch;
           final mediaDir = Directory('${dir.path}/media/proto');
           await mediaDir.create(recursive: true);
-          await File(file.path).copy('${mediaDir.path}/$stamp.mp4');
+          savedVideoPath = '${mediaDir.path}/$stamp.mp4';
+          await File(file.path).copy(savedVideoPath!);
           await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
               {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
         }
@@ -790,7 +844,8 @@ class _RecordPageState extends State<RecordPage> {
               .then((_) => Navigator.of(context).pop(true));
         } else {
           Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => BackfillPage(summary: sum)))
+              .push(MaterialPageRoute(
+                  builder: (_) => BackfillPage(summary: sum, videoPath: savedVideoPath)))
               .then((saved) => Navigator.of(context).pop(saved));
         }
       });
@@ -943,7 +998,8 @@ class BaselineDonePage extends StatelessWidget {
 
 class BackfillPage extends StatelessWidget {
   final String? summary;
-  const BackfillPage({super.key, this.summary});
+  final String? videoPath;
+  const BackfillPage({super.key, this.summary, this.videoPath});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -977,7 +1033,7 @@ class BackfillPage extends StatelessWidget {
           FilledButton(
             onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => SavedPage(summary: summary)));
+                  builder: (_) => SavedPage(summary: summary, videoPath: videoPath)));
               if (context.mounted) Navigator.of(context).pop(true);
             },
             child: Padding(
@@ -1077,9 +1133,28 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
   );
 }
 
+Future<void> shareAttackRecord(BuildContext context, S s, Attack a,
+    {String? videoPath}) async {
+  final text = s.shareMsg(a.dateLabel, a.severity, triggerLabel(s, a.triggerKey));
+  try {
+    await SharePlus.instance.share(ShareParams(
+      text: text,
+      files: (videoPath != null && File(videoPath).existsSync())
+          ? [XFile(videoPath)]
+          : const [],
+    ));
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.shareSnack)));
+    }
+  }
+}
+
 class SavedPage extends StatelessWidget {
   final String? summary;
-  const SavedPage({super.key, this.summary});
+  final String? videoPath;
+  const SavedPage({super.key, this.summary, this.videoPath});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1103,6 +1178,15 @@ class SavedPage extends StatelessWidget {
           const SizedBox(height: 20),
           attackCard(context, s, a, newest: true),
           const SizedBox(height: 20),
+          FilledButton.icon(
+            onPressed: () => shareAttackRecord(context, s, a, videoPath: videoPath),
+            icon: const Icon(Icons.share),
+            label: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(s.sendToDoctor, style: const TextStyle(fontSize: 20)),
+            ),
+          ),
+          const SizedBox(height: 10),
           FilledButton(
             onPressed: () => Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
@@ -1358,8 +1442,7 @@ class _AttackDetailState extends State<AttackDetail> {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(s.shareSnack))),
+            onPressed: () => shareAttackRecord(context, s, attack),
             icon: const Icon(Icons.share),
             label: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),

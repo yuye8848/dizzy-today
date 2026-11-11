@@ -1355,6 +1355,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Recorded by'**
   String get recorderLabel;
+
+  /// No description provided for @sendToDoctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to my doctor'**
+  String get sendToDoctor;
+
+  /// No description provided for @shareMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizzy Today? attack record - {date}\nSeverity: {sev}/5 - Trigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).'**
+  String shareMsg(String date, int sev, String trigger);
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

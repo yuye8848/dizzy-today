@@ -685,4 +685,12 @@ class SPt extends S {
 
   @override
   String get recorderLabel => 'Recorded by';
+
+  @override
+  String get sendToDoctor => 'Send to my doctor';
+
+  @override
+  String shareMsg(String date, int sev, String trigger) {
+    return 'Dizzy Today? attack record - $date\nSeverity: $sev/5 - Trigger: $trigger\nRecorded with the Dizzy Today? app (video attached if available).';
+  }
 }
