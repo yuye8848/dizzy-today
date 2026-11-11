@@ -44,23 +44,16 @@ Locale systemDefaultLocale() {
   return Locale(supported.contains(lang) ? lang : 'en');
 }
 
-/// Whether the device system language is one we ship. First launch
-/// must NOT ask for a language in that case - the app already follows
-/// the system automatically (user report 2026-11-11: "first open still
-/// makes me choose a language" - the onboarding language page was
-/// shown unconditionally even though the locale was already right).
-/// The choice page only appears when the system language is outside
-/// the supported set (e.g. Arabic / Hindi, generation-2 additions).
+/// Whether the device system language is one we ship. Product rule
+/// (user, 2026-11-11): EVERY user's app language is chosen
+/// automatically from the system language on entry - onboarding has
+/// no language page at all. A system language outside the supported
+/// set falls back to English; anyone can override later in Settings.
 bool systemLanguageSupported() {
   final lang = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
   return lang == 'zh' ||
       const {'en', 'es', 'pt', 'ja', 'fr', 'de', 'it', 'ko', 'ru'}.contains(lang);
 }
-
-/// True when a locale_code was stored by a previous run (main() sets
-/// this); a returning user re-doing onboarding never needs the
-/// language page either - language lives in Settings.
-bool hasSavedLocale = false;
 
 /// Language-option codes used by the pickers; 'zh_Hant' is Traditional Chinese.
 Locale localeForCode(String code) => code == 'zh_Hant'
@@ -95,10 +88,7 @@ Future<void> main() async {
     onboardingDone = p.getBool('onboarding_done') ?? false;
     savedRole = p.getString('role') ?? 'patient';
     final savedLang = p.getString('locale_code');
-    if (savedLang != null) {
-      hasSavedLocale = true;
-      localeNotifier.value = localeForCode(savedLang);
-    }
+    if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
   } catch (_) {}
   runApp(const DizzyApp());
 }
@@ -174,11 +164,10 @@ class Onboarding extends StatefulWidget {
 class _OnboardingState extends State<Onboarding> {
   int step = 0;
   String role = 'patient';
+  // The language in effect is always the auto system-matched one at
+  // this point (or a Settings choice from a previous run); onboarding
+  // records it as-is and never asks.
   String langCode = codeForLocale(localeNotifier.value);
-
-  /// The language page is part of the flow ONLY when we could not
-  /// follow the system automatically and no language was ever saved.
-  late final bool showLang = !systemLanguageSupported() && !hasSavedLocale;
 
   static const langOptions = [
     ('en', 'English'),
@@ -197,13 +186,7 @@ class _OnboardingState extends State<Onboarding> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final pages = <Widget>[
-      if (showLang) _langPage(s),
-      _rolePage(s),
-      _guidePage(s),
-      _noticesPage(s),
-      _setupPage(s),
-    ];
+    final pages = <Widget>[_rolePage(s), _guidePage(s), _noticesPage(s), _setupPage(s)];
     return Scaffold(
       appBar: AppBar(title: Text(s.welcome)),
       body: Padding(
@@ -244,31 +227,6 @@ class _OnboardingState extends State<Onboarding> {
           ],
         ),
       ),
-    );
-  }
-
-  Widget _langPage(S s) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(s.chooseLanguage, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text(s.voiceFollowsLanguage),
-        const SizedBox(height: 12),
-        Expanded(
-          child: ListView(
-            children: langOptions.map((o) => RadioListTile<String>(
-              title: Text(o.$2, style: const TextStyle(fontSize: 20)),
-              value: o.$1,
-              groupValue: langCode,
-              onChanged: (v) => setState(() {
-                langCode = v!;
-                localeNotifier.value = localeForCode(v);
-              }),
-            )).toList(),
-          ),
-        ),
-      ],
     );
   }
 
