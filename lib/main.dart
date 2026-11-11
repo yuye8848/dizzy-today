@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:sensors_plus/sensors_plus.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
@@ -630,6 +631,28 @@ class _RecordPageState extends State<RecordPage> {
   CaptureAnalysis? waveAnalysis;
   StoredAttack? lastDraft; // real record built at stop, indexed via record_store
 
+  // --- Low-light fill (build11): the screen is the front camera's
+  // only light source - no front LED flash exists on phones. When the
+  // QC sampler calls the scene dark, the record page raises the
+  // system brightness to max and turns its whole surround bright;
+  // both are restored when the scene brightens or the page closes.
+  bool _fillOn = false;
+
+  Future<void> _applyFillLight(bool on) async {
+    if (on == _fillOn) return;
+    _fillOn = on;
+    if (kIsWeb) return;
+    try {
+      if (on) {
+        await ScreenBrightness.instance
+            .setApplicationScreenBrightness(1.0);
+      } else {
+        await ScreenBrightness.instance
+            .resetApplicationScreenBrightness();
+      }
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
@@ -650,11 +673,10 @@ class _RecordPageState extends State<RecordPage> {
       } catch (_) {}
       faceRotation = _computedFaceRotation();
       if (mounted) setState(() => camReady = true);
-      // Focus/exposure lock once framed (absorbed principle: no hunting mid-recording).
-      try {
-        await cam!.setFocusMode(FocusMode.locked);
-        await cam!.setExposureMode(ExposureMode.locked);
-      } catch (_) {}
+      // Focus/exposure are NOT locked here any more: locking at page
+      // init metered the unlit scene in the dark (build9). The lock
+      // now happens at capture start, after the fill light is on and
+      // auto-exposure has adapted to the lit face (see _startCapture).
       if (!kIsWeb) {
         faceDetector = FaceDetector(
             options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast));
@@ -728,6 +750,7 @@ class _RecordPageState extends State<RecordPage> {
           blurry = isBlur;
         });
       }
+      _applyFillLight(isDark);
       _checkFace(img);
     } catch (_) {}
   }
@@ -861,6 +884,14 @@ class _RecordPageState extends State<RecordPage> {
   void dispose() {
     timer?.cancel();
     gyroSub?.cancel();
+    if (_fillOn) {
+      _fillOn = false;
+      try {
+        ScreenBrightness.instance
+            .resetApplicationScreenBrightness()
+            .catchError((_) {});
+      } catch (_) {}
+    }
     try {
       cam?.stopImageStream();
     } catch (_) {}
@@ -893,6 +924,15 @@ class _RecordPageState extends State<RecordPage> {
         }
       }, onError: (_) {});
     } catch (_) {}
+    // Lock focus/exposure only now: if the fill light is on, give
+    // auto-exposure a beat to adapt to the lit face first.
+    if (camReady && cam != null) {
+      try {
+        await Future.delayed(Duration(milliseconds: dark ? 700 : 200));
+        await cam!.setExposureMode(ExposureMode.locked);
+        await cam!.setFocusMode(FocusMode.locked);
+      } catch (_) {}
+    }
     if (camReady && cam != null) {
       try {
         await cam!.startVideoRecording();
@@ -929,6 +969,12 @@ class _RecordPageState extends State<RecordPage> {
               .writeAsString(jsonEncode(sidecar));
         }
         videoNote = 'video';
+      } catch (_) {}
+      // Release the exposure/focus lock so the next visit to this
+      // page meters the scene afresh.
+      try {
+        await cam!.setExposureMode(ExposureMode.auto);
+        await cam!.setFocusMode(FocusMode.auto);
       } catch (_) {}
     }
     lastDraft = StoredAttack(
@@ -1028,32 +1074,39 @@ class _RecordPageState extends State<RecordPage> {
               const SizedBox(height: 10),
             ],
             Expanded(
+              // Low-light fill surround: in the dark the whole frame
+              // around the preview turns bright warm white - a far
+              // larger emissive area than build9's 10 px rim - while
+              // _applyFillLight raises the system brightness.
               child: Container(
+                padding: dark ? const EdgeInsets.all(16) : EdgeInsets.zero,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF222831),
+                  color: dark ? const Color(0xFFFFFDE7) : const Color(0xFF222831),
                   borderRadius: BorderRadius.circular(16),
-                  // Low-light assist: a bright neutral surround lights the eyes.
-                  border: dark
-                      ? Border.all(color: const Color(0xFFFFFDE7), width: 10)
-                      : null,
                 ),
-                child: camReady && cam != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(16),
-                        child: FittedBox(
-                          fit: BoxFit.cover,
-                          child: SizedBox(
-                            width: cam!.value.previewSize?.height ?? 480,
-                            height: cam!.value.previewSize?.width ?? 640,
-                            child: CameraPreview(cam!),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF222831),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: camReady && cam != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            child: SizedBox(
+                              width: cam!.value.previewSize?.height ?? 480,
+                              height: cam!.value.previewSize?.width ?? 640,
+                              child: CameraPreview(cam!),
+                            ),
                           ),
+                        )
+                      : Center(
+                          child: Text(s.cameraMock,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(color: Colors.white70, fontSize: 18)),
                         ),
-                      )
-                    : Center(
-                        child: Text(s.cameraMock,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(color: Colors.white70, fontSize: 18)),
-                      ),
+                ),
               ),
             ),
             const SizedBox(height: 12),
