@@ -19,7 +19,10 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'content.dart';
+import 'iris_capture.dart';
 import 'iris_measure.dart';
+import 'iris_recorder.dart';
+import 'iris_waveform.dart';
 
 /// First-launch language: follow the device system language when it is one
 /// of the ten supported locales, otherwise fall back to English. A manual
@@ -597,6 +600,11 @@ class _RecordPageState extends State<RecordPage> {
   bool faceEverSeen = false;
   String? savedVideoPath;
 
+  // --- Iris capture (roadmap step 7 wiring): frames collected during
+  // recording, analysed on stop, saved as a .wave.json sidecar. ---
+  IrisRecorder? irisRec;
+  CaptureAnalysis? waveAnalysis;
+
   @override
   void initState() {
     super.initState();
@@ -626,13 +634,25 @@ class _RecordPageState extends State<RecordPage> {
         faceDetector = FaceDetector(
             options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast));
         try {
-          await cam!.startImageStream(_onFrame);
+          await cam!.startImageStream(_onStreamFrame);
           qcActive = true;
         } catch (_) {}
+        irisRec = IrisRecorder();
+        irisRec!.init();
       }
     } catch (_) {
       // No camera / permission denied: the mock preview stays.
     }
+  }
+
+  // Stream entry point: the iris recorder receives every frame while
+  // recording (it self-throttles while the pipeline is busy); the QC
+  // sampler below throttles itself to ~2 Hz.
+  void _onStreamFrame(CameraImage img) {
+    if (recording) {
+      irisRec?.onFrame(img, cam?.description.sensorOrientation ?? 270);
+    }
+    _onFrame(img);
   }
 
   // Sampled frame analysis at ~2 Hz: luminance + blur from the Y plane (Android YUV).
@@ -812,6 +832,7 @@ class _RecordPageState extends State<RecordPage> {
       cam?.stopImageStream();
     } catch (_) {}
     faceDetector?.close();
+    irisRec?.dispose();
     cam?.dispose();
     super.dispose();
   }
@@ -819,6 +840,8 @@ class _RecordPageState extends State<RecordPage> {
   Future<void> _startCapture() async {
     gyro.clear();
     nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
+    waveAnalysis = null;
+    irisRec?.begin();
     recStart = DateTime.now();
     try {
       gyroSub = gyroscopeEventStream(samplingPeriod: const Duration(milliseconds: 20))
@@ -839,6 +862,9 @@ class _RecordPageState extends State<RecordPage> {
 
   Future<String> _stopCapture() async {
     await gyroSub?.cancel();
+    final irisFrames = irisRec?.end() ?? const <FrameLandmarks>[];
+    waveAnalysis =
+        irisFrames.length >= 10 ? analyzeCapture(irisFrames) : null;
     final s = S.of(context);
     String videoNote = '';
     if (camReady && cam != null && cam!.value.isRecordingVideo) {
@@ -853,6 +879,10 @@ class _RecordPageState extends State<RecordPage> {
           await File(file.path).copy(savedVideoPath!);
           await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
               {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
+          if (waveAnalysis != null) {
+            await File('${mediaDir.path}/$stamp.wave.json').writeAsString(jsonEncode(
+                waveSidecar(irisFrames, waveAnalysis!, mode: widget.mode)));
+          }
         }
         videoNote = 'video';
       } catch (_) {}
@@ -880,7 +910,8 @@ class _RecordPageState extends State<RecordPage> {
         } else {
           Navigator.of(context)
               .push(MaterialPageRoute(
-                  builder: (_) => BackfillPage(summary: sum, videoPath: savedVideoPath)))
+                  builder: (_) => BackfillPage(
+                      summary: sum, videoPath: savedVideoPath, wave: waveAnalysis)))
               .then((saved) => Navigator.of(context).pop(saved));
         }
       });
@@ -1034,7 +1065,8 @@ class BaselineDonePage extends StatelessWidget {
 class BackfillPage extends StatelessWidget {
   final String? summary;
   final String? videoPath;
-  const BackfillPage({super.key, this.summary, this.videoPath});
+  final CaptureAnalysis? wave;
+  const BackfillPage({super.key, this.summary, this.videoPath, this.wave});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1068,7 +1100,8 @@ class BackfillPage extends StatelessWidget {
           FilledButton(
             onPressed: () async {
               await Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) => SavedPage(summary: summary, videoPath: videoPath)));
+                  builder: (_) =>
+                      SavedPage(summary: summary, videoPath: videoPath, wave: wave)));
               if (context.mounted) Navigator.of(context).pop(true);
             },
             child: Padding(
@@ -1189,7 +1222,8 @@ Future<void> shareAttackRecord(BuildContext context, S s, Attack a,
 class SavedPage extends StatelessWidget {
   final String? summary;
   final String? videoPath;
-  const SavedPage({super.key, this.summary, this.videoPath});
+  final CaptureAnalysis? wave;
+  const SavedPage({super.key, this.summary, this.videoPath, this.wave});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1212,6 +1246,10 @@ class SavedPage extends StatelessWidget {
           ],
           const SizedBox(height: 20),
           attackCard(context, s, a, newest: true),
+          if (wave != null) ...[
+            const SizedBox(height: 16),
+            WaveCard(wave: wave!),
+          ],
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: () => shareAttackRecord(context, s, a, videoPath: videoPath),
@@ -1242,6 +1280,115 @@ class SavedPage extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------- iris waveform card (roadmap step 7 wiring) ----------
+// Shows the fused horizontal eye-position trace from THIS recording and
+// its gated tri-state. The tri-state text appears only when the
+// recording's own fps / noise fell inside the detector's validated
+// envelope; otherwise a quality note replaces the verdict (the raw
+// analysis is in the .wave.json sidecar either way).
+class WaveCard extends StatelessWidget {
+  final CaptureAnalysis wave;
+  const WaveCard({super.key, required this.wave});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final tri = wave.displayTri;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(children: [
+              const Icon(Icons.show_chart, color: Color(0xFF3C5488)),
+              const SizedBox(width: 8),
+              Text(s.waveTitle,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 110,
+              child: CustomPaint(
+                painter: _WavePainter(wave.seriesH),
+                size: Size.infinite,
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (tri == TriState.suspectedNystagmus)
+              Text('● ${s.triSuspected}',
+                  style: const TextStyle(
+                      fontSize: 17, color: Color(0xFFE64B35), fontWeight: FontWeight.bold))
+            else if (tri == TriState.notSeen)
+              Text('● ${s.triNoneSeen}',
+                  style: const TextStyle(fontSize: 17, color: Color(0xFF2E7D32)))
+            else
+              Text(s.waveInsufficient,
+                  style: const TextStyle(fontSize: 16, color: Colors.grey)),
+            if (!wave.triAllowed && wave.gateReason != 'insufficientData') ...[
+              const SizedBox(height: 4),
+              Text(s.waveGated, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaU.toStringAsFixed(4)} u',
+              style: const TextStyle(fontSize: 13, color: Colors.grey),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WavePainter extends CustomPainter {
+  final List<double> series;
+  _WavePainter(this.series);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bg = Paint()..color = const Color(0xFFF4F6FA);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(8)), bg);
+    if (series.length < 2) return;
+    var pts = series;
+    if (pts.length > 600) {
+      final stride = (pts.length / 600).ceil();
+      pts = [for (int i = 0; i < series.length; i += stride) series[i]];
+    }
+    double lo = pts.first, hi = pts.first;
+    for (final v in pts) {
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    if (hi - lo < 0.02) {
+      hi += 0.01;
+      lo -= 0.01;
+    }
+    final midY = size.height / 2;
+    final zero = Paint()
+      ..color = const Color(0xFFB0BEC5)
+      ..strokeWidth = 1;
+    canvas.drawLine(Offset(0, midY), Offset(size.width, midY), zero);
+    final line = Paint()
+      ..color = const Color(0xFF3C5488)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    final path = Path();
+    for (int i = 0; i < pts.length; i++) {
+      final x = size.width * i / (pts.length - 1);
+      final y = midY - (pts[i] - (lo + hi) / 2) / (hi - lo) * size.height * 0.9;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, line);
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.series != series;
 }
 
 List<(String, List<Attack>)> monthGroups() {

@@ -321,5 +321,9 @@
   "irisTestSigma": "Iris jitter sigma",
   "irisTestFps": "Landmark frame rate",
   "irisTestFaceRate": "Face found",
-  "irisTestFrames": "Frames"
+  "irisTestFrames": "Frames",
+  "waveTitle": "Eye waveform",
+  "waveBeats": "Beats",
+  "waveInsufficient": "Recording quality too low to judge",
+  "waveGated": "Waveform only: the light or frame rate was below the level needed for a reading"
 }

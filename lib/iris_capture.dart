@@ -1,0 +1,188 @@
+// Iris capture analysis (roadmap step 7 wiring, 2026-11-11).
+//
+// Pure-Dart layer between the recorder (which produces FrameLandmarks
+// during a recording) and the UI / sidecar file:
+//   - JSON serialization of the frame series (the .wave.json sidecar
+//     next to each recording's .mp4 / .gyro.json, so every number can
+//     be re-derived later from the stored frames);
+//   - achieved frame rate of the capture;
+//   - the per-recording tri-state GATE. The v3 detector passed its
+//     frozen acceptance gate only inside its validated envelope
+//     (fps >= 20, noise sigma <= 0.03 u). Real-device measurement
+//     (2026-11-11) confirmed sigma is comfortably inside the envelope
+//     in bright AND dim light (0.0057 / 0.0112 u), but dim light drops
+//     the landmark rate to ~15 fps, where the frozen grid shows
+//     detection falling to 70% overall and 11% for beats >= 3 Hz.
+//     So the tri-state is shown only when THIS recording's own fps and
+//     noise estimate fall inside the envelope; otherwise the waveform
+//     is displayed with a quality note and no tri-state verdict
+//     (same shape as the data model's qc=poor -> insufficient_quality
+//     invariant). The raw v3 verdict is always kept in the sidecar.
+
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'iris_waveform.dart';
+import 'iris_waveform_v3.dart';
+
+const double kGateMinFps = 20.0;
+// The gate compares the detector's OWN noise estimate (sigmaHat of the
+// fused series) against the frozen envelope. Calibration from the
+// frozen sweep (sweep_results_v3_2026-11-11.csv): nominal sigma 0.03 u
+// reads sigmaHat median 0.0234 / p90 0.0275; nominal 0.04 reads median
+// 0.0309. So sigmaHat <= 0.028 is the faithful translation of the
+// frozen "sigma <= 0.03 u" envelope line - NOT 0.03, which would
+// quietly widen the envelope to nominal ~0.038.
+const double kGateMaxSigmaU = 0.028;
+
+// ---------- serialization ----------
+
+List<double>? _ptJson(Pt? p) => p == null ? null : [p.x, p.y];
+
+Pt? _ptFrom(Object? v) {
+  if (v is List && v.length == 2) {
+    return Pt((v[0] as num).toDouble(), (v[1] as num).toDouble());
+  }
+  return null;
+}
+
+Map<String, dynamic> frameToJson(FrameLandmarks f) => {
+      't': f.tMs,
+      'il': _ptJson(f.irisL),
+      'ir': _ptJson(f.irisR),
+      'cli': _ptJson(f.canthusLi),
+      'clo': _ptJson(f.canthusLo),
+      'cri': _ptJson(f.canthusRi),
+      'cro': _ptJson(f.canthusRo),
+      'c': f.confidence,
+    };
+
+FrameLandmarks frameFromJson(Map<String, dynamic> j) => FrameLandmarks(
+      tMs: (j['t'] as num).toInt(),
+      irisL: _ptFrom(j['il']),
+      irisR: _ptFrom(j['ir']),
+      canthusLi: _ptFrom(j['cli']),
+      canthusLo: _ptFrom(j['clo']),
+      canthusRi: _ptFrom(j['cri']),
+      canthusRo: _ptFrom(j['cro']),
+      confidence: (j['c'] as num?)?.toDouble() ?? 1.0,
+    );
+
+String framesToJson(List<FrameLandmarks> frames) =>
+    jsonEncode([for (final f in frames) frameToJson(f)]);
+
+List<FrameLandmarks> framesFromJson(String s) => [
+      for (final j in jsonDecode(s) as List)
+        frameFromJson(j as Map<String, dynamic>)
+    ];
+
+// ---------- capture metrics ----------
+
+double captureFps(List<FrameLandmarks> frames) {
+  if (frames.length < 2) return 0;
+  final spanMs = frames.last.tMs - frames.first.tMs;
+  if (spanMs <= 0) return 0;
+  return (frames.length - 1) / (spanMs / 1000.0);
+}
+
+double? _eyeDispH(Pt? iris, Pt? inner, Pt? outer) {
+  if (iris == null || inner == null || outer == null) return null;
+  final w = (outer.x - inner.x).abs();
+  if (w < 1e-6) return null;
+  return (iris.x - (inner.x + outer.x) / 2) / w;
+}
+
+/// Fused horizontal eye-position series (eye-width units, median
+/// removed) for the waveform chart; frames with no usable eye are
+/// skipped.
+List<double> displaySeriesH(List<FrameLandmarks> frames) {
+  final raw = <double>[];
+  for (final f in frames) {
+    if (f.confidence < 0.5) continue;
+    final l = _eyeDispH(f.irisL, f.canthusLi, f.canthusLo);
+    final r = _eyeDispH(f.irisR, f.canthusRi, f.canthusRo);
+    final v = (l != null && r != null) ? (l + r) / 2 : (l ?? r);
+    if (v != null) raw.add(v);
+  }
+  if (raw.isEmpty) return raw;
+  final sorted = List<double>.from(raw)..sort();
+  final med = sorted[sorted.length ~/ 2];
+  return [for (final v in raw) v - med];
+}
+
+// ---------- gated analysis ----------
+
+class CaptureAnalysis {
+  final WaveformResultV3 result;
+  final double fps;
+  final double sigmaU; // horizontal-axis noise estimate of this recording
+  final bool triAllowed;
+  final String gateReason; // ok | lowFps | highNoise | insufficientData
+  final TriState displayTri; // raw verdict when allowed, else insufficientQuality
+  final List<double> seriesH;
+  const CaptureAnalysis({
+    required this.result,
+    required this.fps,
+    required this.sigmaU,
+    required this.triAllowed,
+    required this.gateReason,
+    required this.displayTri,
+    required this.seriesH,
+  });
+
+  int get beatCount =>
+      math.max(result.horizontal.beatCount, result.vertical.beatCount);
+}
+
+CaptureAnalysis analyzeCapture(List<FrameLandmarks> frames) {
+  final fps = captureFps(frames);
+  final res = analyzeIrisSeriesV3(frames);
+  final sigma = res.horizontal.noiseSigmaU;
+  final String reason;
+  if (frames.length < 10 || res.combined == TriState.insufficientQuality) {
+    reason = 'insufficientData';
+  } else if (fps < kGateMinFps) {
+    reason = 'lowFps';
+  } else if (sigma > kGateMaxSigmaU) {
+    reason = 'highNoise';
+  } else {
+    reason = 'ok';
+  }
+  final allowed = reason == 'ok';
+  return CaptureAnalysis(
+    result: res,
+    fps: fps,
+    sigmaU: sigma,
+    triAllowed: allowed,
+    gateReason: reason,
+    displayTri: allowed ? res.combined : TriState.insufficientQuality,
+    seriesH: displaySeriesH(frames),
+  );
+}
+
+/// The .wave.json sidecar: analysis summary + the full frame series,
+/// so any reported number can be re-derived offline. Direction values
+/// are IMAGE-frame (axis-local); anatomical left/right mapping waits
+/// on the front-camera mirror check and is deliberately not resolved
+/// here.
+Map<String, dynamic> waveSidecar(
+  List<FrameLandmarks> frames,
+  CaptureAnalysis a, {
+  required String mode,
+}) =>
+    {
+      'version': 1,
+      'mode': mode,
+      'frames': frames.length,
+      'fps': a.fps,
+      'sigma_u_h': a.sigmaU,
+      'gate': a.gateReason,
+      'tri_allowed': a.triAllowed,
+      'tri_raw': a.result.combined.name,
+      'tri_display': a.displayTri.name,
+      'beats_h': a.result.horizontal.beatCount,
+      'beats_v': a.result.vertical.beatCount,
+      'dir_h_image': a.result.horizontal.fastPhaseDirection,
+      'dir_v_image': a.result.vertical.fastPhaseDirection,
+      'series': [for (final f in frames) frameToJson(f)],
+    };

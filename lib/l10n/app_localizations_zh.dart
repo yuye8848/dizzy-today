@@ -691,6 +691,18 @@ class SZh extends S {
 
   @override
   String get irisTestFrames => '有效帧';
+
+  @override
+  String get waveTitle => '眼动波形';
+
+  @override
+  String get waveBeats => '节拍';
+
+  @override
+  String get waveInsufficient => '录制质量不足，未做判定';
+
+  @override
+  String get waveGated => '仅展示波形：光线或帧率未达到判定条件';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1379,4 +1391,16 @@ class SZhHant extends SZh {
 
   @override
   String get irisTestFrames => '有效幀';
+
+  @override
+  String get waveTitle => '眼動波形';
+
+  @override
+  String get waveBeats => '節拍';
+
+  @override
+  String get waveInsufficient => '錄製品質不足，未做判定';
+
+  @override
+  String get waveGated => '僅展示波形：光線或幀率未達到判定條件';
 }

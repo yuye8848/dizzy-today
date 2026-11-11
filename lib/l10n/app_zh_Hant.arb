@@ -218,5 +218,9 @@
   "irisTestSigma": "虹膜抖動 sigma",
   "irisTestFps": "關鍵點幀率",
   "irisTestFaceRate": "人臉檢出率",
-  "irisTestFrames": "有效幀"
+  "irisTestFrames": "有效幀",
+  "waveTitle": "眼動波形",
+  "waveBeats": "節拍",
+  "waveInsufficient": "錄製品質不足，未做判定",
+  "waveGated": "僅展示波形：光線或幀率未達到判定條件"
 }

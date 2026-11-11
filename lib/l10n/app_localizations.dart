@@ -1427,6 +1427,30 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Frames'**
   String get irisTestFrames;
+
+  /// No description provided for @waveTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Eye waveform'**
+  String get waveTitle;
+
+  /// No description provided for @waveBeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Beats'**
+  String get waveBeats;
+
+  /// No description provided for @waveInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording quality too low to judge'**
+  String get waveInsufficient;
+
+  /// No description provided for @waveGated.
+  ///
+  /// In en, this message translates to:
+  /// **'Waveform only: the light or frame rate was below the level needed for a reading'**
+  String get waveGated;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

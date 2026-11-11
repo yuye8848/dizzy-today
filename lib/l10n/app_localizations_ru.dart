@@ -724,4 +724,17 @@ class SRu extends S {
 
   @override
   String get irisTestFrames => 'Frames';
+
+  @override
+  String get waveTitle => 'Eye waveform';
+
+  @override
+  String get waveBeats => 'Beats';
+
+  @override
+  String get waveInsufficient => 'Recording quality too low to judge';
+
+  @override
+  String get waveGated =>
+      'Waveform only: the light or frame rate was below the level needed for a reading';
 }
