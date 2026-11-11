@@ -222,5 +222,9 @@
   "waveTitle": "眼動波形",
   "waveBeats": "節拍",
   "waveInsufficient": "錄製品質不足，未做判定",
-  "waveGated": "僅展示波形：光線或幀率未達到判定條件"
+  "waveGated": "僅展示波形：光線或幀率未達到判定條件",
+  "trigNone": "未填寫",
+  "shareMsgNoSev": "「暈了嗎」發作記錄 — {date}\n可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
+  "doctorLineNoSev": "{date} — 未評嚴重程度",
+  "demoDataNote": "演示數據——你錄下的發作會顯示在這裡。"
 }

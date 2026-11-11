@@ -222,5 +222,9 @@
   "waveTitle": "眼动波形",
   "waveBeats": "节拍",
   "waveInsufficient": "录制质量不足，未做判定",
-  "waveGated": "仅展示波形：光线或帧率未达到判定条件"
+  "waveGated": "仅展示波形：光线或帧率未达到判定条件",
+  "trigNone": "未填写",
+  "shareMsgNoSev": "「晕了吗」发作记录 — {date}\n可能诱因：{trigger}\n由「晕了吗」app 记录（如有录像见附件）。",
+  "doctorLineNoSev": "{date} — 未评严重程度",
+  "demoDataNote": "演示数据——你录下的发作会显示在这里。"
 }

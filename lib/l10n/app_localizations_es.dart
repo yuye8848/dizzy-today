@@ -737,4 +737,20 @@ class SEs extends S {
   @override
   String get waveGated =>
       'Waveform only: the light or frame rate was below the level needed for a reading';
+
+  @override
+  String get trigNone => 'Not specified';
+
+  @override
+  String shareMsgNoSev(String date, String trigger) {
+    return 'Dizzy Today? attack record - $date\nTrigger: $trigger\nRecorded with the Dizzy Today? app (video attached if available).';
+  }
+
+  @override
+  String doctorLineNoSev(String date) {
+    return '$date — severity not rated';
+  }
+
+  @override
+  String get demoDataNote => 'Demo data — attacks you record will appear here.';
 }

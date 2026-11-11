@@ -1451,6 +1451,30 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Waveform only: the light or frame rate was below the level needed for a reading'**
   String get waveGated;
+
+  /// No description provided for @trigNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Not specified'**
+  String get trigNone;
+
+  /// No description provided for @shareMsgNoSev.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizzy Today? attack record - {date}\nTrigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).'**
+  String shareMsgNoSev(String date, String trigger);
+
+  /// No description provided for @doctorLineNoSev.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} — severity not rated'**
+  String doctorLineNoSev(String date);
+
+  /// No description provided for @demoDataNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo data — attacks you record will appear here.'**
+  String get demoDataNote;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

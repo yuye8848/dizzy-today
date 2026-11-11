@@ -325,5 +325,11 @@
   "waveTitle": "Eye waveform",
   "waveBeats": "Beats",
   "waveInsufficient": "Recording quality too low to judge",
-  "waveGated": "Waveform only: the light or frame rate was below the level needed for a reading"
+  "waveGated": "Waveform only: the light or frame rate was below the level needed for a reading",
+  "trigNone": "Not specified",
+  "shareMsgNoSev": "Dizzy Today? attack record - {date}\nTrigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).",
+  "@shareMsgNoSev": {"placeholders": {"date": {"type": "String"}, "trigger": {"type": "String"}}},
+  "doctorLineNoSev": "{date} — severity not rated",
+  "@doctorLineNoSev": {"placeholders": {"date": {"type": "String"}}},
+  "demoDataNote": "Demo data — attacks you record will appear here."
 }

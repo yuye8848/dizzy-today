@@ -32,14 +32,25 @@ class IrisRecorder {
   bool _collecting = false;
   DateTime? _t0;
   final List<FrameLandmarks> frames = [];
+  Future<void>? _ready;
 
-  Future<void> init() async {
-    try {
-      _pipe = await FaceMeshIsolatePipeline.spawn(
-          _createIrisPipeline, FaceMeshModel.v2);
-    } catch (_) {
-      _pipe = null; // Plugin unavailable: recordings stay video-only.
-    }
+  /// Completes when the pipeline spawn has settled (successfully or
+  /// not). RecordPage AWAITS this before starting a capture: through
+  /// build9 init() was fire-and-forget, so a recording started before
+  /// the isolate finished spawning collected ZERO iris frames and the
+  /// saved page silently showed no waveform card at all (user report
+  /// 2026-11-12: second of three recordings had no waveform).
+  Future<void> get ready => _ready ?? Future.value();
+
+  Future<void> init() {
+    return _ready ??= () async {
+      try {
+        _pipe = await FaceMeshIsolatePipeline.spawn(
+            _createIrisPipeline, FaceMeshModel.v2);
+      } catch (_) {
+        _pipe = null; // Plugin unavailable: recordings stay video-only.
+      }
+    }();
   }
 
   void begin() {

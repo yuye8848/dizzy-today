@@ -703,6 +703,22 @@ class SZh extends S {
 
   @override
   String get waveGated => '仅展示波形：光线或帧率未达到判定条件';
+
+  @override
+  String get trigNone => '未填写';
+
+  @override
+  String shareMsgNoSev(String date, String trigger) {
+    return '「晕了吗」发作记录 — $date\n可能诱因：$trigger\n由「晕了吗」app 记录（如有录像见附件）。';
+  }
+
+  @override
+  String doctorLineNoSev(String date) {
+    return '$date — 未评严重程度';
+  }
+
+  @override
+  String get demoDataNote => '演示数据——你录下的发作会显示在这里。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1403,4 +1419,20 @@ class SZhHant extends SZh {
 
   @override
   String get waveGated => '僅展示波形：光線或幀率未達到判定條件';
+
+  @override
+  String get trigNone => '未填寫';
+
+  @override
+  String shareMsgNoSev(String date, String trigger) {
+    return '「暈了嗎」發作記錄 — $date\n可能誘因：$trigger\n由「暈了嗎」app 記錄（如有錄像見附件）。';
+  }
+
+  @override
+  String doctorLineNoSev(String date) {
+    return '$date — 未評嚴重程度';
+  }
+
+  @override
+  String get demoDataNote => '演示數據——你錄下的發作會顯示在這裡。';
 }

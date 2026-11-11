@@ -4,6 +4,7 @@ import 'package:camera/camera.dart';
 import 'iris_waveform.dart';
 
 class IrisRecorder {
+  Future<void> get ready async {}
   Future<void> init() async {}
   void begin() {}
   void onFrame(CameraImage img, int sensorOrientation) {}

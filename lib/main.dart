@@ -23,6 +23,7 @@ import 'iris_capture.dart';
 import 'iris_measure.dart';
 import 'iris_recorder.dart';
 import 'iris_waveform.dart';
+import 'record_store.dart';
 
 /// First-launch language: follow the device system language when it is one
 /// of the ten supported locales, otherwise fall back to English. A manual
@@ -124,15 +125,27 @@ class DizzyApp extends StatelessWidget {
   }
 }
 
-// ---------- shared fake data (codes, localized at display) ----------
+// ---------- attack view model (demo data below; real records arrive
+// via record_store.dart and are converted with attackFromStored) ----------
 class Attack {
   final String dateLabel;
-  final int severity;
-  final String triggerKey; // gettingUp | headTurn | poorSleep | stress
+  final int severity; // 0 = not rated
+  final String triggerKey; // gettingUp | headTurn | poorSleep | stress | diet | none
   final String recorderKey; // self | family
-  final String triKey; // suspected | noneSeen
-  const Attack(this.dateLabel, this.severity, this.triggerKey, this.recorderKey, this.triKey);
+  final String triKey; // suspected | noneSeen | insufficientQuality
+  final StoredAttack? stored; // non-null for real recordings
+  const Attack(this.dateLabel, this.severity, this.triggerKey, this.recorderKey, this.triKey,
+      {this.stored});
 }
+
+Attack attackFromStored(StoredAttack r) => Attack(
+      r.dateLabel,
+      r.severity,
+      r.triggerKey.isEmpty ? 'none' : r.triggerKey,
+      r.recorderKey,
+      r.triKey,
+      stored: r,
+    );
 
 const List<Attack> kAttacks = [
   Attack('Oct 28, 09:12', 4, 'gettingUp', 'family', 'suspected'),
@@ -148,11 +161,33 @@ String triggerLabel(S s, String k) => switch (k) {
       'stress' => s.trigStress,
       'diet' => s.trigDiet,
       'weather' => s.trigWeather,
+      'none' => s.trigNone,
       _ => k,
     };
 
 String recorderLabel(S s, String k) => k == 'family' ? s.recFamily : s.recSelf;
-String triLabel(S s, String k) => k == 'suspected' ? s.triSuspected : s.triNoneSeen;
+String triLabel(S s, String k) => switch (k) {
+      'suspected' => s.triSuspected,
+      'insufficientQuality' => s.waveInsufficient,
+      _ => s.triNoneSeen,
+    };
+
+String durationLabel(S s, String k) => switch (k) {
+      'dur1' => s.dur1,
+      'dur2' => s.dur2,
+      'dur3' => s.dur3,
+      'dur4' => s.dur4,
+      _ => s.trigNone,
+    };
+
+String symptomLabel(S s, String k) => switch (k) {
+      'tinnitus' => s.symTinnitus,
+      'earFullness' => s.symEarFullness,
+      'hearingChange' => s.symHearingChange,
+      'nausea' => s.symNausea,
+      'headache' => s.symHeadache,
+      _ => k,
+    };
 
 // ---------- onboarding ----------
 class Onboarding extends StatefulWidget {
@@ -593,6 +628,7 @@ class _RecordPageState extends State<RecordPage> {
   // recording, analysed on stop, saved as a .wave.json sidecar. ---
   IrisRecorder? irisRec;
   CaptureAnalysis? waveAnalysis;
+  StoredAttack? lastDraft; // real record built at stop, indexed via record_store
 
   @override
   void initState() {
@@ -805,13 +841,21 @@ class _RecordPageState extends State<RecordPage> {
     }
   }
 
-  String _qcVerdict(S s) {
-    if (nFrames == 0) return s.qcMarginal;
+  // QC verdict as a stable code (stored in the record meta); the
+  // localized text is derived at display time.
+  String _qcCode() {
+    if (nFrames == 0) return 'marginal';
     final fDark = nDark / nFrames, fBlur = nBlur / nFrames, fFace = nNoFace / math.max(1, nFrames ~/ 2);
-    if (fDark > 0.5 || fBlur > 0.5 || fFace > 0.5) return s.qcPoor;
-    if (fDark > 0.2 || fBlur > 0.2 || fFace > 0.2) return s.qcMarginal;
-    return s.qcGood;
+    if (fDark > 0.5 || fBlur > 0.5 || fFace > 0.5) return 'poor';
+    if (fDark > 0.2 || fBlur > 0.2 || fFace > 0.2) return 'marginal';
+    return 'good';
   }
+
+  String _qcVerdict(S s) => switch (_qcCode()) {
+        'poor' => s.qcPoor,
+        'good' => s.qcGood,
+        _ => s.qcMarginal,
+      };
 
   @override
   void dispose() {
@@ -830,6 +874,13 @@ class _RecordPageState extends State<RecordPage> {
     gyro.clear();
     nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
     waveAnalysis = null;
+    lastDraft = null;
+    // Wait for the iris pipeline spawn to settle before collecting:
+    // starting earlier silently collected zero frames in build9
+    // (spawn is async; a fast record tap beat it).
+    try {
+      await irisRec?.ready.timeout(const Duration(seconds: 4));
+    } catch (_) {}
     irisRec?.begin();
     recStart = DateTime.now();
     try {
@@ -852,29 +903,55 @@ class _RecordPageState extends State<RecordPage> {
   Future<String> _stopCapture() async {
     await gyroSub?.cancel();
     final irisFrames = irisRec?.end() ?? const <FrameLandmarks>[];
-    waveAnalysis =
-        irisFrames.length >= 10 ? analyzeCapture(irisFrames) : null;
+    // Always analyse, even with very few frames: analyzeCapture
+    // reports insufficientData and the saved page shows the waveform
+    // card saying so. Build9 silently dropped the whole card below
+    // 10 frames, which read as "the waveform is gone".
+    waveAnalysis = analyzeCapture(irisFrames);
+    final sidecar = waveSidecar(irisFrames, waveAnalysis!, mode: widget.mode);
     final s = S.of(context);
     String videoNote = '';
+    final stamp = DateTime.now().millisecondsSinceEpoch;
     if (camReady && cam != null && cam!.value.isRecordingVideo) {
       try {
         final file = await cam!.stopVideoRecording();
         if (!kIsWeb) {
           final dir = await getApplicationDocumentsDirectory();
-          final stamp = DateTime.now().millisecondsSinceEpoch;
           final mediaDir = Directory('${dir.path}/media/proto');
           await mediaDir.create(recursive: true);
           savedVideoPath = '${mediaDir.path}/$stamp.mp4';
           await File(file.path).copy(savedVideoPath!);
           await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
               {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
-          if (waveAnalysis != null) {
-            await File('${mediaDir.path}/$stamp.wave.json').writeAsString(jsonEncode(
-                waveSidecar(irisFrames, waveAnalysis!, mode: widget.mode)));
-          }
+          // The sidecar lands even for an empty capture, so a failed
+          // iris capture leaves a trace instead of vanishing.
+          await File('${mediaDir.path}/$stamp.wave.json')
+              .writeAsString(jsonEncode(sidecar));
         }
         videoNote = 'video';
       } catch (_) {}
+    }
+    lastDraft = StoredAttack(
+      stamp: stamp,
+      startedAt: recStart ?? DateTime.now(),
+      recordedSeconds: seconds,
+      mode: widget.mode,
+      recorderKey: savedRole == 'family' ? 'family' : 'self',
+      qcCode: _qcCode(),
+      videoPath: savedVideoPath,
+      waveSummary: {
+        'gate': sidecar['gate'],
+        'tri_display': sidecar['tri_display'],
+        'beats_h': sidecar['beats_h'],
+        'beats_v': sidecar['beats_v'],
+        'fps': sidecar['fps'],
+        'sigma_u_h': sidecar['sigma_u_h'],
+        'frames': sidecar['frames'],
+      },
+    );
+    if (widget.mode == 'baseline') {
+      // No backfill step for baselines: index the meta right here.
+      await saveMeta(lastDraft!);
     }
     final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
     return qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
@@ -900,7 +977,16 @@ class _RecordPageState extends State<RecordPage> {
           Navigator.of(context)
               .push(MaterialPageRoute(
                   builder: (_) => BackfillPage(
-                      summary: sum, videoPath: savedVideoPath, wave: waveAnalysis)))
+                      summary: sum,
+                      videoPath: savedVideoPath,
+                      wave: waveAnalysis,
+                      draft: lastDraft ??
+                          StoredAttack(
+                              stamp: DateTime.now().millisecondsSinceEpoch,
+                              startedAt: DateTime.now(),
+                              recordedSeconds: seconds,
+                              mode: widget.mode,
+                              recorderKey: 'self'))))
               .then((saved) => Navigator.of(context).pop(saved));
         }
       });
@@ -1051,11 +1137,34 @@ class BaselineDonePage extends StatelessWidget {
   }
 }
 
-class BackfillPage extends StatelessWidget {
+class BackfillPage extends StatefulWidget {
   final String? summary;
   final String? videoPath;
   final CaptureAnalysis? wave;
-  const BackfillPage({super.key, this.summary, this.videoPath, this.wave});
+  final StoredAttack draft;
+  const BackfillPage(
+      {super.key, this.summary, this.videoPath, this.wave, required this.draft});
+  @override
+  State<BackfillPage> createState() => _BackfillPageState();
+}
+
+class _BackfillPageState extends State<BackfillPage> {
+  // Through build9 this page was stateless and its chips recorded
+  // NOTHING (audit 2026-11-12). Every choice below is written into
+  // the record's meta file when the user saves.
+  String durationKey = '';
+  String triggerKey = '';
+  final Set<String> symptomKeys = {};
+  int severity = 0; // 0 = not rated
+
+  Widget _choice(String key, String label, String current, void Function(String) set) {
+    return ChoiceChip(
+      label: Text(label, style: const TextStyle(fontSize: 16)),
+      selected: current == key,
+      onSelected: (_) => setState(() => set(current == key ? '' : key)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1064,33 +1173,80 @@ class BackfillPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          if (summary != null) ...[
-            Text(summary!, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+          if (widget.summary != null) ...[
+            Text(widget.summary!, style: const TextStyle(color: Colors.grey, fontSize: 14)),
             const SizedBox(height: 12),
           ],
           Text(s.howLongLast, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
-            Chip(label: Text(s.dur1)), Chip(label: Text(s.dur2)),
-            Chip(label: Text(s.dur3)), Chip(label: Text(s.dur4)),
+            _choice('dur1', s.dur1, durationKey, (v) => durationKey = v),
+            _choice('dur2', s.dur2, durationKey, (v) => durationKey = v),
+            _choice('dur3', s.dur3, durationKey, (v) => durationKey = v),
+            _choice('dur4', s.dur4, durationKey, (v) => durationKey = v),
           ]),
           const SizedBox(height: 16),
           Text(s.whatTrigger, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
-            Chip(label: Text(s.trigGettingUp)), Chip(label: Text(s.trigHeadTurn)),
-            Chip(label: Text(s.trigStress)), Chip(label: Text(s.trigPoorSleep)), Chip(label: Text(s.trigDiet)),
+            _choice('gettingUp', s.trigGettingUp, triggerKey, (v) => triggerKey = v),
+            _choice('headTurn', s.trigHeadTurn, triggerKey, (v) => triggerKey = v),
+            _choice('stress', s.trigStress, triggerKey, (v) => triggerKey = v),
+            _choice('poorSleep', s.trigPoorSleep, triggerKey, (v) => triggerKey = v),
+            _choice('diet', s.trigDiet, triggerKey, (v) => triggerKey = v),
           ]),
           const SizedBox(height: 16),
           Text(s.otherSymptoms, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
           Wrap(spacing: 8, children: [
-            Chip(label: Text(s.symTinnitus)), Chip(label: Text(s.symEarFullness)),
-            Chip(label: Text(s.symHearingChange)), Chip(label: Text(s.symNausea)), Chip(label: Text(s.symHeadache)),
+            for (final (key, label) in [
+              ('tinnitus', s.symTinnitus),
+              ('earFullness', s.symEarFullness),
+              ('hearingChange', s.symHearingChange),
+              ('nausea', s.symNausea),
+              ('headache', s.symHeadache),
+            ])
+              FilterChip(
+                label: Text(label, style: const TextStyle(fontSize: 16)),
+                selected: symptomKeys.contains(key),
+                onSelected: (on) => setState(
+                    () => on ? symptomKeys.add(key) : symptomKeys.remove(key)),
+              ),
+          ]),
+          const SizedBox(height: 16),
+          Text(s.severityLabel, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          Row(children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                onPressed: () => setState(() => severity = severity == i ? 0 : i),
+                icon: Icon(Icons.circle,
+                    size: 30,
+                    color: i <= severity
+                        ? const Color(0xFFE64B35)
+                        : const Color(0xFFD8DCE6)),
+              ),
+            const SizedBox(width: 8),
+            Text(severity == 0 ? s.trigNone : '$severity/5',
+                style: const TextStyle(fontSize: 16, color: Colors.black54)),
           ]),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: () async {
+              final record = widget.draft.copyWith(
+                durationKey: durationKey,
+                triggerKey: triggerKey,
+                symptomKeys: symptomKeys.toList(),
+                severity: severity,
+              );
+              await saveMeta(record);
+              if (!context.mounted) return;
               await Navigator.of(context).push(MaterialPageRoute(
-                  builder: (_) =>
-                      SavedPage(summary: summary, videoPath: videoPath, wave: wave)));
+                  builder: (_) => SavedPage(
+                      summary: widget.summary,
+                      videoPath: widget.videoPath,
+                      wave: widget.wave,
+                      record: record)));
               if (context.mounted) Navigator.of(context).pop(true);
             },
             child: Padding(
@@ -1154,9 +1310,11 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    severityDots(a.severity),
-                    const SizedBox(width: 8),
-                    Text('${s.severityLabel} ${a.severity}/5', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                    if (a.severity > 0) ...[
+                      severityDots(a.severity),
+                      const SizedBox(width: 8),
+                      Text('${s.severityLabel} ${a.severity}/5', style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                    ],
                     if (newest) ...[
                       const Spacer(),
                       Container(
@@ -1192,7 +1350,12 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
 
 Future<void> shareAttackRecord(BuildContext context, S s, Attack a,
     {String? videoPath}) async {
-  final text = s.shareMsg(a.dateLabel, a.severity, triggerLabel(s, a.triggerKey));
+  // The summary must describe the SAME record as the attached video:
+  // build9 paired the real video with the demo record's date,
+  // severity and trigger (audit 2026-11-12).
+  final text = a.severity > 0
+      ? s.shareMsg(a.dateLabel, a.severity, triggerLabel(s, a.triggerKey))
+      : s.shareMsgNoSev(a.dateLabel, triggerLabel(s, a.triggerKey));
   try {
     await SharePlus.instance.share(ShareParams(
       text: text,
@@ -1212,11 +1375,15 @@ class SavedPage extends StatelessWidget {
   final String? summary;
   final String? videoPath;
   final CaptureAnalysis? wave;
-  const SavedPage({super.key, this.summary, this.videoPath, this.wave});
+  final StoredAttack record;
+  const SavedPage(
+      {super.key, this.summary, this.videoPath, this.wave, required this.record});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final a = kAttacks.first;
+    // The record just made - through build9 this page rendered
+    // kAttacks.first (a demo entry) as if it were that record.
+    final a = attackFromStored(record);
     return Scaffold(
       appBar: AppBar(title: Text(s.savedTitle)),
       body: ListView(
@@ -1380,9 +1547,9 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter old) => old.series != series;
 }
 
-List<(String, List<Attack>)> monthGroups() {
+List<(String, List<Attack>)> monthGroupsOf(List<Attack> src) {
   final groups = <(String, List<Attack>)>[];
-  for (final a in kAttacks) {
+  for (final a in src) {
     final m = a.dateLabel.split(' ').first;
     if (groups.isEmpty || groups.last.$1 != m) {
       groups.add((m, [a]));
@@ -1394,78 +1561,105 @@ List<(String, List<Attack>)> monthGroups() {
 }
 
 // ---------- archive ----------
-class ArchivePage extends StatelessWidget {
+class ArchivePage extends StatefulWidget {
   const ArchivePage({super.key});
+  @override
+  State<ArchivePage> createState() => _ArchivePageState();
+}
+
+class _ArchivePageState extends State<ArchivePage> {
+  // Real records from the meta index (record_store). The demo list is
+  // shown ONLY when no real recording exists yet, under a demo banner
+  // - through build9 the demo list was all this page ever showed.
+  late final Future<List<StoredAttack>> _future = loadAttacks();
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.archiveTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            color: const Color(0xFF3C5488),
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(Icons.insights, color: Colors.white, size: 26),
-                  const SizedBox(height: 8),
-                  Text(s.monthSummary,
-                      style: const TextStyle(fontSize: 18, color: Colors.white, height: 1.45)),
-                ],
+      body: FutureBuilder<List<StoredAttack>>(
+        future: _future,
+        builder: (context, snap) {
+          final records = snap.data ?? const <StoredAttack>[];
+          final demo = records.isEmpty;
+          final attacks = demo
+              ? kAttacks
+              : [for (final r in records) attackFromStored(r)];
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Card(
+                color: const Color(0xFF3C5488),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.insights, color: Colors.white, size: 26),
+                      const SizedBox(height: 8),
+                      Text(s.monthSummary,
+                          style: const TextStyle(fontSize: 18, color: Colors.white, height: 1.45)),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            color: const Color(0xFFE8F5E9),
-            child: ListTile(
-              leading: const Icon(Icons.videocam, size: 34),
-              title: Text(s.baselineCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-              subtitle: Text(s.baselineCardSub),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const BaselineDetailPage())),
-            ),
-          ),
-          Card(
-            color: const Color(0xFFFFF8E1),
-            child: ListTile(
-              leading: const Icon(Icons.note_alt, size: 34),
-              title: Text(s.noteCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-              subtitle: Text(s.noteCardSub),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const NoteEditorPage())),
-            ),
-          ),
-          for (final g in monthGroups()) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 16, bottom: 6, left: 4),
-              child: Text(g.$1,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF3C5488))),
-            ),
-            ...g.$2.map((a) => Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: attackCard(context, s, a, newest: a == kAttacks.first),
-                )),
-          ],
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DoctorView())),
-            icon: const Icon(Icons.medical_services),
-            label: Text(s.showDoctor, style: const TextStyle(fontSize: 19)),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const PdfPreview())),
-            child: Text(s.exportPdf),
-          ),
-        ],
+              const SizedBox(height: 8),
+              Card(
+                color: const Color(0xFFE8F5E9),
+                child: ListTile(
+                  leading: const Icon(Icons.videocam, size: 34),
+                  title: Text(s.baselineCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                  subtitle: Text(s.baselineCardSub),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const BaselineDetailPage())),
+                ),
+              ),
+              Card(
+                color: const Color(0xFFFFF8E1),
+                child: ListTile(
+                  leading: const Icon(Icons.note_alt, size: 34),
+                  title: Text(s.noteCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                  subtitle: Text(s.noteCardSub),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+                ),
+              ),
+              if (demo)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12, left: 4),
+                  child: Text('· ${s.demoDataNote}',
+                      style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                ),
+              for (final g in monthGroupsOf(attacks)) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 16, bottom: 6, left: 4),
+                  child: Text(g.$1,
+                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF3C5488))),
+                ),
+                ...g.$2.map((a) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: attackCard(context, s, a,
+                          newest: attacks.isNotEmpty && a == attacks.first),
+                    )),
+              ],
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const DoctorView())),
+                icon: const Icon(Icons.medical_services),
+                label: Text(s.showDoctor, style: const TextStyle(fontSize: 19)),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PdfPreview())),
+                child: Text(s.exportPdf),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -1511,6 +1705,27 @@ class AttackDetail extends StatefulWidget {
 
 class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
+  late final Future<CaptureAnalysis?> _waveFuture = _loadWave();
+
+  // Real records: re-derive the waveform analysis from the stored
+  // .wave.json frame series (every number reproducible from disk).
+  Future<CaptureAnalysis?> _loadWave() async {
+    final st = widget.attack.stored;
+    if (st == null) return null;
+    try {
+      final dir = await mediaProtoDir();
+      final f = File('${dir.path}/${st.stamp}.wave.json');
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final frames = [
+        for (final e in (j['series'] as List))
+          frameFromJson(e as Map<String, dynamic>)
+      ];
+      return analyzeCapture(frames);
+    } catch (_) {
+      return null;
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1536,12 +1751,36 @@ class _AttackDetailState extends State<AttackDetail> {
               avatar: const Icon(Icons.person, size: 18),
               label: Text('${s.recorderLabel}: ${recorderLabel(s, attack.recorderKey)}'),
             ),
-            Chip(
-              avatar: const Icon(Icons.favorite, size: 18, color: Color(0xFFE64B35)),
-              label: Text('${s.severityLabel}: ${attack.severity}/5'),
-            ),
+            if (attack.severity > 0)
+              Chip(
+                avatar: const Icon(Icons.favorite, size: 18, color: Color(0xFFE64B35)),
+                label: Text('${s.severityLabel}: ${attack.severity}/5'),
+              ),
           ]),
           const SizedBox(height: 14),
+          if (attack.stored != null) ...[
+            FutureBuilder<CaptureAnalysis?>(
+              future: _waveFuture,
+              builder: (context, snap) {
+                if (snap.connectionState != ConnectionState.done) {
+                  return const SizedBox(height: 24);
+                }
+                final w = snap.data;
+                if (w == null) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(s.waveInsufficient,
+                          style: const TextStyle(fontSize: 15, color: Colors.grey)),
+                    ),
+                  );
+                }
+                return WaveCard(wave: w);
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (attack.stored == null)
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -1584,13 +1823,35 @@ class _AttackDetailState extends State<AttackDetail> {
             ),
           ),
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Text(s.detailBody(attack.severity, triggerLabel(s, attack.triggerKey), recorderLabel(s, attack.recorderKey)),
-                  style: const TextStyle(fontSize: 16, height: 1.6)),
+          if (attack.stored == null)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(s.detailBody(attack.severity, triggerLabel(s, attack.triggerKey), recorderLabel(s, attack.recorderKey)),
+                    style: const TextStyle(fontSize: 16, height: 1.6)),
+              ),
+            )
+          else
+            // Real record: compose the facts from what was actually
+            // recorded - the demo template hardcodes symptoms and
+            // must never describe a real attack.
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(
+                    [
+                      if (attack.severity > 0)
+                        '${s.severityLabel}: ${attack.severity}/5',
+                      '${s.triggerLabel}: ${triggerLabel(s, attack.triggerKey)}',
+                      '${s.recorderLabel}: ${recorderLabel(s, attack.recorderKey)}',
+                      if (attack.stored!.durationKey.isNotEmpty)
+                        '${s.howLongLast}: ${durationLabel(s, attack.stored!.durationKey)}',
+                      if (attack.stored!.symptomKeys.isNotEmpty)
+                        '${s.otherSymptoms}: ${attack.stored!.symptomKeys.map((k) => symptomLabel(s, k)).join(' · ')}',
+                    ].join('\n'),
+                    style: const TextStyle(fontSize: 16, height: 1.6)),
+              ),
             ),
-          ),
           const SizedBox(height: 12),
           Card(
             child: Padding(
@@ -1613,7 +1874,8 @@ class _AttackDetailState extends State<AttackDetail> {
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
-            onPressed: () => shareAttackRecord(context, s, attack),
+            onPressed: () => shareAttackRecord(context, s, attack,
+                videoPath: attack.stored?.videoPath),
             icon: const Icon(Icons.share),
             label: Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1676,30 +1938,56 @@ class HeadTracePainter extends CustomPainter {
 }
 
 // ---------- doctor view + PDF ----------
-class DoctorView extends StatelessWidget {
+class DoctorView extends StatefulWidget {
   const DoctorView({super.key});
+  @override
+  State<DoctorView> createState() => _DoctorViewState();
+}
+
+class _DoctorViewState extends State<DoctorView> {
+  late final Future<List<StoredAttack>> _future = loadAttacks();
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.doctorTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(s.doctorPeriod, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Text(s.doctorSummary, style: const TextStyle(fontSize: 20)),
-          const Divider(height: 32),
-          ...kAttacks.map((a) => ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(s.doctorLine(a.dateLabel, a.severity), style: const TextStyle(fontSize: 20)),
-                subtitle: Text(s.doctorSub(triggerLabel(s, a.triggerKey), triLabel(s, a.triKey), recorderLabel(s, a.recorderKey)),
-                    style: const TextStyle(fontSize: 16)),
-                trailing: const Icon(Icons.play_circle_outline, size: 34),
-                onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
-              )),
-        ],
+      body: FutureBuilder<List<StoredAttack>>(
+        future: _future,
+        builder: (context, snap) {
+          final records = snap.data ?? const <StoredAttack>[];
+          final demo = records.isEmpty;
+          final attacks = demo
+              ? kAttacks
+              : [for (final r in records) attackFromStored(r)];
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(s.doctorPeriod, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(s.doctorSummary, style: const TextStyle(fontSize: 20)),
+              if (demo) ...[
+                const SizedBox(height: 8),
+                Text('· ${s.demoDataNote}',
+                    style: const TextStyle(fontSize: 13, color: Colors.grey)),
+              ],
+              const Divider(height: 32),
+              ...attacks.map((a) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                        a.severity > 0
+                            ? s.doctorLine(a.dateLabel, a.severity)
+                            : s.doctorLineNoSev(a.dateLabel),
+                        style: const TextStyle(fontSize: 20)),
+                    subtitle: Text(s.doctorSub(triggerLabel(s, a.triggerKey), triLabel(s, a.triKey), recorderLabel(s, a.recorderKey)),
+                        style: const TextStyle(fontSize: 16)),
+                    trailing: const Icon(Icons.play_circle_outline, size: 34),
+                    onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
+                  )),
+            ],
+          );
+        },
       ),
     );
   }
