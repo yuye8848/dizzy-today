@@ -660,6 +660,37 @@ class SZh extends S {
   String shareMsg(String date, int sev, String trigger) {
     return '「晕了吗」发作记录 — $date\n严重程度：$sev/5 · 可能诱因：$trigger\n由「晕了吗」app 记录（如有录像见附件）。';
   }
+
+  @override
+  String get redoOnboarding => '重看新手引导';
+
+  @override
+  String get irisTestTitle => '虹膜抖动测量（内部测试）';
+
+  @override
+  String get irisTestIntro =>
+      '拿稳手机、正对脸，注视屏幕中央的点 30 秒。先在明亮处测一次，再在昏暗处测一次，然后把结果分享回来。';
+
+  @override
+  String get irisTestStart => '开始 30 秒测量';
+
+  @override
+  String get irisTestStop => '停止';
+
+  @override
+  String get irisTestShare => '分享测量结果';
+
+  @override
+  String get irisTestSigma => '虹膜抖动 sigma';
+
+  @override
+  String get irisTestFps => '关键点帧率';
+
+  @override
+  String get irisTestFaceRate => '人脸检出率';
+
+  @override
+  String get irisTestFrames => '有效帧';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1317,4 +1348,35 @@ class SZhHant extends SZh {
   String shareMsg(String date, int sev, String trigger) {
     return '「暈了嗎」發作記錄 — $date\n嚴重程度：$sev/5 · 可能誘因：$trigger\n由「暈了嗎」app 記錄（如有錄像見附件）。';
   }
+
+  @override
+  String get redoOnboarding => '重看新手引導';
+
+  @override
+  String get irisTestTitle => '虹膜抖動測量（內部測試）';
+
+  @override
+  String get irisTestIntro =>
+      '拿穩手機、正對臉，注視屏幕中央的點 30 秒。先在明亮處測一次，再在昏暗處測一次，然後把結果分享回來。';
+
+  @override
+  String get irisTestStart => '開始 30 秒測量';
+
+  @override
+  String get irisTestStop => '停止';
+
+  @override
+  String get irisTestShare => '分享測量結果';
+
+  @override
+  String get irisTestSigma => '虹膜抖動 sigma';
+
+  @override
+  String get irisTestFps => '關鍵點幀率';
+
+  @override
+  String get irisTestFaceRate => '人臉檢出率';
+
+  @override
+  String get irisTestFrames => '有效幀';
 }

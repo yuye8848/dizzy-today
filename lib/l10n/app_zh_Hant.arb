@@ -209,5 +209,14 @@
   "recorderLabel": "記錄人",
   "sendToDoctor": "傳送給醫生",
   "shareMsg": "「暈了嗎」發作記錄 — {date}\n嚴重程度：{sev}/5 · 可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
-  "redoOnboarding": "重看新手引導"
+  "redoOnboarding": "重看新手引導",
+  "irisTestTitle": "虹膜抖動測量（內部測試）",
+  "irisTestIntro": "拿穩手機、正對臉，注視屏幕中央的點 30 秒。先在明亮處測一次，再在昏暗處測一次，然後把結果分享回來。",
+  "irisTestStart": "開始 30 秒測量",
+  "irisTestStop": "停止",
+  "irisTestShare": "分享測量結果",
+  "irisTestSigma": "虹膜抖動 sigma",
+  "irisTestFps": "關鍵點幀率",
+  "irisTestFaceRate": "人臉檢出率",
+  "irisTestFrames": "有效幀"
 }

@@ -19,6 +19,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'content.dart';
+import 'iris_measure.dart';
 
 /// First-launch language: follow the device system language when it is one
 /// of the ten supported locales, otherwise fall back to English. A manual
@@ -1968,6 +1969,12 @@ class SettingsPage extends StatelessWidget {
           ListTile(leading: const Icon(Icons.contact_emergency), title: Text(s.setContacts), subtitle: Text(s.setContactsSub)),
           ListTile(leading: const Icon(Icons.pause_circle), title: Text(s.setPause), subtitle: Text(s.setPauseSub)),
           ListTile(leading: const Icon(Icons.storage), title: Text(s.setStorage), subtitle: Text(s.setStorageSub)),
+          ListTile(
+            leading: const Icon(Icons.science),
+            title: Text(s.irisTestTitle),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const IrisMeasurePage())),
+          ),
           ListTile(
             leading: const Icon(Icons.replay),
             title: Text(s.redoOnboarding),

@@ -693,4 +693,35 @@ class SKo extends S {
   String shareMsg(String date, int sev, String trigger) {
     return 'Dizzy Today? attack record - $date\nSeverity: $sev/5 - Trigger: $trigger\nRecorded with the Dizzy Today? app (video attached if available).';
   }
+
+  @override
+  String get redoOnboarding => 'Replay the welcome guide';
+
+  @override
+  String get irisTestTitle => 'Iris jitter test (internal)';
+
+  @override
+  String get irisTestIntro =>
+      'Hold the phone still, face it and look at the centre dot for 30 seconds. Test once in bright light and once in dim light, then share the results back.';
+
+  @override
+  String get irisTestStart => 'Start 30 s test';
+
+  @override
+  String get irisTestStop => 'Stop';
+
+  @override
+  String get irisTestShare => 'Share results';
+
+  @override
+  String get irisTestSigma => 'Iris jitter sigma';
+
+  @override
+  String get irisTestFps => 'Landmark frame rate';
+
+  @override
+  String get irisTestFaceRate => 'Face found';
+
+  @override
+  String get irisTestFrames => 'Frames';
 }

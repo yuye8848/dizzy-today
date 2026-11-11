@@ -1367,6 +1367,66 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Dizzy Today? attack record - {date}\nSeverity: {sev}/5 - Trigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).'**
   String shareMsg(String date, int sev, String trigger);
+
+  /// No description provided for @redoOnboarding.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay the welcome guide'**
+  String get redoOnboarding;
+
+  /// No description provided for @irisTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Iris jitter test (internal)'**
+  String get irisTestTitle;
+
+  /// No description provided for @irisTestIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone still, face it and look at the centre dot for 30 seconds. Test once in bright light and once in dim light, then share the results back.'**
+  String get irisTestIntro;
+
+  /// No description provided for @irisTestStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start 30 s test'**
+  String get irisTestStart;
+
+  /// No description provided for @irisTestStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get irisTestStop;
+
+  /// No description provided for @irisTestShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share results'**
+  String get irisTestShare;
+
+  /// No description provided for @irisTestSigma.
+  ///
+  /// In en, this message translates to:
+  /// **'Iris jitter sigma'**
+  String get irisTestSigma;
+
+  /// No description provided for @irisTestFps.
+  ///
+  /// In en, this message translates to:
+  /// **'Landmark frame rate'**
+  String get irisTestFps;
+
+  /// No description provided for @irisTestFaceRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Face found'**
+  String get irisTestFaceRate;
+
+  /// No description provided for @irisTestFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames'**
+  String get irisTestFrames;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

@@ -209,5 +209,14 @@
   "recorderLabel": "记录人",
   "sendToDoctor": "发送给医生",
   "shareMsg": "「晕了吗」发作记录 — {date}\n严重程度：{sev}/5 · 可能诱因：{trigger}\n由「晕了吗」app 记录（如有录像见附件）。",
-  "redoOnboarding": "重看新手引导"
+  "redoOnboarding": "重看新手引导",
+  "irisTestTitle": "虹膜抖动测量（内部测试）",
+  "irisTestIntro": "拿稳手机、正对脸，注视屏幕中央的点 30 秒。先在明亮处测一次，再在昏暗处测一次，然后把结果分享回来。",
+  "irisTestStart": "开始 30 秒测量",
+  "irisTestStop": "停止",
+  "irisTestShare": "分享测量结果",
+  "irisTestSigma": "虹膜抖动 sigma",
+  "irisTestFps": "关键点帧率",
+  "irisTestFaceRate": "人脸检出率",
+  "irisTestFrames": "有效帧"
 }

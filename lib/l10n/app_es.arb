@@ -282,5 +282,14 @@
   "recorderLabel": "Recorded by",
   "sendToDoctor": "Send to my doctor",
   "shareMsg": "Dizzy Today? attack record - {date}\nSeverity: {sev}/5 - Trigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).",
-  "redoOnboarding": "Replay the welcome guide"
+  "redoOnboarding": "Replay the welcome guide",
+  "irisTestTitle": "Iris jitter test (internal)",
+  "irisTestIntro": "Hold the phone still, face it and look at the centre dot for 30 seconds. Test once in bright light and once in dim light, then share the results back.",
+  "irisTestStart": "Start 30 s test",
+  "irisTestStop": "Stop",
+  "irisTestShare": "Share results",
+  "irisTestSigma": "Iris jitter sigma",
+  "irisTestFps": "Landmark frame rate",
+  "irisTestFaceRate": "Face found",
+  "irisTestFrames": "Frames"
 }
