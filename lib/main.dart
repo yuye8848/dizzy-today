@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/app_localizations.dart';
 import 'content.dart';
 
@@ -59,7 +60,31 @@ Tip tipOfTheDay() {
   return tips[day % tips.length];
 }
 
-void main() => runApp(const DizzyApp());
+/// Persisted first-run state: after onboarding completes once, later
+/// launches go straight to the home screen with the saved language/role
+/// (user request 2026-11-11: no language prompt on every open).
+bool onboardingDone = false;
+String savedRole = 'patient';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    final p = await SharedPreferences.getInstance();
+    onboardingDone = p.getBool('onboarding_done') ?? false;
+    savedRole = p.getString('role') ?? 'patient';
+    final savedLang = p.getString('locale_code');
+    if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
+  } catch (_) {}
+  runApp(const DizzyApp());
+}
+
+Future<void> persistPref(String key, Object value) async {
+  try {
+    final p = await SharedPreferences.getInstance();
+    if (value is bool) await p.setBool(key, value);
+    if (value is String) await p.setString(key, value);
+  } catch (_) {}
+}
 
 class DizzyApp extends StatelessWidget {
   const DizzyApp({super.key});
@@ -78,7 +103,7 @@ class DizzyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C5488)),
           textTheme: const TextTheme(bodyLarge: TextStyle(fontSize: 18)),
         ),
-        home: const Onboarding(),
+        home: onboardingDone ? HomeShell(role: savedRole) : const Onboarding(),
       ),
     );
   }
@@ -164,9 +189,18 @@ class _OnboardingState extends State<Onboarding> {
               )
             else
               FilledButton(
-                onPressed: () => Navigator.of(context).pushReplacement(
-                  MaterialPageRoute(builder: (_) => HomeShell(role: role)),
-                ),
+                onPressed: () async {
+                  await persistPref('onboarding_done', true);
+                  await persistPref('locale_code', langCode);
+                  await persistPref('role', role);
+                  onboardingDone = true;
+                  savedRole = role;
+                  if (context.mounted) {
+                    Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => HomeShell(role: role)),
+                    );
+                  }
+                },
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   child: Text(s.startUsing, style: const TextStyle(fontSize: 20)),
@@ -1934,6 +1968,20 @@ class SettingsPage extends StatelessWidget {
           ListTile(leading: const Icon(Icons.contact_emergency), title: Text(s.setContacts), subtitle: Text(s.setContactsSub)),
           ListTile(leading: const Icon(Icons.pause_circle), title: Text(s.setPause), subtitle: Text(s.setPauseSub)),
           ListTile(leading: const Icon(Icons.storage), title: Text(s.setStorage), subtitle: Text(s.setStorageSub)),
+          ListTile(
+            leading: const Icon(Icons.replay),
+            title: Text(s.redoOnboarding),
+            onTap: () async {
+              await persistPref('onboarding_done', false);
+              onboardingDone = false;
+              if (context.mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const Onboarding()),
+                  (_) => false,
+                );
+              }
+            },
+          ),
         ],
       ),
     );
@@ -1949,6 +1997,7 @@ class SettingsPage extends StatelessWidget {
           trailing: codeForLocale(localeNotifier.value) == o.$1 ? const Icon(Icons.check) : null,
           onTap: () {
             localeNotifier.value = localeForCode(o.$1);
+            persistPref('locale_code', o.$1);
             Navigator.pop(context);
           },
         )).toList(),

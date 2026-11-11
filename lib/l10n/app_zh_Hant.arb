@@ -208,5 +208,6 @@
   "triggerLabel": "可能誘因",
   "recorderLabel": "記錄人",
   "sendToDoctor": "傳送給醫生",
-  "shareMsg": "「暈了嗎」發作記錄 — {date}\n嚴重程度：{sev}/5 · 可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。"
+  "shareMsg": "「暈了嗎」發作記錄 — {date}\n嚴重程度：{sev}/5 · 可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
+  "redoOnboarding": "重看新手引導"
 }

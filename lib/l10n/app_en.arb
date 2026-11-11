@@ -311,5 +311,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "redoOnboarding": "Replay the welcome guide"
 }
