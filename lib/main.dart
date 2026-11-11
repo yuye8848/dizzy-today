@@ -44,6 +44,24 @@ Locale systemDefaultLocale() {
   return Locale(supported.contains(lang) ? lang : 'en');
 }
 
+/// Whether the device system language is one we ship. First launch
+/// must NOT ask for a language in that case - the app already follows
+/// the system automatically (user report 2026-11-11: "first open still
+/// makes me choose a language" - the onboarding language page was
+/// shown unconditionally even though the locale was already right).
+/// The choice page only appears when the system language is outside
+/// the supported set (e.g. Arabic / Hindi, generation-2 additions).
+bool systemLanguageSupported() {
+  final lang = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
+  return lang == 'zh' ||
+      const {'en', 'es', 'pt', 'ja', 'fr', 'de', 'it', 'ko', 'ru'}.contains(lang);
+}
+
+/// True when a locale_code was stored by a previous run (main() sets
+/// this); a returning user re-doing onboarding never needs the
+/// language page either - language lives in Settings.
+bool hasSavedLocale = false;
+
 /// Language-option codes used by the pickers; 'zh_Hant' is Traditional Chinese.
 Locale localeForCode(String code) => code == 'zh_Hant'
     ? const Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hant')
@@ -77,7 +95,10 @@ Future<void> main() async {
     onboardingDone = p.getBool('onboarding_done') ?? false;
     savedRole = p.getString('role') ?? 'patient';
     final savedLang = p.getString('locale_code');
-    if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
+    if (savedLang != null) {
+      hasSavedLocale = true;
+      localeNotifier.value = localeForCode(savedLang);
+    }
   } catch (_) {}
   runApp(const DizzyApp());
 }
@@ -155,6 +176,10 @@ class _OnboardingState extends State<Onboarding> {
   String role = 'patient';
   String langCode = codeForLocale(localeNotifier.value);
 
+  /// The language page is part of the flow ONLY when we could not
+  /// follow the system automatically and no language was ever saved.
+  late final bool showLang = !systemLanguageSupported() && !hasSavedLocale;
+
   static const langOptions = [
     ('en', 'English'),
     ('zh', '简体中文'),
@@ -172,7 +197,13 @@ class _OnboardingState extends State<Onboarding> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final pages = <Widget>[_langPage(s), _rolePage(s), _guidePage(s), _noticesPage(s), _setupPage(s)];
+    final pages = <Widget>[
+      if (showLang) _langPage(s),
+      _rolePage(s),
+      _guidePage(s),
+      _noticesPage(s),
+      _setupPage(s),
+    ];
     return Scaffold(
       appBar: AppBar(title: Text(s.welcome)),
       body: Padding(
