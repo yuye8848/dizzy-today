@@ -138,6 +138,18 @@ Future<Directory> mediaProtoDir() async {
 
 Future<Directory> appDocsDir() => getApplicationDocumentsDirectory();
 
+/// A store file that fails to parse is renamed aside, never silently
+/// treated as empty: the loaders' "empty on error" plus the savers'
+/// whole-file rewrite otherwise turn one corrupt byte into a wiped
+/// history (audit 3-2). The backup keeps the original bytes on disk
+/// for later recovery and makes the loss visible in the file list.
+Future<void> _backupCorrupt(File f) async {
+  try {
+    await f
+        .rename('${f.path}.corrupt-${DateTime.now().millisecondsSinceEpoch}');
+  } catch (_) {}
+}
+
 // ---------- daily check-ins ----------
 //
 // Through build11 the three-state check-in lived only in widget
@@ -160,23 +172,29 @@ Future<Map<String, dynamic>> loadCheckins() async {
 }
 
 Future<Map<String, dynamic>> loadCheckinsFrom(Directory dir) async {
+  final f = File('${dir.path}/checkins.json');
+  if (!await f.exists()) return {};
   try {
-    final f = File('${dir.path}/checkins.json');
-    if (!await f.exists()) return {};
     final j = jsonDecode(await f.readAsString());
-    return j is Map<String, dynamic> ? j : {};
-  } catch (_) {
-    return {};
-  }
+    if (j is Map<String, dynamic>) return j;
+  } catch (_) {}
+  await _backupCorrupt(f);
+  return {};
 }
 
-Future<void> saveCheckin(DateTime day, Map<String, dynamic> entry) async {
+/// Returns whether the entry actually reached disk. Callers must not
+/// show a "saved" state on false (audit 3-1: every save used to
+/// report success unconditionally).
+Future<bool> saveCheckin(DateTime day, Map<String, dynamic> entry) async {
   try {
     final dir = await appDocsDir();
     final all = await loadCheckinsFrom(dir);
     all[checkinDayKey(day)] = entry;
     await File('${dir.path}/checkins.json').writeAsString(jsonEncode(all));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// Consecutive checked-in days ending today (or yesterday, when
@@ -251,13 +269,16 @@ class StoredNote {
 }
 
 /// Rewrite the whole notes file (used by the report page's
-/// include-in-report toggles, step 9).
-Future<void> saveAllNotes(List<StoredNote> notes) async {
+/// include-in-report toggles, step 9). Returns write success.
+Future<bool> saveAllNotes(List<StoredNote> notes) async {
   try {
     final dir = await appDocsDir();
     await File('${dir.path}/notes.json')
         .writeAsString(jsonEncode(notes.map((e) => e.toJson()).toList()));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 Future<List<StoredNote>> loadNotes() async {
@@ -269,37 +290,74 @@ Future<List<StoredNote>> loadNotes() async {
 }
 
 Future<List<StoredNote>> loadNotesFrom(Directory dir) async {
+  final f = File('${dir.path}/notes.json');
+  if (!await f.exists()) return const [];
   try {
-    final f = File('${dir.path}/notes.json');
-    if (!await f.exists()) return const [];
     final j = jsonDecode(await f.readAsString());
-    if (j is! List) return const [];
-    return [
-      for (final e in j)
-        if (e is Map<String, dynamic>) StoredNote.fromJson(e)
-    ];
-  } catch (_) {
-    return const [];
-  }
+    if (j is List) {
+      return [
+        for (final e in j)
+          if (e is Map<String, dynamic>) StoredNote.fromJson(e)
+      ];
+    }
+  } catch (_) {}
+  await _backupCorrupt(f);
+  return const [];
 }
 
-Future<void> appendNote(StoredNote n) async {
+/// Returns write success (audit 3-1).
+Future<bool> appendNote(StoredNote n) async {
   try {
     final dir = await appDocsDir();
     final all = await loadNotesFrom(dir);
     await File('${dir.path}/notes.json')
         .writeAsString(jsonEncode([n.toJson(), ...all.map((e) => e.toJson())]));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
-Future<void> saveMeta(StoredAttack r) async {
+/// Remove the note with this ts. Returns success.
+Future<bool> deleteNote(int ts) async {
+  try {
+    final dir = await appDocsDir();
+    final all = await loadNotesFrom(dir);
+    final next = [for (final e in all) if (e.ts != ts) e];
+    await File('${dir.path}/notes.json')
+        .writeAsString(jsonEncode(next.map((e) => e.toJson()).toList()));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Replace the note with the same ts (edit path). Returns success.
+Future<bool> updateNote(StoredNote n) async {
+  try {
+    final dir = await appDocsDir();
+    final all = await loadNotesFrom(dir);
+    final next = [for (final e in all) e.ts == n.ts ? n : e];
+    await File('${dir.path}/notes.json')
+        .writeAsString(jsonEncode(next.map((e) => e.toJson()).toList()));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Returns write success. On web / no documents dir the record
+/// lives only in memory for this session's saved page and this
+/// returns false - callers surface that instead of pretending the
+/// archive has it (audit 3-1).
+Future<bool> saveMeta(StoredAttack r) async {
   try {
     final dir = await mediaProtoDir();
     await dir.create(recursive: true);
     await saveMetaTo(dir, r);
+    return true;
   } catch (_) {
-    // Web / no documents dir: the record lives only in memory for
-    // this session's saved page; nothing else to do.
+    return false;
   }
 }
 
@@ -383,6 +441,80 @@ Future<List<StoredAttack>> loadAttacksFrom(Directory dir) async {
   return out;
 }
 
+/// All baseline-mode records, newest first. Through build14 the
+/// baseline meta files were written at stop time but NOTHING ever
+/// read them - the archive showed a hardcoded baseline card and a
+/// fully scripted detail page whether or not a baseline existed
+/// (audit 1-1). Orphan synthesis mirrors loadAttacksFrom: a pre-meta
+/// .mp4 whose gyro sidecar says baseline joins with empty fields.
+Future<List<StoredAttack>> loadBaselines() async {
+  try {
+    final dir = await mediaProtoDir();
+    return await loadBaselinesFrom(dir);
+  } catch (_) {
+    return const [];
+  }
+}
+
+Future<List<StoredAttack>> loadBaselinesFrom(Directory dir) async {
+  if (!await dir.exists()) return const [];
+  final byStamp = <int, StoredAttack>{};
+  await for (final e in dir.list()) {
+    if (e is! File) continue;
+    final name = e.path.split('/').last;
+    if (name.endsWith('.meta.json')) {
+      try {
+        final j = jsonDecode(await e.readAsString()) as Map<String, dynamic>;
+        final r = StoredAttack.fromJson(j);
+        if (r.mode == 'baseline') byStamp[r.stamp] = r;
+      } catch (_) {}
+    }
+  }
+  await for (final e in dir.list()) {
+    if (e is! File) continue;
+    final name = e.path.split('/').last;
+    if (!name.endsWith('.mp4')) continue;
+    final stem = name.substring(0, name.length - 4);
+    final stamp = int.tryParse(stem);
+    if (stamp == null || byStamp.containsKey(stamp)) continue;
+    var mode = 'attack';
+    Map<String, dynamic>? waveSummary;
+    try {
+      final gyro = File('${dir.path}/$stem.gyro.json');
+      if (await gyro.exists()) {
+        final g = jsonDecode(await gyro.readAsString()) as Map<String, dynamic>;
+        mode = g['mode'] as String? ?? 'attack';
+      }
+      final wave = File('${dir.path}/$stem.wave.json');
+      if (await wave.exists()) {
+        final w = jsonDecode(await wave.readAsString()) as Map<String, dynamic>;
+        waveSummary = {
+          'gate': w['gate'],
+          'tri_display': w['tri_display'],
+          'beats_h': w['beats_h'],
+          'beats_v': w['beats_v'],
+          'fps': w['fps'],
+          'sigma_u_h': w['sigma_u_h'],
+          'frames': w['frames'],
+        };
+      }
+    } catch (_) {}
+    if (mode != 'baseline') continue;
+    byStamp[stamp] = StoredAttack(
+      stamp: stamp,
+      startedAt: DateTime.fromMillisecondsSinceEpoch(stamp),
+      recordedSeconds: 0,
+      mode: mode,
+      recorderKey: 'self',
+      videoPath: e.path,
+      waveSummary: waveSummary,
+    );
+  }
+  final out = byStamp.values.toList()
+    ..sort((a, b) => b.stamp.compareTo(a.stamp));
+  return out;
+}
+
 // ---------- DHI questionnaire results ----------
 //
 // Through build13 the DHI page kept results in a top-level in-memory
@@ -416,27 +548,32 @@ Future<List<StoredDhi>> loadDhiResults() async {
 }
 
 Future<List<StoredDhi>> loadDhiResultsFrom(Directory dir) async {
+  final f = File('${dir.path}/dhi_results.json');
+  if (!await f.exists()) return [];
   try {
-    final f = File('${dir.path}/dhi_results.json');
-    if (!await f.exists()) return [];
     final j = jsonDecode(await f.readAsString());
-    if (j is! List) return [];
-    return j
-        .whereType<Map<String, dynamic>>()
-        .map(StoredDhi.fromJson)
-        .toList()
-      ..sort((a, b) => b.ts.compareTo(a.ts));
-  } catch (_) {
-    return [];
-  }
+    if (j is List) {
+      return j
+          .whereType<Map<String, dynamic>>()
+          .map(StoredDhi.fromJson)
+          .toList()
+        ..sort((a, b) => b.ts.compareTo(a.ts));
+    }
+  } catch (_) {}
+  await _backupCorrupt(f);
+  return [];
 }
 
-Future<void> saveDhiResult(StoredDhi r) async {
+/// Returns write success (audit 3-1).
+Future<bool> saveDhiResult(StoredDhi r) async {
   try {
     final dir = await appDocsDir();
     final all = await loadDhiResultsFrom(dir);
     all.insert(0, r);
     await File('${dir.path}/dhi_results.json')
         .writeAsString(jsonEncode(all.map((e) => e.toJson()).toList()));
-  } catch (_) {}
+    return true;
+  } catch (_) {
+    return false;
+  }
 }

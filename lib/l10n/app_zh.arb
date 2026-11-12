@@ -134,10 +134,10 @@
   "shareReport": "分享报告",
   "shareSnack": "原型：此处会打开系统分享面板。",
   "showDoctor": "给医生看",
-  "sosBody": "如果在倒计时结束前没有确认平安，本机将发出大声警报，并引导一键向紧急联系人发送带定位的求助信息。",
+  "sosBody": "先坐稳休息。如果倒计时结束前你没有点「我缓过来了」，本页会强震提醒，并提供一条求助信息，你可以通过分享面板发给家人。本应用不会替你拨打急救电话——情况紧急时，请先拨打当地急救电话。",
   "sosHint": "SOS — 这次发作很严重时请长按",
   "sosSitDown": "先在安全的地方坐下或躺下。",
-  "sosSnack": "长按以启动安全倒计时（原型）。",
+  "sosSnack": "长按启动 20 分钟安全倒计时。",
   "sosTitle": "安全倒计时",
   "start": "开始",
   "startUsing": "开始使用晕了吗",
@@ -264,5 +264,38 @@
         "type": "int"
       }
     }
-  }
+  },
+  "saveFailed": "保存失败，请重试",
+  "baselineTitlePlain": "基线录制",
+  "baselineNoneSub": "还没有基线记录——在不晕的时候录一条，之后发作时可以和它对比",
+  "videoMissing": "这条记录没有视频文件",
+  "headMotionNone": "这条记录没有头位数据",
+  "headMotionStats": "陀螺记录：平均 {mean} rad/s · 峰值 {peak} rad/s",
+  "@headMotionStats": {
+    "placeholders": {
+      "mean": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "monthSummaryEmpty": "本月还没有记录。每天回答一次「晕了吗」，发作时录一条，月度小结就会出现在这里。",
+  "sosTimeUp": "时间到了",
+  "sosSendHelp": "发送求助信息",
+  "sosHelpMsg": "我现在头晕得很厉害，需要帮助，请给我打电话。（由「晕了吗」应用准备的求助信息）",
+  "noteEmpty": "先写点内容，再保存",
+  "repGenFailed": "报告生成失败，请重试",
+  "fontFailNote": "报告字体加载失败，暂时无法生成 PDF",
+  "storageUsed": "已占用空间：{size}",
+  "@storageUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "modifyToday": "修改今日状态",
+  "retakeDone": "已丢弃，可以重新录制"
 }

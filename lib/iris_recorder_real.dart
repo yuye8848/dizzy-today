@@ -11,7 +11,6 @@
 // and the capture simply has fewer (or zero) iris frames, which the
 // analysis layer reports as insufficient data.
 
-import 'dart:typed_data';
 import 'dart:ui' show Offset, Size;
 
 import 'package:camera/camera.dart';
@@ -19,6 +18,7 @@ import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
 
 import 'iris_adapter.dart';
 import 'iris_waveform.dart';
+import 'nv21.dart';
 
 Future<FaceMeshInferencePipeline> _createIrisPipeline(FaceMeshModel model) async =>
     FaceMeshInferencePipeline(
@@ -46,6 +46,13 @@ class IrisRecorder {
   int statSubmitted = 0;
   int statCompleted = 0;
   int statNoMesh = 0;
+  // Blind-spot counters (audit 5-4): frames the camera delivered but
+  // the busy-throttle dropped, and frames lost in the adapter /
+  // offset conversion, previously vanished from every count - in the
+  // 13-frame incident the delivered total had to be reverse-derived
+  // from fps instead of read off a counter.
+  int statReceived = 0;
+  int statAdapterFail = 0;
 
   /// Completes when the pipeline spawn has settled (successfully or
   /// not). RecordPage AWAITS this before starting a capture: through
@@ -72,11 +79,14 @@ class IrisRecorder {
     statSubmitted = 0;
     statCompleted = 0;
     statNoMesh = 0;
+    statReceived = 0;
+    statAdapterFail = 0;
     _t0 = DateTime.now();
     _collecting = true;
   }
 
   void onFrame(CameraImage img, int sensorOrientation) {
+    if (_collecting) statReceived++;
     final pipe = _pipe;
     if (!_collecting || pipe == null || pipe.isBusy || _t0 == null) return;
     if (img.format.group != ImageFormatGroup.yuv420) return;
@@ -105,6 +115,7 @@ class IrisRecorder {
         offs = mesh.landmarksAsOffsets(
             targetSize: Size(pw.toDouble(), ph.toDouble()));
       } catch (_) {
+        statAdapterFail++;
         return;
       }
       final f = frameFromLandmarks(
@@ -112,6 +123,8 @@ class IrisRecorder {
       if (f != null) {
         frames.add(f);
         statCompleted++;
+      } else {
+        statAdapterFail++;
       }
     }).catchError((_) {});
   }
@@ -128,9 +141,11 @@ class IrisRecorder {
 
   /// Forensics snapshot for the .wave.json sidecar.
   Map<String, dynamic> get stats => {
+        'received': statReceived,
         'submitted': statSubmitted,
         'completed': statCompleted,
         'no_mesh': statNoMesh,
+        'adapter_fail': statAdapterFail,
       };
 
   void dispose() {
@@ -139,29 +154,4 @@ class IrisRecorder {
       _pipe?.close();
     } catch (_) {}
   }
-}
-
-/// Standard YUV420 -> NV21 conversion (Android camera frames).
-Uint8List nv21FromYuv420(CameraImage img) {
-  final w = img.width, h = img.height;
-  final yPlane = img.planes[0];
-  final uPlane = img.planes[1];
-  final vPlane = img.planes[2];
-  final out = Uint8List(w * h * 3 ~/ 2);
-  int idx = 0;
-  for (int r = 0; r < h; r++) {
-    for (int c = 0; c < w; c++) {
-      out[idx++] = yPlane.bytes[r * yPlane.bytesPerRow + c];
-    }
-  }
-  final uvH = h ~/ 2, uvW = w ~/ 2;
-  for (int r = 0; r < uvH; r++) {
-    for (int c = 0; c < uvW; c++) {
-      final v = vPlane.bytes[r * vPlane.bytesPerRow + c * (vPlane.bytesPerPixel ?? 1)];
-      final u = uPlane.bytes[r * uPlane.bytesPerRow + c * (uPlane.bytesPerPixel ?? 1)];
-      out[idx++] = v;
-      out[idx++] = u;
-    }
-  }
-  return out;
 }

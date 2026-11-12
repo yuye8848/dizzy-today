@@ -921,7 +921,7 @@ abstract class S {
   /// No description provided for @sosBody.
   ///
   /// In en, this message translates to:
-  /// **'If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.'**
+  /// **'Stay seated and rest. If you have not tapped “I am OK now” before the countdown ends, this page will alert you with strong vibration and offer a help message you can send to family through the share sheet. This app does not call emergency services for you — if it is an emergency, call your local emergency number first.'**
   String get sosBody;
 
   /// No description provided for @sosHint.
@@ -939,7 +939,7 @@ abstract class S {
   /// No description provided for @sosSnack.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to arm the safety countdown (prototype).'**
+  /// **'Long-press to start the 20-minute safety countdown.'**
   String get sosSnack;
 
   /// No description provided for @sosTitle.
@@ -1565,6 +1565,102 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Include in report'**
   String get repNoteToggle;
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save — please try again.'**
+  String get saveFailed;
+
+  /// No description provided for @baselineTitlePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline recording'**
+  String get baselineTitlePlain;
+
+  /// No description provided for @baselineNoneSub.
+  ///
+  /// In en, this message translates to:
+  /// **'No baseline yet — record one on a well day, so attacks can be compared against it'**
+  String get baselineNoneSub;
+
+  /// No description provided for @videoMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'No video file for this recording'**
+  String get videoMissing;
+
+  /// No description provided for @headMotionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No head-motion data for this recording'**
+  String get headMotionNone;
+
+  /// No description provided for @headMotionStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Gyroscope record: average {mean} rad/s · peak {peak} rad/s'**
+  String headMotionStats(String mean, String peak);
+
+  /// No description provided for @monthSummaryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records yet this month. Answer the daily question and record attacks as they happen — your monthly summary will appear here.'**
+  String get monthSummaryEmpty;
+
+  /// No description provided for @sosTimeUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Time is up'**
+  String get sosTimeUp;
+
+  /// No description provided for @sosSendHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a help message'**
+  String get sosSendHelp;
+
+  /// No description provided for @sosHelpMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'I am having a severe dizzy spell and need help. Please call me. (Prepared by the Dizzy Today? app)'**
+  String get sosHelpMsg;
+
+  /// No description provided for @noteEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Write something first, then save.'**
+  String get noteEmpty;
+
+  /// No description provided for @repGenFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Report generation failed — please try again.'**
+  String get repGenFailed;
+
+  /// No description provided for @fontFailNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The report font failed to load, so the PDF cannot be generated right now.'**
+  String get fontFailNote;
+
+  /// No description provided for @storageUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage used: {size}'**
+  String storageUsed(String size);
+
+  /// No description provided for @modifyToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Change today\'s answer'**
+  String get modifyToday;
+
+  /// No description provided for @retakeDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Discarded — ready to record again'**
+  String get retakeDone;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

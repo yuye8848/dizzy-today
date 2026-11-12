@@ -207,10 +207,10 @@
   "shareReport": "Share report",
   "shareSnack": "Prototype: share sheet would open here.",
   "showDoctor": "Show to my doctor",
-  "sosBody": "If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.",
+  "sosBody": "Stay seated and rest. If you have not tapped “I am OK now” before the countdown ends, this page will alert you with strong vibration and offer a help message you can send to family through the share sheet. This app does not call emergency services for you — if it is an emergency, call your local emergency number first.",
   "sosHint": "SOS — long press if this attack is severe",
   "sosSitDown": "Sit or lie down somewhere safe.",
-  "sosSnack": "Long-press to arm the safety countdown (prototype).",
+  "sosSnack": "Long-press to start the 20-minute safety countdown.",
   "sosTitle": "Safety countdown",
   "start": "START",
   "startUsing": "Start using Dizzy Today?",
@@ -407,5 +407,38 @@
         "type": "int"
       }
     }
-  }
+  },
+  "saveFailed": "Could not save — please try again.",
+  "baselineTitlePlain": "Baseline recording",
+  "baselineNoneSub": "No baseline yet — record one on a well day, so attacks can be compared against it",
+  "videoMissing": "No video file for this recording",
+  "headMotionNone": "No head-motion data for this recording",
+  "headMotionStats": "Gyroscope record: average {mean} rad/s · peak {peak} rad/s",
+  "@headMotionStats": {
+    "placeholders": {
+      "mean": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "monthSummaryEmpty": "No records yet this month. Answer the daily question and record attacks as they happen — your monthly summary will appear here.",
+  "sosTimeUp": "Time is up",
+  "sosSendHelp": "Send a help message",
+  "sosHelpMsg": "I am having a severe dizzy spell and need help. Please call me. (Prepared by the Dizzy Today? app)",
+  "noteEmpty": "Write something first, then save.",
+  "repGenFailed": "Report generation failed — please try again.",
+  "fontFailNote": "The report font failed to load, so the PDF cannot be generated right now.",
+  "storageUsed": "Storage used: {size}",
+  "@storageUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "modifyToday": "Change today's answer",
+  "retakeDone": "Discarded — ready to record again"
 }

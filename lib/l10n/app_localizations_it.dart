@@ -453,7 +453,7 @@ class SIt extends S {
 
   @override
   String get sosBody =>
-      'If you do not confirm you are OK before the countdown ends, this phone will loudly alert and guide a one-tap help message (with your location) to your emergency contacts.';
+      'Stay seated and rest. If you have not tapped “I am OK now” before the countdown ends, this page will alert you with strong vibration and offer a help message you can send to family through the share sheet. This app does not call emergency services for you — if it is an emergency, call your local emergency number first.';
 
   @override
   String get sosHint => 'SOS — long press if this attack is severe';
@@ -462,7 +462,7 @@ class SIt extends S {
   String get sosSitDown => 'Sit or lie down somewhere safe.';
 
   @override
-  String get sosSnack => 'Long-press to arm the safety countdown (prototype).';
+  String get sosSnack => 'Long-press to start the 20-minute safety countdown.';
 
   @override
   String get sosTitle => 'Safety countdown';
@@ -807,4 +807,60 @@ class SIt extends S {
 
   @override
   String get repNoteToggle => 'Include in report';
+
+  @override
+  String get saveFailed => 'Could not save — please try again.';
+
+  @override
+  String get baselineTitlePlain => 'Baseline recording';
+
+  @override
+  String get baselineNoneSub =>
+      'No baseline yet — record one on a well day, so attacks can be compared against it';
+
+  @override
+  String get videoMissing => 'No video file for this recording';
+
+  @override
+  String get headMotionNone => 'No head-motion data for this recording';
+
+  @override
+  String headMotionStats(String mean, String peak) {
+    return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
+  }
+
+  @override
+  String get monthSummaryEmpty =>
+      'No records yet this month. Answer the daily question and record attacks as they happen — your monthly summary will appear here.';
+
+  @override
+  String get sosTimeUp => 'Time is up';
+
+  @override
+  String get sosSendHelp => 'Send a help message';
+
+  @override
+  String get sosHelpMsg =>
+      'I am having a severe dizzy spell and need help. Please call me. (Prepared by the Dizzy Today? app)';
+
+  @override
+  String get noteEmpty => 'Write something first, then save.';
+
+  @override
+  String get repGenFailed => 'Report generation failed — please try again.';
+
+  @override
+  String get fontFailNote =>
+      'The report font failed to load, so the PDF cannot be generated right now.';
+
+  @override
+  String storageUsed(String size) {
+    return 'Storage used: $size';
+  }
+
+  @override
+  String get modifyToday => 'Change today\'s answer';
+
+  @override
+  String get retakeDone => 'Discarded — ready to record again';
 }

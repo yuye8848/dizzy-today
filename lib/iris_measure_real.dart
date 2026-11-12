@@ -22,7 +22,6 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:camera/camera.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show DeviceOrientation;
 import 'package:mediapipe_face_mesh/mediapipe_face_mesh.dart';
@@ -30,6 +29,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import 'l10n/app_localizations.dart';
+import 'nv21.dart';
 
 Future<FaceMeshInferencePipeline> _createIrisPipeline(FaceMeshModel model) async =>
     FaceMeshInferencePipeline(
@@ -91,7 +91,7 @@ class _IrisMeasurePageState extends State<IrisMeasurePage> {
     if (!measuring || pipe == null || pipe!.isBusy) return;
     if (img.format.group != ImageFormatGroup.yuv420) return;
     final frame = FaceMeshNv21Image.tryFromSinglePlane(
-      bytes: _yuvToNv21(img),
+      bytes: nv21FromYuv420(img),
       width: img.width,
       height: img.height,
       bytesPerRow: img.width,
@@ -217,30 +217,6 @@ class _IrisMeasurePageState extends State<IrisMeasurePage> {
     return math.asin(v) * 180 / math.pi;
   }
 
-  Uint8List _yuvToNv21(CameraImage img) {
-    final w = img.width, h = img.height;
-    final yPlane = img.planes[0];
-    final uPlane = img.planes[1];
-    final vPlane = img.planes[2];
-    final out = Uint8List(w * h * 3 ~/ 2);
-    int idx = 0;
-    for (int r = 0; r < h; r++) {
-      for (int c = 0; c < w; c++) {
-        out[idx++] = yPlane.bytes[r * yPlane.bytesPerRow + c];
-      }
-    }
-    final uvH = h ~/ 2, uvW = w ~/ 2;
-    for (int r = 0; r < uvH; r++) {
-      for (int c = 0; c < uvW; c++) {
-        final v = vPlane.bytes[r * vPlane.bytesPerRow + c * (vPlane.bytesPerPixel ?? 1)];
-        final u = uPlane.bytes[r * uPlane.bytesPerRow + c * (uPlane.bytesPerPixel ?? 1)];
-        out[idx++] = v;
-        out[idx++] = u;
-      }
-    }
-    return out;
-  }
-
   @override
   void dispose() {
     countdown?.cancel();
@@ -321,8 +297,19 @@ class _IrisMeasurePageState extends State<IrisMeasurePage> {
               ),
               const SizedBox(height: 10),
               FilledButton.icon(
-                onPressed: () => SharePlus.instance
-                    .share(ShareParams(text: 'Dizzy Today? iris sigma test\n$resultText')),
+                onPressed: () async {
+                  // Was the one share call with no error surface
+                  // (audit block-3 note): a failed share vanished.
+                  try {
+                    await SharePlus.instance.share(ShareParams(
+                        text: 'Dizzy Today? iris sigma test\n$resultText'));
+                  } catch (_) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(s.saveFailed)));
+                    }
+                  }
+                },
                 icon: const Icon(Icons.share),
                 label: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 12),

@@ -1,7 +1,8 @@
-// Dizzy Today? — clickable flow prototype v3 (fake data, localized).
+// Dizzy Today? — vertigo attack archive (real local data since
+// build10; demo records appear ONLY as labelled empty states).
 // All UI strings come from ARB tables (lib/l10n) via gen-l10n — no hardcoded copy.
 // Flow: onboarding -> three-state check-in -> recording (attack / baseline) ->
-// back-fill -> archive -> notebook -> doctor view -> PDF mock -> SOS mock.
+// back-fill -> archive -> notebook -> doctor view -> real PDF report -> SOS.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -20,6 +21,7 @@ import 'package:screen_brightness/screen_brightness.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:printing/printing.dart';
+import 'package:video_player/video_player.dart';
 import 'l10n/app_localizations.dart';
 import 'content.dart';
 import 'report.dart';
@@ -27,6 +29,7 @@ import 'iris_capture.dart';
 import 'iris_measure.dart';
 import 'iris_recorder.dart';
 import 'iris_waveform.dart';
+import 'nv21.dart';
 import 'record_store.dart';
 
 /// First-launch language: follow the device system language when it is one
@@ -70,8 +73,9 @@ String codeForLocale(Locale l) =>
 
 final localeNotifier = ValueNotifier<Locale>(systemDefaultLocale());
 
-/// DHI questionnaire results (record-only; in-memory in the prototype,
-/// persisted with the data layer in the full build).
+/// DHI questionnaire results (record-only). This list is the
+/// session cache; the durable copy lives in dhi_results.json via
+/// record_store (persisted since the step-9 batch).
 final dhiResults = <({DateTime at, int total, List<int> answers})>[];
 
 Tip tipOfTheDay() {
@@ -80,20 +84,18 @@ Tip tipOfTheDay() {
   return tips[day % tips.length];
 }
 
-/// Persisted first-run state: after onboarding completes once, later
-/// launches go straight to the home screen with the saved language/role
-/// (user request 2026-11-11: no language prompt on every open).
+/// Persisted first-run state: after onboarding completes once,
+/// later launches go straight to the home screen with the saved
+/// language (user request 2026-11-11: no language prompt on every
+/// open). The role picker was removed 2026-11-12 (user decision) -
+/// the app has exactly one user, the patient.
 bool onboardingDone = false;
-String savedRole = 'patient';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final p = await SharedPreferences.getInstance();
     onboardingDone = p.getBool('onboarding_done') ?? false;
-    // Role picker removed 2026-11-12 (user decision); a stored
-    // 'caregiver' from an earlier build no longer changes anything.
-    savedRole = 'patient';
     final savedLang = p.getString('locale_code');
     if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
   } catch (_) {}
@@ -103,8 +105,15 @@ Future<void> main() async {
 Future<void> persistPref(String key, Object value) async {
   try {
     final p = await SharedPreferences.getInstance();
-    if (value is bool) await p.setBool(key, value);
-    if (value is String) await p.setString(key, value);
+    if (value is bool) {
+      await p.setBool(key, value);
+    } else if (value is String) {
+      await p.setString(key, value);
+    } else {
+      // Was a silent no-op (audit 2-x): a future int/double pref
+      // would have vanished without any sign. Fail loudly instead.
+      throw ArgumentError('persistPref: unsupported type ${value.runtimeType}');
+    }
   } catch (_) {}
 }
 
@@ -125,7 +134,7 @@ class DizzyApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C5488)),
           textTheme: const TextTheme(bodyLarge: TextStyle(fontSize: 18)),
         ),
-        home: onboardingDone ? HomeShell(role: savedRole) : const Onboarding(),
+        home: onboardingDone ? const HomeShell() : const Onboarding(),
       ),
     );
   }
@@ -172,11 +181,21 @@ String triggerLabel(S s, String k) => switch (k) {
       _ => k,
     };
 
-String recorderLabel(S s, String k) => k == 'family' ? s.recFamily : s.recSelf;
+String recorderLabel(S s, String k) => switch (k) {
+      'family' => s.recFamily,
+      'self' => s.recSelf,
+      // Unknown values stay visible as-is instead of being silently
+      // beautified into a normal value (audit 2-6).
+      _ => k,
+    };
 String triLabel(S s, String k) => switch (k) {
       'suspected' => s.triSuspected,
-      'insufficientQuality' => s.waveInsufficient,
-      _ => s.triNoneSeen,
+      'noneSeen' => s.triNoneSeen,
+      // Default MUST lean to "insufficient quality", never to a
+      // negative verdict: an unknown/corrupt key displayed as
+      // "no nystagmus seen" would fabricate a clinical negative
+      // (audit 2-6).
+      _ => s.waveInsufficient,
     };
 
 String durationLabel(S s, String k) => switch (k) {
@@ -188,7 +207,14 @@ String durationLabel(S s, String k) => switch (k) {
       'hour' => s.durHour,
       'halfDay' => s.durHalfDay,
       'allDay' => s.durAllDay,
-      _ => s.trigNone,
+      '' => s.trigNone,
+      _ => k,
+    };
+
+String qcLabel(S s, String code) => switch (code) {
+      'good' => s.qcGood,
+      'poor' => s.qcPoor,
+      _ => s.qcMarginal,
     };
 
 String symptomLabel(S s, String k) => switch (k) {
@@ -235,7 +261,7 @@ class _OnboardingState extends State<Onboarding> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final pages = <Widget>[_guidePage(s), _noticesPage(s), _setupPage(s)];
+    final pages = <Widget>[_guidePage(s), _noticesPage(s), setupPageContent(s)];
     return Scaffold(
       appBar: AppBar(title: Text(s.welcome)),
       body: Padding(
@@ -262,12 +288,10 @@ class _OnboardingState extends State<Onboarding> {
                 onPressed: () async {
                   await persistPref('onboarding_done', true);
                   await persistPref('locale_code', langCode);
-                  await persistPref('role', 'patient');
                   onboardingDone = true;
-                  savedRole = 'patient';
                   if (context.mounted) {
                     Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const HomeShell(role: 'patient')),
+                      MaterialPageRoute(builder: (_) => const HomeShell()),
                     );
                   }
                 },
@@ -299,7 +323,12 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _noticesPage(S s) {
+  Widget _noticesPage(S s) => noticesBody(s);
+}
+
+/// The notices content, shared by onboarding and the Learn page's
+/// Notices entry (which was a dead row through build14, audit 2-3).
+Widget noticesBody(S s) {
     final lines = [s.notice1, s.notice2, s.notice3, s.notice4];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -337,30 +366,33 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _setupPage(S s) {
+/// The onboarding setup page content (top-level like noticesBody;
+/// it used to list three "setup" items - emergency contacts, quick
+/// trigger, reminder time - that the app never actually set up, two
+/// subtitles even admitted "(prototype: skipped)". It now lists
+/// only what IS in effect from the first launch, audit 2-3.)
+Widget setupPageContent(S s) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(s.oneTimeSetup, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
-        ListTile(leading: const Icon(Icons.contact_emergency, size: 32),
-            title: Text(s.setupContacts, style: const TextStyle(fontSize: 20)),
-            subtitle: Text(s.setupContactsSub)),
-        ListTile(leading: const Icon(Icons.touch_app, size: 32),
-            title: Text(s.setupTrigger, style: const TextStyle(fontSize: 20)),
-            subtitle: Text(s.setupTriggerSub)),
-        ListTile(leading: const Icon(Icons.alarm, size: 32),
-            title: Text(s.setupReminder, style: const TextStyle(fontSize: 20)),
-            subtitle: Text(s.setupReminderSub)),
+        ListTile(leading: const Icon(Icons.storage, size: 32),
+            title: Text(s.setStorage, style: const TextStyle(fontSize: 20)),
+            subtitle: Text(s.setStorageSub)),
+        ListTile(leading: const Icon(Icons.language, size: 32),
+            title: Text(s.setLanguage, style: const TextStyle(fontSize: 20)),
+            subtitle: Text(s.setLanguageSub)),
+        ListTile(leading: const Icon(Icons.sos, size: 32),
+            title: Text(s.sosTitle, style: const TextStyle(fontSize: 20)),
+            subtitle: Text(s.sosHint)),
       ],
     );
-  }
 }
 
 // ---------- home shell ----------
 class HomeShell extends StatefulWidget {
-  final String role;
-  const HomeShell({super.key, required this.role});
+  const HomeShell({super.key});
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
@@ -420,12 +452,29 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _saveCheckin(Map<String, dynamic> entry) async {
     final now = DateTime.now();
+    final key = checkinDayKey(now);
     final full = {...entry, 'ts': now.millisecondsSinceEpoch};
+    final prevEntry = checkins[key];
+    final prevState = todayState;
     setState(() {
-      checkins[checkinDayKey(now)] = full;
+      checkins[key] = full;
       todayState = full['state'] as String?;
     });
-    await saveCheckin(now, full);
+    // The optimistic UI must not survive a failed write (audit 3-1):
+    // roll back and say so instead of showing a phantom check-in.
+    final ok = await saveCheckin(now, full);
+    if (!ok && mounted) {
+      setState(() {
+        if (prevEntry == null) {
+          checkins.remove(key);
+        } else {
+          checkins[key] = prevEntry;
+        }
+        todayState = prevState;
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.of(context).saveFailed)));
+    }
   }
 
   String _todayLabel(BuildContext context) {
@@ -467,13 +516,50 @@ class _HomePageState extends State<HomePage> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(20),
-                      child: Text(
-                        todayState == 'none'
-                            ? s.checkedInNotDizzy
-                            : todayState == 'mild'
-                                ? s.savedMild
-                                : s.savedArchive,
-                        style: const TextStyle(fontSize: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            todayState == 'none'
+                                ? s.checkedInNotDizzy
+                                : todayState == 'mild'
+                                    ? s.savedMild
+                                    : s.savedArchive,
+                            style: const TextStyle(fontSize: 20),
+                          ),
+                          // The mild log's detail fields used to be
+                          // write-only (audit 3-4): show what was
+                          // actually recorded for today.
+                          if (todayState == 'mild') ...[
+                            Builder(builder: (context) {
+                              final e = checkins[checkinDayKey(DateTime.now())];
+                              if (e is! Map) return const SizedBox.shrink();
+                              final parts = <String>[
+                                if (e['severity'] is num)
+                                  '${s.severityLabel}: ${(e['severity'] as num).toInt()}/5',
+                                if ((e['trigger'] as String? ?? '').isNotEmpty)
+                                  '${s.triggerLabel}: ${triggerLabel(s, e['trigger'] as String)}',
+                                if ((e['duration'] as String? ?? '').isNotEmpty)
+                                  '${s.howLongLast}: ${durationLabel(s, e['duration'] as String)}',
+                              ];
+                              if (parts.isEmpty) return const SizedBox.shrink();
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(parts.join(' · '),
+                                    style: const TextStyle(fontSize: 15, color: Colors.black54)),
+                              );
+                            }),
+                          ],
+                          // A mistapped state used to be unfixable
+                          // until tomorrow (audit 2-5).
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () => setState(() => todayState = null),
+                              child: Text(s.modifyToday),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -556,8 +642,12 @@ class _HomePageState extends State<HomePage> {
     var dur = '';
     showModalBottomSheet(
       context: context,
+      // Scrollable: at 1.5x font scale the fixed column overflowed
+      // by 150 px and pushed Save off-screen (audit 4-3).
+      isScrollControlled: true,
       builder: (_) => StatefulBuilder(
-        builder: (context, setSheet) => Padding(
+        builder: (context, setSheet) => SingleChildScrollView(
+          child: Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -636,6 +726,7 @@ class _HomePageState extends State<HomePage> {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
@@ -696,6 +787,13 @@ class _RecordPageState extends State<RecordPage> {
   int emptyFaceStreak = 0;
   bool faceEverSeen = false;
   String? savedVideoPath;
+  // Capture-session token (audit 5-1): _startCapture awaits the iris
+  // pipeline and an exposure settle before it starts the video; a
+  // stop tap inside that window used to let the start continue
+  // behind the already-open next page. Every start/stop/retake bumps
+  // the token and the start path re-checks it after each await.
+  int _captureToken = 0;
+  bool videoLive = false; // startVideoRecording actually succeeded
 
   // --- Iris capture (roadmap step 7 wiring): frames collected during
   // recording, analysed on stop, saved as a .wave.json sidecar. ---
@@ -844,7 +942,7 @@ class _RecordPageState extends State<RecordPage> {
     if (faceDetector == null || faceCheckBusy) return;
     faceCheckBusy = true;
     try {
-      final nv21 = _yuvToNv21(img);
+      final nv21 = nv21FromYuv420(img);
       final input = InputImage.fromBytes(
         bytes: nv21,
         metadata: InputImageMetadata(
@@ -888,31 +986,6 @@ class _RecordPageState extends State<RecordPage> {
     } finally {
       faceCheckBusy = false;
     }
-  }
-
-  // Standard YUV420 -> NV21 conversion (Android camera frames).
-  Uint8List _yuvToNv21(CameraImage img) {
-    final w = img.width, h = img.height;
-    final yPlane = img.planes[0];
-    final uPlane = img.planes[1];
-    final vPlane = img.planes[2];
-    final out = Uint8List(w * h * 3 ~/ 2);
-    int idx = 0;
-    for (int r = 0; r < h; r++) {
-      for (int c = 0; c < w; c++) {
-        out[idx++] = yPlane.bytes[r * yPlane.bytesPerRow + c];
-      }
-    }
-    final uvH = h ~/ 2, uvW = w ~/ 2;
-    for (int r = 0; r < uvH; r++) {
-      for (int c = 0; c < uvW; c++) {
-        final v = vPlane.bytes[r * vPlane.bytesPerRow + c * (vPlane.bytesPerPixel ?? 1)];
-        final u = uPlane.bytes[r * uPlane.bytesPerRow + c * (uPlane.bytesPerPixel ?? 1)];
-        out[idx++] = v;
-        out[idx++] = u;
-      }
-    }
-    return out;
   }
 
   void _updateSteadiness() {
@@ -974,16 +1047,22 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   Future<void> _startCapture() async {
+    final token = ++_captureToken;
     gyro.clear();
     nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
     waveAnalysis = null;
     lastDraft = null;
+    // Never inherit the previous clip's path (audit 3-3): it is set
+    // only after THIS recording's file has been copied into place.
+    savedVideoPath = null;
+    videoLive = false;
     // Wait for the iris pipeline spawn to settle before collecting:
     // starting earlier silently collected zero frames in build9
     // (spawn is async; a fast record tap beat it).
     try {
       await irisRec?.ready.timeout(const Duration(seconds: 4));
     } catch (_) {}
+    if (token != _captureToken) return; // stopped during the wait
     irisRec?.begin();
     recStart = DateTime.now();
     try {
@@ -1005,10 +1084,20 @@ class _RecordPageState extends State<RecordPage> {
         await cam!.setFocusMode(FocusMode.locked);
       } catch (_) {}
     }
+    if (token != _captureToken) return; // stopped during settle/lock
     if (camReady && cam != null) {
       try {
         await cam!.startVideoRecording();
+        videoLive = true;
       } catch (_) {}
+      if (token != _captureToken && videoLive) {
+        // Stop raced the video start: discard the clip nobody owns.
+        try {
+          final f = await cam!.stopVideoRecording();
+          await File(f.path).delete();
+        } catch (_) {}
+        videoLive = false;
+      }
     }
   }
 
@@ -1025,21 +1114,25 @@ class _RecordPageState extends State<RecordPage> {
     final s = S.of(context);
     String videoNote = '';
     final stamp = DateTime.now().millisecondsSinceEpoch;
+    Directory? mediaDir;
+    if (!kIsWeb) {
+      try {
+        final dir = await getApplicationDocumentsDirectory();
+        mediaDir = Directory('${dir.path}/media/proto');
+        await mediaDir.create(recursive: true);
+      } catch (_) {}
+    }
     if (camReady && cam != null && cam!.value.isRecordingVideo) {
       try {
         final file = await cam!.stopVideoRecording();
-        if (!kIsWeb) {
-          final dir = await getApplicationDocumentsDirectory();
-          final mediaDir = Directory('${dir.path}/media/proto');
-          await mediaDir.create(recursive: true);
-          savedVideoPath = '${mediaDir.path}/$stamp.mp4';
-          await File(file.path).copy(savedVideoPath!);
-          await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
-              {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
-          // The sidecar lands even for an empty capture, so a failed
-          // iris capture leaves a trace instead of vanishing.
-          await File('${mediaDir.path}/$stamp.wave.json')
-              .writeAsString(jsonEncode(sidecar));
+        videoLive = false;
+        if (mediaDir != null) {
+          final p = '${mediaDir.path}/$stamp.mp4';
+          // Assign the path only after the copy is on disk (audit
+          // 3-3: the meta used to point at a file that might not
+          // exist, and at the PREVIOUS recording's file on retries).
+          await File(file.path).copy(p);
+          savedVideoPath = p;
         }
         videoNote = 'video';
       } catch (_) {}
@@ -1048,6 +1141,20 @@ class _RecordPageState extends State<RecordPage> {
       try {
         await cam!.setExposureMode(ExposureMode.auto);
         await cam!.setFocusMode(FocusMode.auto);
+      } catch (_) {}
+    }
+    // The gyro + waveform sidecars are forensic evidence and land
+    // UNCONDITIONALLY (audit 5-3): through build14 they were nested
+    // inside the video-success branch, so a failed video start
+    // silently took the iris frames and recorder counters with it.
+    if (mediaDir != null) {
+      try {
+        await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
+            {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
+      } catch (_) {}
+      try {
+        await File('${mediaDir.path}/$stamp.wave.json')
+            .writeAsString(jsonEncode(sidecar));
       } catch (_) {}
     }
     lastDraft = StoredAttack(
@@ -1071,16 +1178,32 @@ class _RecordPageState extends State<RecordPage> {
         'frames': sidecar['frames'],
       },
     );
+    var metaOk = true;
     if (widget.mode == 'baseline') {
       // No backfill step for baselines: index the meta right here.
-      await saveMeta(lastDraft!);
+      metaOk = await saveMeta(lastDraft!);
+    } else {
+      // Index a draft meta NOW (audit 3-5): if the user leaves the
+      // backfill page without saving, the recording still exists in
+      // the archive with its capture fields; the backfill save
+      // overwrites this meta with the filled-in fields.
+      metaOk = await saveMeta(lastDraft!);
     }
     final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
-    return qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
+    final withQc = qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
+    return metaOk ? withQc : '$withQc · ${s.saveFailed}';
   }
 
   void _toggle() {
     if (!recording) {
+      // No camera, no recording: through build14 the flow ran on a
+      // mock preview and produced a full backfill/save journey for a
+      // video that does not exist (audit block-3 medium).
+      if (!kIsWeb && !camReady) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(S.of(context).cameraOff)));
+        return;
+      }
       setState(() {
         recording = true;
         seconds = 0;
@@ -1088,7 +1211,10 @@ class _RecordPageState extends State<RecordPage> {
       _startCapture();
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => seconds++));
     } else {
+      _captureToken++;
       timer?.cancel();
+      // The recording flag was never reset anywhere (audit 5-1).
+      setState(() => recording = false);
       _stopCapture().then((sum) {
         if (!mounted) return;
         if (widget.mode == 'baseline') {
@@ -1115,6 +1241,38 @@ class _RecordPageState extends State<RecordPage> {
     }
   }
 
+  /// "Re-record" used to call the same _toggle as Stop, i.e. it
+  /// SAVED the take it promised to discard (audit 2-1). A real
+  /// retake throws the current capture away - video file, gyro and
+  /// iris frames - and returns the page to its pre-record state.
+  Future<void> _retake() async {
+    if (!recording) return;
+    _captureToken++;
+    timer?.cancel();
+    await gyroSub?.cancel();
+    irisRec?.end(); // frames dropped with the take
+    if (camReady && cam != null && cam!.value.isRecordingVideo) {
+      try {
+        final f = await cam!.stopVideoRecording();
+        await File(f.path).delete();
+      } catch (_) {}
+      try {
+        await cam!.setExposureMode(ExposureMode.auto);
+        await cam!.setFocusMode(FocusMode.auto);
+      } catch (_) {}
+    }
+    videoLive = false;
+    gyro.clear();
+    if (!mounted) return;
+    setState(() {
+      recording = false;
+      seconds = 0;
+      nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(S.of(context).retakeDone)));
+  }
+
   Widget _qcChip(S s, String okLabel, String badLabel, bool bad) {
     return Chip(
       avatar: Icon(bad ? Icons.warning_amber : Icons.check_circle,
@@ -1126,7 +1284,8 @@ class _RecordPageState extends State<RecordPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final mmss = '00:${seconds.toString().padLeft(2, '0')}';
+    final mmss =
+        '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
     return Scaffold(
       appBar: AppBar(title: Text(widget.mode == 'baseline' ? s.baselineRecording : s.recordingCaregiver)),
       body: Padding(
@@ -1219,7 +1378,7 @@ class _RecordPageState extends State<RecordPage> {
               child: Text(recording ? s.stop : s.start,
                   style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
             ),
-            TextButton(onPressed: recording ? _toggle : null, child: Text(s.reRecord)),
+            TextButton(onPressed: recording ? _retake : null, child: Text(s.reRecord)),
           ],
         ),
       ),
@@ -1356,8 +1515,11 @@ class _BackfillPageState extends State<BackfillPage> {
                         : const Color(0xFFD8DCE6)),
               ),
             const SizedBox(width: 8),
-            Text(severity == 0 ? s.trigNone : '$severity/5',
-                style: const TextStyle(fontSize: 16, color: Colors.black54)),
+            Flexible(
+              child: Text(severity == 0 ? s.trigNone : '$severity/5',
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, color: Colors.black54)),
+            ),
           ]),
           const SizedBox(height: 24),
           FilledButton(
@@ -1368,8 +1530,15 @@ class _BackfillPageState extends State<BackfillPage> {
                 symptomKeys: symptomKeys.toList(),
                 severity: severity,
               );
-              await saveMeta(record);
+              // Only claim "saved" when the meta is on disk (audit
+              // 3-1): on failure stay here and say so.
+              final ok = await saveMeta(record);
               if (!context.mounted) return;
+              if (!ok) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(s.saveFailed)));
+                return;
+              }
               await Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => SavedPage(
                       summary: widget.summary,
@@ -1404,7 +1573,8 @@ Widget severityDots(int sev) {
   );
 }
 
-Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
+Widget attackCard(BuildContext context, S s, Attack a,
+    {bool newest = false, VoidCallback? onReturn}) {
   final day = a.dateLabel.split(',').first; // e.g. "Oct 28"
   final time = a.dateLabel.contains(',') ? a.dateLabel.split(',').last.trim() : '';
   return Card(
@@ -1412,7 +1582,8 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: () => Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
+          .push(MaterialPageRoute(builder: (_) => AttackDetail(attack: a)))
+          .then((_) => onReturn?.call()),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
@@ -1438,20 +1609,38 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  // Severity row carries ONLY dots + n/5: sharing
+                  // the row with the newest badge overflowed by
+                  // 28-36 px at 1.5x font scale even after the
+                  // compact fix (audit 4-2). The badge moved to the
+                  // tri-chip row below.
                   Row(children: [
                     if (a.severity > 0) ...[
                       severityDots(a.severity),
                       const SizedBox(width: 8),
-                      // Compact "n/5" only: the full label text was
-                      // squeezed to a single glyph + ellipsis by the
-                      // newest badge at the user's font scale
-                      // (screenshot 2026-11-12). The full wording
-                      // lives on the detail page and in shares.
                       Text('${a.severity}/5',
                           style: const TextStyle(fontSize: 13, color: Colors.black54)),
                     ],
-                    const Spacer(),
+                  ]),
+                  const SizedBox(height: 6),
+                  Text('${s.triggerLabel}: ${triggerLabel(s, a.triggerKey)} · ${s.recorderLabel}: ${recorderLabel(s, a.recorderKey)}',
+                      style: const TextStyle(fontSize: 14)),
+                  const SizedBox(height: 6),
+                  Row(children: [
+                    Flexible(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: a.triKey == 'suspected' ? const Color(0xFFFDECEA) : const Color(0xFFEEF1F7),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(triLabel(s, a.triKey),
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 13, color: a.triKey == 'suspected' ? const Color(0xFFB3261E) : Colors.black54)),
+                      ),
+                    ),
                     if (newest) ...[
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: const Color(0xFFE64B35), borderRadius: BorderRadius.circular(20)),
@@ -1459,19 +1648,6 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
                       ),
                     ],
                   ]),
-                  const SizedBox(height: 6),
-                  Text('${s.triggerLabel}: ${triggerLabel(s, a.triggerKey)} · ${s.recorderLabel}: ${recorderLabel(s, a.recorderKey)}',
-                      style: const TextStyle(fontSize: 14)),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: a.triKey == 'suspected' ? const Color(0xFFFDECEA) : const Color(0xFFEEF1F7),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(triLabel(s, a.triKey),
-                        style: TextStyle(fontSize: 13, color: a.triKey == 'suspected' ? const Color(0xFFB3261E) : Colors.black54)),
-                  ),
                 ],
               ),
             ),
@@ -1595,8 +1771,10 @@ class WaveCard extends StatelessWidget {
             Row(children: [
               const Icon(Icons.show_chart, color: Color(0xFF3C5488)),
               const SizedBox(width: 8),
-              Text(s.waveTitle,
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              Expanded(
+                child: Text(s.waveTitle,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+              ),
             ]),
             const SizedBox(height: 10),
             SizedBox(
@@ -1623,7 +1801,11 @@ class WaveCard extends StatelessWidget {
             ],
             const SizedBox(height: 6),
             Text(
-              '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaU.toStringAsFixed(4)} u · ${s.waveFrames}: ${wave.frameCount} · ${s.waveValid}: ${(wave.validFractionH * 100).round()}%',
+              // An abstention prints "-" for sigma, never 0.0000:
+              // the placeholder zero read as a measurement sent a
+              // whole debugging round in the wrong direction
+              // (audit 5-2).
+              '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaAbstained ? '—' : '${wave.sigmaU.toStringAsFixed(4)} u'} · ${s.waveFrames}: ${wave.frameCount} · ${s.waveValid}: ${(wave.validFractionH * 100).round()}%',
               style: const TextStyle(fontSize: 13, color: Colors.grey),
             ),
           ],
@@ -1682,6 +1864,137 @@ class _WavePainter extends CustomPainter {
   bool shouldRepaint(_WavePainter old) => old.series != series;
 }
 
+/// In-app playback for a recording's real video file. Through
+/// build14 every "play" affordance in the app was a static icon on a
+/// dark box - the video could only be watched by sharing it out to
+/// another app (audit 2-2). When the file is missing, the box says
+/// so instead of pretending to be a player.
+class VideoBox extends StatefulWidget {
+  final String? path;
+  const VideoBox({super.key, required this.path});
+  @override
+  State<VideoBox> createState() => _VideoBoxState();
+}
+
+class _VideoBoxState extends State<VideoBox> {
+  VideoPlayerController? _ctl;
+  bool _missing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.path;
+    if (p == null || p.isEmpty) {
+      _missing = true;
+      return;
+    }
+    final f = File(p);
+    if (!f.existsSync()) {
+      _missing = true;
+      return;
+    }
+    final c = VideoPlayerController.file(f);
+    _ctl = c;
+    c.initialize().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((_) {
+      if (mounted) setState(() => _missing = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctl?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = _ctl;
+    if (_missing || c == null && widget.path == null) {
+      return Container(
+        height: 190,
+        decoration: BoxDecoration(
+            color: const Color(0xFF222831),
+            borderRadius: BorderRadius.circular(12)),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(s.videoMissing,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 16)),
+          ),
+        ),
+      );
+    }
+    if (c == null || !c.value.isInitialized) {
+      return Container(
+        height: 190,
+        decoration: BoxDecoration(
+            color: const Color(0xFF222831),
+            borderRadius: BorderRadius.circular(12)),
+        child: const Center(
+            child: CircularProgressIndicator(color: Colors.white70)),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: GestureDetector(
+        onTap: () =>
+            setState(() => c.value.isPlaying ? c.pause() : c.play()),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            AspectRatio(
+              aspectRatio: c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio,
+              child: VideoPlayer(c),
+            ),
+            if (!c.value.isPlaying)
+              const Icon(Icons.play_circle_fill,
+                  color: Colors.white70, size: 64),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Angular-speed magnitude trace painted from a recording's REAL
+/// gyro samples (replaces the scripted "one bump at 40%" drawing,
+/// audit 1-2).
+class GyroTracePainter extends CustomPainter {
+  final List<double> mags; // rad/s magnitude per sample
+  GyroTracePainter(this.mags);
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (mags.length < 2) return;
+    var peak = 0.0;
+    for (final v in mags) {
+      if (v > peak) peak = v;
+    }
+    final scale = peak <= 0 ? 1.0 : peak;
+    final paint = Paint()
+      ..color = const Color(0xFF7E6148)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    final path = Path();
+    for (int i = 0; i < mags.length; i++) {
+      final x = size.width * i / (mags.length - 1);
+      final y = size.height - 3 - (mags[i] / scale) * (size.height - 6);
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant GyroTracePainter old) => old.mags != mags;
+}
+
 List<(String, List<Attack>)> monthGroupsOf(List<Attack> src) {
   final groups = <(String, List<Attack>)>[];
   for (final a in src) {
@@ -1706,23 +2019,33 @@ class _ArchivePageState extends State<ArchivePage> {
   // Real records from the meta index (record_store). The demo list is
   // shown ONLY when no real recording exists yet, under a demo banner
   // - through build9 the demo list was all this page ever showed.
-  late final Future<(List<StoredAttack>, Map<String, dynamic>)> _future =
-      () async {
+  late Future<(List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>)>
+      _future = _load();
+
+  Future<(List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>)>
+      _load() async {
     final r = await loadAttacks();
     final c = await loadCheckins();
-    return (r, c);
-  }();
+    final b = await loadBaselines();
+    return (r, c, b);
+  }
+
+  void _reload() {
+    if (mounted) setState(() => _future = _load());
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.archiveTitle)),
-      body: FutureBuilder<(List<StoredAttack>, Map<String, dynamic>)>(
+      body: FutureBuilder<
+          (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>)>(
         future: _future,
         builder: (context, snap) {
           final records = snap.data?.$1 ?? const <StoredAttack>[];
           final checkins = snap.data?.$2 ?? const <String, dynamic>{};
+          final baselines = snap.data?.$3 ?? const <StoredAttack>[];
           final demo = records.isEmpty;
           // Monthly card: computed from the real records + check-ins
           // whenever either exists (the static text has invented
@@ -1732,9 +2055,11 @@ class _ArchivePageState extends State<ArchivePage> {
           final monthRecords = records.where((r) => inMonth(r.startedAt)).toList();
           final (ciCount, dizzyDays) = checkinMonthStats(checkins, now);
           String topTriggers() {
-            final src = monthRecords.isNotEmpty ? monthRecords : records;
+            // This-month records ONLY (audit 1-7): the fallback to
+            // all-time records presented old triggers as this
+            // month's. No attacks this month reads "none", honestly.
             final freq = <String, int>{};
-            for (final r in src) {
+            for (final r in monthRecords) {
               if (r.triggerKey.isNotEmpty) {
                 freq[r.triggerKey] = (freq[r.triggerKey] ?? 0) + 1;
               }
@@ -1744,8 +2069,11 @@ class _ArchivePageState extends State<ArchivePage> {
               ..sort((a, b) => freq[b]!.compareTo(freq[a]!));
             return keys.take(2).map((k) => triggerLabel(s, k)).join(', ');
           }
+          // The fully-empty state used to show invented counts from
+          // a static string (audit 1-4); it now says there is
+          // nothing yet, in so many words.
           final summaryText = (records.isEmpty && checkins.isEmpty)
-              ? s.monthSummary
+              ? s.monthSummaryEmpty
               : s.monthSummaryReal(
                   monthRecords.length, dizzyDays, ciCount, topTriggers());
           final attacks = demo
@@ -1770,15 +2098,32 @@ class _ArchivePageState extends State<ArchivePage> {
                 ),
               ),
               const SizedBox(height: 8),
+              // Baseline card reads the REAL latest baseline (audit
+              // 1-1: it used to show a hardcoded date + "quality:
+              // good" whether or not any baseline existed).
               Card(
                 color: const Color(0xFFE8F5E9),
                 child: ListTile(
                   leading: const Icon(Icons.videocam, size: 34),
-                  title: Text(s.baselineCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                  subtitle: Text(s.baselineCardSub),
+                  title: Text(s.baselineTitlePlain, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                  subtitle: Text(baselines.isEmpty
+                      ? s.baselineNoneSub
+                      : '${baselines.first.dateLabel} · ${s.qcVerdict(qcLabel(s, baselines.first.qcCode))}'),
                   trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const BaselineDetailPage())),
+                  onTap: () {
+                    if (baselines.isEmpty) {
+                      Navigator.of(context)
+                          .push(MaterialPageRoute(
+                              builder: (_) => const RecordPage(mode: 'baseline')))
+                          .then((_) => _reload());
+                    } else {
+                      Navigator.of(context)
+                          .push(MaterialPageRoute(
+                              builder: (_) =>
+                                  BaselineDetailPage(baseline: baselines.first)))
+                          .then((_) => _reload());
+                    }
+                  },
                 ),
               ),
               Card(
@@ -1807,7 +2152,8 @@ class _ArchivePageState extends State<ArchivePage> {
                 ...g.$2.map((a) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: attackCard(context, s, a,
-                          newest: attacks.isNotEmpty && a == attacks.first),
+                          newest: attacks.isNotEmpty && a == attacks.first,
+                          onReturn: _reload),
                     )),
               ],
               const SizedBox(height: 12),
@@ -1830,8 +2176,32 @@ class _ArchivePageState extends State<ArchivePage> {
   }
 }
 
+/// The newest baseline, rendered from its own stored files: real
+/// video, waveform re-derived from its .wave.json, facts from its
+/// meta. Through build14 this page was fully scripted - fake player,
+/// fake flat trace, hardcoded "not dizzy · quality good" - and the
+/// baseline meta written at stop time had no reader at all
+/// (audit 1-1).
 class BaselineDetailPage extends StatelessWidget {
-  const BaselineDetailPage({super.key});
+  final StoredAttack baseline;
+  const BaselineDetailPage({super.key, required this.baseline});
+
+  Future<CaptureAnalysis?> _loadWave() async {
+    try {
+      final dir = await mediaProtoDir();
+      final f = File('${dir.path}/${baseline.stamp}.wave.json');
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final frames = [
+        for (final e in (j['series'] as List))
+          frameFromJson(e as Map<String, dynamic>)
+      ];
+      return analyzeCapture(frames);
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1840,21 +2210,32 @@ class BaselineDetailPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            height: 190,
-            decoration: BoxDecoration(color: const Color(0xFF222831), borderRadius: BorderRadius.circular(12)),
-            child: const Center(child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 64)),
-          ),
-          const SizedBox(height: 16),
-          Text(s.wfWellDay, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 8),
-          Container(
-            height: 120,
-            decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-            child: Center(child: Text(s.flatTrace, style: const TextStyle(color: Colors.grey))),
+          VideoBox(path: baseline.videoPath),
+          const SizedBox(height: 12),
+          Text(
+            '${baseline.dateLabel} · ${s.qcVerdict(qcLabel(s, baseline.qcCode))}',
+            style: const TextStyle(fontSize: 16, height: 1.6),
           ),
           const SizedBox(height: 12),
-          Text(s.baselineDetailBody),
+          FutureBuilder<CaptureAnalysis?>(
+            future: _loadWave(),
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) {
+                return const SizedBox(height: 24);
+              }
+              final w = snap.data;
+              if (w == null) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(s.waveInsufficient,
+                        style: const TextStyle(fontSize: 15, color: Colors.grey)),
+                  ),
+                );
+              }
+              return WaveCard(wave: w);
+            },
+          ),
         ],
       ),
     );
@@ -1871,6 +2252,8 @@ class AttackDetail extends StatefulWidget {
 class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
   late final Future<CaptureAnalysis?> _waveFuture = _loadWave();
+  late final Future<(List<double>, double, double)?> _gyroFuture = _loadGyro();
+  late final Future<CaptureAnalysis?> _baselineFuture = _loadBaselineWave();
 
   // Real records: re-derive the waveform analysis from the stored
   // .wave.json frame series (every number reproducible from disk).
@@ -1891,6 +2274,61 @@ class _AttackDetailState extends State<AttackDetail> {
       return null;
     }
   }
+
+  // Head-motion from the record's REAL gyro sidecar (audit 1-2: the
+  // card previously drew a scripted bump and a scripted verdict for
+  // every real record; the gyro file was never opened).
+  // Returns (magnitude series, mean, peak) in rad/s.
+  Future<(List<double>, double, double)?> _loadGyro() async {
+    final st = widget.attack.stored;
+    if (st == null) return null;
+    try {
+      final dir = await mediaProtoDir();
+      final f = File('${dir.path}/${st.stamp}.gyro.json');
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final samples = j['samples'] as List? ?? const [];
+      final mags = <double>[];
+      for (final e in samples) {
+        final m = e as Map<String, dynamic>;
+        final x = (m['x'] as num).toDouble();
+        final y = (m['y'] as num).toDouble();
+        final z = (m['z'] as num).toDouble();
+        mags.add(math.sqrt(x * x + y * y + z * z));
+      }
+      if (mags.length < 2) return null;
+      var sum = 0.0, peak = 0.0;
+      for (final v in mags) {
+        sum += v;
+        if (v > peak) peak = v;
+      }
+      return (mags, sum / mags.length, peak);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  // Newest baseline's waveform, for the comparison toggle (spec
+  // item 13 - the toggle existed only on the demo branch, opening
+  // onto a static note).
+  Future<CaptureAnalysis?> _loadBaselineWave() async {
+    if (widget.attack.stored == null) return null;
+    try {
+      final baselines = await loadBaselines();
+      if (baselines.isEmpty) return null;
+      final dir = await mediaProtoDir();
+      final f = File('${dir.path}/${baselines.first.stamp}.wave.json');
+      if (!await f.exists()) return null;
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final frames = [
+        for (final e in (j['series'] as List))
+          frameFromJson(e as Map<String, dynamic>)
+      ];
+      return analyzeCapture(frames);
+    } catch (_) {
+      return null;
+    }
+  }
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -1900,12 +2338,16 @@ class _AttackDetailState extends State<AttackDetail> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Container(
-            height: 190,
-            decoration: BoxDecoration(color: const Color(0xFF222831), borderRadius: BorderRadius.circular(12)),
-            child: const Center(
-                child: Icon(Icons.play_circle_fill, color: Colors.white70, size: 64)),
-          ),
+          VideoBox(path: attack.stored?.videoPath),
+          if (attack.stored == null) ...[
+            const SizedBox(height: 8),
+            // The demo banner must survive INTO the detail page
+            // (audit 1-3): the list pages label demo data, the
+            // detail page used to present scripted clinical text
+            // with no label at all.
+            Text('· ${s.demoDataNote}',
+                style: const TextStyle(fontSize: 13, color: Colors.grey)),
+          ],
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 6, children: [
             Chip(
@@ -1943,6 +2385,33 @@ class _AttackDetailState extends State<AttackDetail> {
                 return WaveCard(wave: w);
               },
             ),
+            // Baseline comparison for REAL records (spec item 13):
+            // the newest baseline's own waveform under this attack's.
+            FutureBuilder<CaptureAnalysis?>(
+              future: _baselineFuture,
+              builder: (context, snap) {
+                final bw = snap.data;
+                if (bw == null) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(s.compareBaseline),
+                      value: compare,
+                      onChanged: (v) => setState(() => compare = v),
+                    ),
+                    if (compare) ...[
+                      Text(s.baselineTitlePlain,
+                          style: const TextStyle(
+                              fontSize: 14, color: Colors.black54)),
+                      const SizedBox(height: 4),
+                      WaveCard(wave: bw),
+                    ],
+                  ],
+                );
+              },
+            ),
             const SizedBox(height: 12),
           ],
           if (attack.stored == null)
@@ -1953,8 +2422,14 @@ class _AttackDetailState extends State<AttackDetail> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(children: [
-                    Text(s.wfLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    const Spacer(),
+                    // Label wraps instead of pushing the tri-state
+                    // text 268 px off-screen at 1.5x font scale
+                    // (audit 4-1).
+                    Expanded(
+                      child: Text(s.wfLabel,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    ),
+                    const SizedBox(width: 8),
                     Container(width: 14, height: 14, color: const Color(0x33E64B35)),
                     const SizedBox(width: 6),
                     Text(triLabel(s, attack.triKey), style: const TextStyle(fontSize: 13, color: Colors.black54)),
@@ -2009,6 +2484,9 @@ class _AttackDetailState extends State<AttackDetail> {
                         '${s.severityLabel}: ${attack.severity}/5',
                       '${s.triggerLabel}: ${triggerLabel(s, attack.triggerKey)}',
                       '${s.recorderLabel}: ${recorderLabel(s, attack.recorderKey)}',
+                      // qc was written into every meta but never read
+                      // back anywhere (audit block-2 minor).
+                      s.qcVerdict(qcLabel(s, attack.stored!.qcCode)),
                       if (attack.stored!.durationKey.isNotEmpty)
                         '${s.howLongLast}: ${durationLabel(s, attack.stored!.durationKey)}',
                       if (attack.stored!.symptomKeys.isNotEmpty)
@@ -2026,13 +2504,38 @@ class _AttackDetailState extends State<AttackDetail> {
                 children: [
                   Text(s.headMotionLabel, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 10),
-                  Container(
-                    height: 56,
-                    decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-                    child: CustomPaint(painter: HeadTracePainter(), child: const SizedBox.expand()),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(s.headMotionBody),
+                  if (attack.stored == null)
+                    // Demo record: no gyro exists; say so instead of
+                    // the scripted "one head turn at 0:12" verdict.
+                    Text(s.demoDataNote,
+                        style: const TextStyle(fontSize: 15, color: Colors.grey))
+                  else
+                    FutureBuilder<(List<double>, double, double)?>(
+                      future: _gyroFuture,
+                      builder: (context, snap) {
+                        if (snap.connectionState != ConnectionState.done) {
+                          return const SizedBox(height: 24);
+                        }
+                        final g = snap.data;
+                        if (g == null) {
+                          return Text(s.headMotionNone,
+                              style: const TextStyle(fontSize: 15, color: Colors.grey));
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              height: 56,
+                              decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
+                              child: CustomPaint(painter: GyroTracePainter(g.$1), child: const SizedBox.expand()),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(s.headMotionStats(
+                                g.$2.toStringAsFixed(2), g.$3.toStringAsFixed(2))),
+                          ],
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
@@ -2079,28 +2582,9 @@ class WavePainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class HeadTracePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF7E6148)
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke;
-    final path = Path();
-    final mid = size.height / 2;
-    path.moveTo(0, mid);
-    // mostly flat (head still), one smooth bump (the head turn at ~40% of the clip)
-    for (double x = 0; x <= size.width; x += 4) {
-      final t = x / size.width;
-      final bump = 14 * math.exp(-math.pow((t - 0.4) / 0.05, 2));
-      path.lineTo(x, mid - bump);
-    }
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
+// (HeadTracePainter - the scripted "one bump at 40%" drawing - was
+// removed in the audit-15 fix round; real records paint their gyro
+// series with GyroTracePainter.)
 
 // ---------- doctor view + PDF ----------
 class DoctorView extends StatefulWidget {
@@ -2129,9 +2613,12 @@ class _DoctorViewState extends State<DoctorView> {
             padding: const EdgeInsets.all(20),
             children: [
               if (demo) ...[
-                Text(s.doctorPeriod, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                Text(s.doctorSummary, style: const TextStyle(fontSize: 20)),
+                // No invented window/adherence figures (audit 1-5:
+                // the old header claimed "9 attacks · adherence
+                // 92%" over a 4-row demo list). Demo mode states the
+                // real count - zero - and labels itself up top.
+                Text(s.doctorSummaryReal(0),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
               ] else
                 // Real records: the header states only what the list
                 // below actually contains (the demo header claims a
@@ -2153,7 +2640,9 @@ class _DoctorViewState extends State<DoctorView> {
                         style: const TextStyle(fontSize: 20)),
                     subtitle: Text(s.doctorSub(triggerLabel(s, a.triggerKey), triLabel(s, a.triKey), recorderLabel(s, a.recorderKey)),
                         style: const TextStyle(fontSize: 16)),
-                    trailing: const Icon(Icons.play_circle_outline, size: 34),
+                    // No fake "play" affordance (audit 2-2): the row
+                    // opens the detail page, where the video plays.
+                    trailing: const Icon(Icons.chevron_right, size: 30),
                     onTap: () => Navigator.of(context).push(
                         MaterialPageRoute(builder: (_) => AttackDetail(attack: a))),
                   )),
@@ -2314,8 +2803,11 @@ class _PdfPreviewState extends State<PdfPreview> {
       await Printing.sharePdf(bytes: bytes, filename: 'dizzy-today-report.pdf');
     } catch (_) {
       if (mounted) {
+        // A generation failure is not "no records" (audit 3-6):
+        // the page above lists the records while this said there
+        // were none.
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(S.of(context).repEmpty)));
+            .showSnackBar(SnackBar(content: Text(S.of(context).repGenFailed)));
       }
     }
     if (mounted) setState(() => generating = false);
@@ -2388,8 +2880,13 @@ class _PdfPreviewState extends State<PdfPreview> {
                                   ? x.copyWith(includeInReport: v)
                                   : x
                           ];
-                          await saveAllNotes(updated);
+                          final ok = await saveAllNotes(updated);
                           if (!mounted) return;
+                          if (!ok) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(s.saveFailed)));
+                            return;
+                          }
                           setState(() {
                             notes = updated;
                             data = buildReportData(
@@ -2402,6 +2899,14 @@ class _PdfPreviewState extends State<PdfPreview> {
                       )),
                 ],
                 const SizedBox(height: 16),
+                if (fontBytes == null) ...[
+                  // The button below disables itself when the font
+                  // failed to load; without this line the user gets a
+                  // dead button and no reason (audit 3-6).
+                  Text(s.fontFailNote,
+                      style: const TextStyle(fontSize: 14, color: Color(0xFFB3261E))),
+                  const SizedBox(height: 8),
+                ],
                 FilledButton.icon(
                   onPressed:
                       generating || fontBytes == null ? null : _generate,
@@ -2424,13 +2929,32 @@ class SosPage extends StatefulWidget {
 
 class _SosPageState extends State<SosPage> {
   int left = 20 * 60;
+  bool timeUp = false;
   Timer? timer;
   @override
   void initState() {
     super.initState();
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (left > 0) setState(() => left--);
+      if (left > 0) {
+        setState(() => left--);
+        if (left == 0) _onTimeUp();
+      }
     });
+  }
+
+  // Countdown end (audit 1-6): the copy promised a loud alert and a
+  // guided help message at zero, but the timer simply stopped. Now
+  // zero really does alert - strong repeated vibration + a red
+  // time-up state with a one-tap help message the user sends
+  // themselves from the share sheet. Still no automatic call or
+  // send: that boundary is settled spec, and the copy now matches.
+  void _onTimeUp() {
+    timer?.cancel();
+    setState(() => timeUp = true);
+    for (var i = 0; i < 6; i++) {
+      Future.delayed(Duration(milliseconds: i * 700),
+          () => HapticFeedback.heavyImpact());
+    }
   }
 
   @override
@@ -2445,28 +2969,51 @@ class _SosPageState extends State<SosPage> {
     final mm = (left ~/ 60).toString().padLeft(2, '0');
     final ss = (left % 60).toString().padLeft(2, '0');
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF3E0),
+      backgroundColor: timeUp ? const Color(0xFFFDECEA) : const Color(0xFFFFF3E0),
       appBar: AppBar(title: Text(s.sosTitle)),
-      body: Padding(
+      // Scrollable: the fixed column overflowed by 107 px at 1.5x
+      // font scale - on the safety page of all pages (audit 4-4).
+      body: ListView(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.sosSitDown, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Text(s.sosBody),
-            const SizedBox(height: 24),
+        children: [
+          Text(s.sosSitDown, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          Text(s.sosBody),
+          const SizedBox(height: 24),
+          if (timeUp)
+            Center(
+              child: Text(s.sosTimeUp,
+                  style: const TextStyle(
+                      fontSize: 44,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFB3261E))),
+            )
+          else
             Center(child: Text('$mm:$ss', style: const TextStyle(fontSize: 72, fontWeight: FontWeight.bold))),
-            const Spacer(),
-            FilledButton(
+          const SizedBox(height: 32),
+          if (timeUp) ...[
+            FilledButton.icon(
               style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF2E7D32),
-                  padding: const EdgeInsets.symmetric(vertical: 20)),
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(s.iAmOk, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+                  backgroundColor: const Color(0xFFE64B35),
+                  padding: const EdgeInsets.symmetric(vertical: 18)),
+              onPressed: () async {
+                try {
+                  await SharePlus.instance.share(ShareParams(text: s.sosHelpMsg));
+                } catch (_) {}
+              },
+              icon: const Icon(Icons.share),
+              label: Text(s.sosSendHelp, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
             ),
+            const SizedBox(height: 12),
           ],
-        ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF2E7D32),
+                padding: const EdgeInsets.symmetric(vertical: 20)),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(s.iAmOk, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }
@@ -2513,7 +3060,10 @@ class _NotesPageState extends State<NotesPage> {
                 ),
               // Real saved notes, newest first (through build11 this
               // page showed one static sample card and the editor
-              // discarded its text on save).
+              // discarded its text on save). Tapping opens the note
+              // in the editor - through build14 the rows had no
+              // onTap, so a long note could never be read back in
+              // full, edited or deleted (audit 2-4).
               for (final n in notes)
                 Card(
                   child: ListTile(
@@ -2528,6 +3078,16 @@ class _NotesPageState extends State<NotesPage> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    onTap: () {
+                      Navigator.of(context)
+                          .push(MaterialPageRoute(
+                              builder: (_) => NoteEditorPage(existing: n)))
+                          .then((_) {
+                        if (mounted) {
+                          setState(() => _future = loadNotes());
+                        }
+                      });
+                    },
                   ),
                 ),
             ],
@@ -2544,7 +3104,8 @@ class _NotesPageState extends State<NotesPage> {
 }
 
 class NoteEditorPage extends StatefulWidget {
-  const NoteEditorPage({super.key});
+  final StoredNote? existing;
+  const NoteEditorPage({super.key, this.existing});
   @override
   State<NoteEditorPage> createState() => _NoteEditorPageState();
 }
@@ -2552,6 +3113,16 @@ class NoteEditorPage extends StatefulWidget {
 class _NoteEditorPageState extends State<NoteEditorPage> {
   final _title = TextEditingController();
   final _body = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    if (e != null) {
+      _title.text = e.title;
+      _body.text = e.body;
+    }
+  }
 
   @override
   void dispose() {
@@ -2564,7 +3135,25 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(s.noteTitle)),
+      appBar: AppBar(
+        title: Text(s.noteTitle),
+        actions: [
+          if (widget.existing != null)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () async {
+                final ok = await deleteNote(widget.existing!.ts);
+                if (!context.mounted) return;
+                if (!ok) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.saveFailed)));
+                  return;
+                }
+                Navigator.of(context).pop();
+              },
+            ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -2595,14 +3184,33 @@ class _NoteEditorPageState extends State<NoteEditorPage> {
               onPressed: () async {
                 final title = _title.text.trim();
                 final body = _body.text.trim();
-                if (title.isNotEmpty || body.isNotEmpty) {
-                  await appendNote(StoredNote(
-                    ts: DateTime.now().millisecondsSinceEpoch,
-                    title: title,
-                    body: body,
-                  ));
+                // An empty note no longer "saves" (audit 3-1: it
+                // popped with a success toast and stored nothing),
+                // and a failed write no longer pretends either.
+                if (title.isEmpty && body.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.noteEmpty)));
+                  return;
                 }
+                final e = widget.existing;
+                final ok = e != null
+                    ? await updateNote(StoredNote(
+                        ts: e.ts,
+                        title: title,
+                        body: body,
+                        includeInReport: e.includeInReport,
+                      ))
+                    : await appendNote(StoredNote(
+                        ts: DateTime.now().millisecondsSinceEpoch,
+                        title: title,
+                        body: body,
+                      ));
                 if (!context.mounted) return;
+                if (!ok) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.saveFailed)));
+                  return;
+                }
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(s.noteSaved)));
@@ -2636,11 +3244,117 @@ class LearnPage extends StatelessWidget {
           ListTile(leading: const Icon(Icons.assignment), title: Text(s.learnDhi), subtitle: Text(s.learnDhiSub), onTap: () => go(const DhiPage())),
           ListTile(leading: const Icon(Icons.self_improvement), title: Text(s.learnRehab), subtitle: Text(s.learnRehabSub), onTap: () => go(const RehabPage())),
           const Divider(),
-          ListTile(leading: const Icon(Icons.videocam), title: Text(s.learnGuide), subtitle: Text(s.learnGuideSub)),
-          ListTile(leading: const Icon(Icons.health_and_safety), title: Text(s.learnSafety), subtitle: Text(s.learnSafetySub)),
-          ListTile(leading: const Icon(Icons.warning_amber), title: Text(s.learnRedFlags), subtitle: Text(s.learnRedFlagsSub)),
-          ListTile(leading: const Icon(Icons.info_outline), title: Text(s.learnNotices), subtitle: Text(s.learnNoticesSub)),
+          // These four rows were dead tiles through build14 - no
+          // onTap, indistinguishable from the live entries above
+          // (audit 2-3). Each now opens a real page built from
+          // content the app already ships.
+          ListTile(leading: const Icon(Icons.videocam), title: Text(s.learnGuide), subtitle: Text(s.learnGuideSub), onTap: () => go(const GuidePage())),
+          ListTile(leading: const Icon(Icons.health_and_safety), title: Text(s.learnSafety), subtitle: Text(s.learnSafetySub),
+              onTap: () => go(ArticlePage(article: rehabArticles.firstWhere((a) => a.id == 'rehab_safety')))),
+          ListTile(leading: const Icon(Icons.warning_amber), title: Text(s.learnRedFlags), subtitle: Text(s.learnRedFlagsSub), onTap: () => go(const RedFlagsPage())),
+          ListTile(leading: const Icon(Icons.info_outline), title: Text(s.learnNotices), subtitle: Text(s.learnNoticesSub), onTap: () => go(const NoticesPage())),
         ],
+      ),
+    );
+  }
+}
+
+/// The 60-second recording guide for family + the patient's own
+/// guide items - the texts onboarding shows, gathered in Learn.
+class GuidePage extends StatelessWidget {
+  const GuidePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    Widget section(String title, List<(String, String)> items) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title,
+                style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 8),
+            ...items.map((it) => ListTile(
+                  leading: const Icon(Icons.check_circle_outline),
+                  title: Text(it.$1, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  subtitle: Text(it.$2),
+                )),
+          ],
+        );
+    return Scaffold(
+      appBar: AppBar(title: Text(s.learnGuide)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          section(s.howRecordingWorks, [
+            (s.guideC1Title, s.guideC1Sub),
+            (s.guideC2Title, s.guideC2Sub),
+            (s.guideC3Title, s.guideC3Sub),
+          ]),
+          const Divider(height: 32),
+          section(s.howItWorksPatient, [
+            (s.guideP1Title, s.guideP1Sub),
+            (s.guideP2Title, s.guideP2Sub),
+            (s.guideP3Title, s.guideP3Sub),
+          ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Danger-signals education page: the seek-care warning plus the
+/// red-flags tip, in full. Education, not triage (spec item 9).
+class RedFlagsPage extends StatelessWidget {
+  const RedFlagsPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final code = codeForLocale(localeNotifier.value);
+    final tip = tips.firstWhere((t) => t.id == 'red_flags');
+    return Scaffold(
+      appBar: AppBar(title: Text(s.learnRedFlags)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            color: const Color(0xFFFDECEA),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Icon(Icons.warning_amber, color: Color(0xFFE64B35), size: 30),
+                const SizedBox(width: 10),
+                Expanded(child: Text(s.recordSeekCare, style: const TextStyle(fontSize: 17))),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(tip.title.pick(code),
+                    style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                Text(tip.body.pick(code), style: const TextStyle(fontSize: 16)),
+              ]),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The onboarding notices, resident in Learn (spec item 12).
+class NoticesPage extends StatelessWidget {
+  const NoticesPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.learnNotices)),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [noticesBody(s)],
       ),
     );
   }
@@ -2726,6 +3440,36 @@ class _DhiPageState extends State<DhiPage> {
         setState(() {});
       }
     });
+    // Restore an unfinished draft: 25 answers used to live only in
+    // this State object, so a killed app lost them all (audit 3-8).
+    SharedPreferences.getInstance().then((p) {
+      final raw = p.getString('dhi_draft');
+      if (raw == null || !mounted) return;
+      try {
+        final list = jsonDecode(raw) as List;
+        if (list.length == 25) {
+          setState(() {
+            for (var i = 0; i < 25; i++) {
+              answers[i] = (list[i] as num?)?.toInt();
+            }
+          });
+        }
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _saveDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('dhi_draft', jsonEncode(answers));
+    } catch (_) {}
+  }
+
+  Future<void> _clearDraft() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.remove('dhi_draft');
+    } catch (_) {}
   }
 
   int get answered => answers.where((a) => a != null).length;
@@ -2765,10 +3509,13 @@ class _DhiPageState extends State<DhiPage> {
                       children: options.map((o) => ChoiceChip(
                             label: Text(o.$1),
                             selected: answers[i] == o.$2,
-                            onSelected: (_) => setState(() {
-                              answers[i] = o.$2;
-                              saved = false;
-                            }),
+                            onSelected: (_) {
+                              setState(() {
+                                answers[i] = o.$2;
+                                saved = false;
+                              });
+                              _saveDraft();
+                            },
                           )).toList(),
                     ),
                   ]),
@@ -2782,21 +3529,32 @@ class _DhiPageState extends State<DhiPage> {
             FilledButton(
               onPressed: saved
                   ? null
-                  : () {
+                  : () async {
+                      // Await the write and believe its result
+                      // (audit 3-1: the save used to fire-and-
+                      // forget, mark saved and toast success
+                      // regardless of what reached disk).
+                      final rec = (
+                        at: DateTime.now(),
+                        total: total,
+                        answers: answers.map((a) => a!).toList(),
+                      );
+                      final ok = await saveDhiResult(StoredDhi(
+                        ts: rec.at.millisecondsSinceEpoch,
+                        total: rec.total,
+                        answers: rec.answers,
+                      ));
+                      if (!context.mounted) return;
+                      if (!ok) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(s.saveFailed)));
+                        return;
+                      }
                       setState(() {
-                        final rec = (
-                          at: DateTime.now(),
-                          total: total,
-                          answers: answers.map((a) => a!).toList(),
-                        );
                         dhiResults.insert(0, rec);
-                        saveDhiResult(StoredDhi(
-                          ts: rec.at.millisecondsSinceEpoch,
-                          total: rec.total,
-                          answers: rec.answers,
-                        ));
                         saved = true;
                       });
+                      _clearDraft();
                       ScaffoldMessenger.of(context)
                           .showSnackBar(SnackBar(content: Text(s.dhiSaved)));
                     },
@@ -2884,9 +3642,17 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Text(s.setLanguageSub),
             onTap: () => _pickLanguage(context),
           ),
-          ListTile(leading: const Icon(Icons.contact_emergency), title: Text(s.setContacts), subtitle: Text(s.setContactsSub)),
-          ListTile(leading: const Icon(Icons.pause_circle), title: Text(s.setPause), subtitle: Text(s.setPauseSub)),
-          ListTile(leading: const Icon(Icons.storage), title: Text(s.setStorage), subtitle: Text(s.setStorageSub)),
+          // Emergency-contacts and pause-mode rows were removed:
+          // both were dead tiles for features that do not exist in
+          // this build (audit 2-3). Help in an emergency goes
+          // through the SOS page's share-based message instead.
+          ListTile(
+            leading: const Icon(Icons.storage),
+            title: Text(s.setStorage),
+            subtitle: Text(s.setStorageSub),
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const StoragePage())),
+          ),
           ListTile(
             leading: const Icon(Icons.science),
             title: Text(s.irisTestTitle),
@@ -2926,6 +3692,81 @@ class _SettingsPageState extends State<SettingsPage> {
             Navigator.pop(context);
           },
         )).toList(),
+      ),
+    );
+  }
+}
+
+/// Real on-device storage usage: counts from the record store and
+/// the media directory's actual bytes. (The settings row used to be
+/// a dead tile, audit 2-3.)
+class StoragePage extends StatelessWidget {
+  const StoragePage({super.key});
+
+  Future<(int, int, int, int)> _load() async {
+    final attacks = await loadAttacks();
+    final baselines = await loadBaselines();
+    final notes = await loadNotes();
+    var bytes = 0;
+    try {
+      final dir = await mediaProtoDir();
+      if (await dir.exists()) {
+        await for (final e in dir.list()) {
+          if (e is File) bytes += await e.length();
+        }
+      }
+    } catch (_) {}
+    return (attacks.length, baselines.length, notes.length, bytes);
+  }
+
+  String _size(int b) {
+    if (b >= 1 << 20) return '${(b / (1 << 20)).toStringAsFixed(1)} MB';
+    if (b >= 1 << 10) return '${(b / (1 << 10)).toStringAsFixed(0)} KB';
+    return '$b B';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.setStorage)),
+      body: FutureBuilder<(int, int, int, int)>(
+        future: _load(),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final (attacks, baselines, notes, bytes) =
+              snap.data ?? (0, 0, 0, 0);
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(s.setStorageSub, style: const TextStyle(color: Colors.grey)),
+              const SizedBox(height: 12),
+              ListTile(
+                leading: const Icon(Icons.folder_open),
+                title: Text(s.archiveTitle),
+                trailing: Text('$attacks', style: const TextStyle(fontSize: 18)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.videocam),
+                title: Text(s.baselineTitlePlain),
+                trailing: Text('$baselines', style: const TextStyle(fontSize: 18)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.note_alt),
+                title: Text(s.notebook),
+                trailing: Text('$notes', style: const TextStyle(fontSize: 18)),
+              ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.storage),
+                title: Text(s.storageUsed(_size(bytes)),
+                    style: const TextStyle(fontSize: 17)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

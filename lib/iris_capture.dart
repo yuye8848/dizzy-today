@@ -128,6 +128,12 @@ class CaptureAnalysis {
   final int frameCount;
   final double validFractionH;
   final double rawFps; // all-frames rate, forensics only (gate uses fps)
+  // True when the detector abstained before estimating a noise floor
+  // (too few frames / too few valid frames): sigmaU is then the
+  // placeholder 0, NOT a measurement, and must never be printed as
+  // one (audit 5-2: build11/13 cards showed "sigma: 0.0000 u" for
+  // abstentions and a whole debugging round chased it as a value).
+  final bool sigmaAbstained;
   const CaptureAnalysis({
     required this.result,
     required this.fps,
@@ -139,6 +145,7 @@ class CaptureAnalysis {
     required this.frameCount,
     required this.validFractionH,
     required this.rawFps,
+    required this.sigmaAbstained,
   });
 
   int get beatCount =>
@@ -196,6 +203,10 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn) {
     frameCount: frames.length,
     validFractionH: res.horizontal.validFraction,
     rawFps: captureFps(frames),
+    // The detector's abstention exits leave noiseSigmaU at exactly 0;
+    // a measured floor is clamped to >= 0.004, so 0 unambiguously
+    // means "not measured".
+    sigmaAbstained: sigma == 0,
   );
 }
 
@@ -218,7 +229,9 @@ Map<String, dynamic> waveSidecar(
       'fps': a.fps,
       'fps_raw': a.rawFps,
       'recorder': ?recorderStats,
-      'sigma_u_h': a.sigmaU,
+      // null when the detector abstained: 0 would read as a measured
+      // noise floor of zero, which is physically impossible here.
+      'sigma_u_h': a.sigmaAbstained ? null : a.sigmaU,
       'gate': a.gateReason,
       'tri_allowed': a.triAllowed,
       'tri_raw': a.result.combined.name,

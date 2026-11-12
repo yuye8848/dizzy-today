@@ -134,10 +134,10 @@
   "shareReport": "分享報告",
   "shareSnack": "原型：此處會打開系統分享面板。",
   "showDoctor": "給醫生看",
-  "sosBody": "如果在倒計時結束前沒有確認平安，本機將發出大聲警報，並引導一鍵向緊急聯繫人發送帶定位的求助信息。",
+  "sosBody": "先坐穩休息。如果倒計時結束前你沒有點「我緩過來了」，本頁會強震提醒，並提供一條求助信息，你可以通過分享面板發給家人。本應用不會替你撥打急救電話——情況緊急時，請先撥打當地急救電話。",
   "sosHint": "SOS — 這次發作很嚴重時請長按",
   "sosSitDown": "先在安全的地方坐下或躺下。",
-  "sosSnack": "長按以啟動安全倒計時（原型）。",
+  "sosSnack": "長按啟動 20 分鐘安全倒計時。",
   "sosTitle": "安全倒計時",
   "start": "開始",
   "startUsing": "開始使用暈了嗎",
@@ -207,7 +207,7 @@
   "severityLabel": "嚴重程度",
   "triggerLabel": "可能誘因",
   "recorderLabel": "記錄人",
-  "sendToDoctor": "傳送給醫生",
+  "sendToDoctor": "發送給醫生",
   "shareMsg": "「暈了嗎」發作記錄 — {date}\n嚴重程度：{sev}/5 · 可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
   "redoOnboarding": "重看新手引導",
   "irisTestTitle": "虹膜抖動測量（內部測試）",
@@ -221,7 +221,7 @@
   "irisTestFrames": "有效幀",
   "waveTitle": "眼動波形",
   "waveBeats": "節拍",
-  "waveInsufficient": "錄製品質不足，未做判定",
+  "waveInsufficient": "錄製質量不足，未做判定",
   "waveGated": "僅展示波形：光線或幀率未達到判定條件",
   "trigNone": "未填寫",
   "shareMsgNoSev": "「暈了嗎」發作記錄 — {date}\n可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
@@ -264,5 +264,38 @@
         "type": "int"
       }
     }
-  }
+  },
+  "saveFailed": "保存失敗，請重試",
+  "baselineTitlePlain": "基線錄製",
+  "baselineNoneSub": "還沒有基線記錄——在不暈的時候錄一條，之後發作時可以和它對比",
+  "videoMissing": "這條記錄沒有視頻文件",
+  "headMotionNone": "這條記錄沒有頭位數據",
+  "headMotionStats": "陀螺記錄：平均 {mean} rad/s · 峰值 {peak} rad/s",
+  "@headMotionStats": {
+    "placeholders": {
+      "mean": {
+        "type": "String"
+      },
+      "peak": {
+        "type": "String"
+      }
+    }
+  },
+  "monthSummaryEmpty": "本月還沒有記錄。每天回答一次「暈了嗎」，發作時錄一條，月度小結就會出現在這裡。",
+  "sosTimeUp": "時間到了",
+  "sosSendHelp": "發送求助信息",
+  "sosHelpMsg": "我現在頭暈得很厲害，需要幫助，請給我打電話。（由「暈了嗎」應用準備的求助信息）",
+  "noteEmpty": "先寫點內容，再保存",
+  "repGenFailed": "報告生成失敗，請重試",
+  "fontFailNote": "報告字體加載失敗，暫時無法生成 PDF",
+  "storageUsed": "已佔用空間：{size}",
+  "@storageUsed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "modifyToday": "修改今日狀態",
+  "retakeDone": "已丟棄，可以重新錄製"
 }

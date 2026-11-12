@@ -427,7 +427,8 @@ class SZh extends S {
   String get showDoctor => '给医生看';
 
   @override
-  String get sosBody => '如果在倒计时结束前没有确认平安，本机将发出大声警报，并引导一键向紧急联系人发送带定位的求助信息。';
+  String get sosBody =>
+      '先坐稳休息。如果倒计时结束前你没有点「我缓过来了」，本页会强震提醒，并提供一条求助信息，你可以通过分享面板发给家人。本应用不会替你拨打急救电话——情况紧急时，请先拨打当地急救电话。';
 
   @override
   String get sosHint => 'SOS — 这次发作很严重时请长按';
@@ -436,7 +437,7 @@ class SZh extends S {
   String get sosSitDown => '先在安全的地方坐下或躺下。';
 
   @override
-  String get sosSnack => '长按以启动安全倒计时（原型）。';
+  String get sosSnack => '长按启动 20 分钟安全倒计时。';
 
   @override
   String get sosTitle => '安全倒计时';
@@ -772,6 +773,58 @@ class SZh extends S {
 
   @override
   String get repNoteToggle => '纳入就诊报告';
+
+  @override
+  String get saveFailed => '保存失败，请重试';
+
+  @override
+  String get baselineTitlePlain => '基线录制';
+
+  @override
+  String get baselineNoneSub => '还没有基线记录——在不晕的时候录一条，之后发作时可以和它对比';
+
+  @override
+  String get videoMissing => '这条记录没有视频文件';
+
+  @override
+  String get headMotionNone => '这条记录没有头位数据';
+
+  @override
+  String headMotionStats(String mean, String peak) {
+    return '陀螺记录：平均 $mean rad/s · 峰值 $peak rad/s';
+  }
+
+  @override
+  String get monthSummaryEmpty => '本月还没有记录。每天回答一次「晕了吗」，发作时录一条，月度小结就会出现在这里。';
+
+  @override
+  String get sosTimeUp => '时间到了';
+
+  @override
+  String get sosSendHelp => '发送求助信息';
+
+  @override
+  String get sosHelpMsg => '我现在头晕得很厉害，需要帮助，请给我打电话。（由「晕了吗」应用准备的求助信息）';
+
+  @override
+  String get noteEmpty => '先写点内容，再保存';
+
+  @override
+  String get repGenFailed => '报告生成失败，请重试';
+
+  @override
+  String get fontFailNote => '报告字体加载失败，暂时无法生成 PDF';
+
+  @override
+  String storageUsed(String size) {
+    return '已占用空间：$size';
+  }
+
+  @override
+  String get modifyToday => '修改今日状态';
+
+  @override
+  String get retakeDone => '已丢弃，可以重新录制';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1196,7 +1249,8 @@ class SZhHant extends SZh {
   String get showDoctor => '給醫生看';
 
   @override
-  String get sosBody => '如果在倒計時結束前沒有確認平安，本機將發出大聲警報，並引導一鍵向緊急聯繫人發送帶定位的求助信息。';
+  String get sosBody =>
+      '先坐穩休息。如果倒計時結束前你沒有點「我緩過來了」，本頁會強震提醒，並提供一條求助信息，你可以通過分享面板發給家人。本應用不會替你撥打急救電話——情況緊急時，請先撥打當地急救電話。';
 
   @override
   String get sosHint => 'SOS — 這次發作很嚴重時請長按';
@@ -1205,7 +1259,7 @@ class SZhHant extends SZh {
   String get sosSitDown => '先在安全的地方坐下或躺下。';
 
   @override
-  String get sosSnack => '長按以啟動安全倒計時（原型）。';
+  String get sosSnack => '長按啟動 20 分鐘安全倒計時。';
 
   @override
   String get sosTitle => '安全倒計時';
@@ -1423,7 +1477,7 @@ class SZhHant extends SZh {
   String get recorderLabel => '記錄人';
 
   @override
-  String get sendToDoctor => '傳送給醫生';
+  String get sendToDoctor => '發送給醫生';
 
   @override
   String shareMsg(String date, int sev, String trigger) {
@@ -1468,7 +1522,7 @@ class SZhHant extends SZh {
   String get waveBeats => '節拍';
 
   @override
-  String get waveInsufficient => '錄製品質不足，未做判定';
+  String get waveInsufficient => '錄製質量不足，未做判定';
 
   @override
   String get waveGated => '僅展示波形：光線或幀率未達到判定條件';
@@ -1541,4 +1595,56 @@ class SZhHant extends SZh {
 
   @override
   String get repNoteToggle => '納入就診報告';
+
+  @override
+  String get saveFailed => '保存失敗，請重試';
+
+  @override
+  String get baselineTitlePlain => '基線錄製';
+
+  @override
+  String get baselineNoneSub => '還沒有基線記錄——在不暈的時候錄一條，之後發作時可以和它對比';
+
+  @override
+  String get videoMissing => '這條記錄沒有視頻文件';
+
+  @override
+  String get headMotionNone => '這條記錄沒有頭位數據';
+
+  @override
+  String headMotionStats(String mean, String peak) {
+    return '陀螺記錄：平均 $mean rad/s · 峰值 $peak rad/s';
+  }
+
+  @override
+  String get monthSummaryEmpty => '本月還沒有記錄。每天回答一次「暈了嗎」，發作時錄一條，月度小結就會出現在這裡。';
+
+  @override
+  String get sosTimeUp => '時間到了';
+
+  @override
+  String get sosSendHelp => '發送求助信息';
+
+  @override
+  String get sosHelpMsg => '我現在頭暈得很厲害，需要幫助，請給我打電話。（由「暈了嗎」應用準備的求助信息）';
+
+  @override
+  String get noteEmpty => '先寫點內容，再保存';
+
+  @override
+  String get repGenFailed => '報告生成失敗，請重試';
+
+  @override
+  String get fontFailNote => '報告字體加載失敗，暫時無法生成 PDF';
+
+  @override
+  String storageUsed(String size) {
+    return '已佔用空間：$size';
+  }
+
+  @override
+  String get modifyToday => '修改今日狀態';
+
+  @override
+  String get retakeDone => '已丟棄，可以重新錄製';
 }

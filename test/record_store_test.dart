@@ -110,4 +110,49 @@ void main() {
     final out = await loadAttacksFrom(Directory('/nonexistent-xyz-123'));
     expect(out, isEmpty);
   });
+
+  test('loadBaselinesFrom: baseline meta + orphan in, attacks out',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('basestore');
+    addTearDown(() => dir.delete(recursive: true));
+    // baseline meta record
+    final b = StoredAttack(
+        stamp: 1762900700000,
+        startedAt: _epoch,
+        recordedSeconds: 30,
+        mode: 'baseline',
+        recorderKey: 'self',
+        qcCode: 'good');
+    await saveMetaTo(dir, b);
+    // attack meta record (sample) must not appear
+    await saveMetaTo(dir, sample());
+    // orphan baseline (gyro says baseline)
+    const ostamp = 1762900800000;
+    await File('${dir.path}/$ostamp.mp4').writeAsBytes([0]);
+    await File('${dir.path}/$ostamp.gyro.json')
+        .writeAsString(jsonEncode({'mode': 'baseline', 'samples': []}));
+    final out = await loadBaselinesFrom(dir);
+    expect(out.length, 2);
+    expect(out.first.stamp, ostamp); // newest first
+    expect(out.last.stamp, b.stamp);
+    expect(out.last.qcCode, 'good');
+  });
+
+  test('corrupt store files are backed up, not silently zeroed',
+      () async {
+    final dir = await Directory.systemTemp.createTemp('corrupt');
+    addTearDown(() => dir.delete(recursive: true));
+    await File('${dir.path}/checkins.json').writeAsString('{{{garbage');
+    await File('${dir.path}/notes.json').writeAsString('not json');
+    await File('${dir.path}/dhi_results.json').writeAsString('###');
+    expect(await loadCheckinsFrom(dir), isEmpty);
+    expect(await loadNotesFrom(dir), isEmpty);
+    expect(await loadDhiResultsFrom(dir), isEmpty);
+    final names = await dir.list().map((e) => e.path.split('/').last).toList();
+    // Originals renamed aside with their bytes preserved for
+    // recovery; the next save starts from a clean file instead of
+    // overwriting the only copy (audit 3-2).
+    expect(names.where((n) => n.contains('.corrupt-')).length, 3);
+    expect(names.contains('checkins.json'), isFalse);
+  });
 }
