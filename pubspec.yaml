@@ -34,6 +34,16 @@ dependencies:
     sdk: flutter
   intl: any
   camera: ^0.11.0
+  # CameraX Android implementation: with the legacy Camera2
+  # implementation, startVideoRecording() reconfigures the capture
+  # session and the image stream silently stops ~1 s into every
+  # recording - iris capture collected only the frames from the
+  # begin->record gap (13 frames on the user's phone, 2026-11-12)
+  # and the QC chips froze at their last pre-record state, which is
+  # why "eyes not found" stuck for whole recordings. CameraX binds
+  # ImageAnalysis + VideoCapture concurrently, so the stream (and
+  # everything fed by it: iris frames, QC sampling) survives.
+  camera_android_camerax: ^0.6.5
   sensors_plus: ^6.0.0
   path_provider: ^2.1.0
   google_mlkit_face_detection: ^0.13.0

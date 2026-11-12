@@ -91,7 +91,9 @@ Future<void> main() async {
   try {
     final p = await SharedPreferences.getInstance();
     onboardingDone = p.getBool('onboarding_done') ?? false;
-    savedRole = p.getString('role') ?? 'patient';
+    // Role picker removed 2026-11-12 (user decision); a stored
+    // 'caregiver' from an earlier build no longer changes anything.
+    savedRole = 'patient';
     final savedLang = p.getString('locale_code');
     if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
   } catch (_) {}
@@ -207,7 +209,10 @@ class Onboarding extends StatefulWidget {
 
 class _OnboardingState extends State<Onboarding> {
   int step = 0;
-  String role = 'patient';
+  // Single-role product (user decision 2026-11-12): the role picker
+  // is gone - the app is used by the patient themself, recordings are
+  // always labelled "self", and family members can still hold the
+  // phone during capture (the record UI is unchanged).
   // The language in effect is always the auto system-matched one at
   // this point (or a Settings choice from a previous run); onboarding
   // records it as-is and never asks.
@@ -230,7 +235,7 @@ class _OnboardingState extends State<Onboarding> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final pages = <Widget>[_rolePage(s), _guidePage(s), _noticesPage(s), _setupPage(s)];
+    final pages = <Widget>[_guidePage(s), _noticesPage(s), _setupPage(s)];
     return Scaffold(
       appBar: AppBar(title: Text(s.welcome)),
       body: Padding(
@@ -240,7 +245,10 @@ class _OnboardingState extends State<Onboarding> {
           children: [
             LinearProgressIndicator(value: (step + 1) / pages.length),
             const SizedBox(height: 16),
-            Expanded(child: pages[step]),
+            // Scrollable: the notices page overflowed the fixed
+            // column by 44 px on the user's phone (screenshot
+            // 2026-11-12) - tall CJK copy + large font scale.
+            Expanded(child: SingleChildScrollView(child: pages[step])),
             if (step < pages.length - 1)
               FilledButton(
                 onPressed: () => setState(() => step++),
@@ -254,12 +262,12 @@ class _OnboardingState extends State<Onboarding> {
                 onPressed: () async {
                   await persistPref('onboarding_done', true);
                   await persistPref('locale_code', langCode);
-                  await persistPref('role', role);
+                  await persistPref('role', 'patient');
                   onboardingDone = true;
-                  savedRole = role;
+                  savedRole = 'patient';
                   if (context.mounted) {
                     Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => HomeShell(role: role)),
+                      MaterialPageRoute(builder: (_) => const HomeShell(role: 'patient')),
                     );
                   }
                 },
@@ -274,43 +282,12 @@ class _OnboardingState extends State<Onboarding> {
     );
   }
 
-  Widget _rolePage(S s) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(s.whoUsesPhone, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 16),
-        _roleCard(s, 'patient', Icons.person, s.iAmPatient, s.iAmPatientSub),
-        _roleCard(s, 'caregiver', Icons.family_restroom, s.iAmFamily, s.iAmFamilySub),
-        const SizedBox(height: 12),
-        Text(s.roleSwitchNote),
-      ],
-    );
-  }
-
-  Widget _roleCard(S s, String value, IconData icon, String title, String sub) {
-    final selected = role == value;
-    return Card(
-      color: selected ? const Color(0xFFE8EDF7) : null,
-      child: ListTile(
-        leading: Icon(icon, size: 36),
-        title: Text(title, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-        subtitle: Text(sub),
-        trailing: selected ? const Icon(Icons.check_circle, color: Color(0xFF3C5488)) : null,
-        onTap: () => setState(() => role = value),
-        contentPadding: const EdgeInsets.all(16),
-      ),
-    );
-  }
-
   Widget _guidePage(S s) {
-    final items = role == 'patient'
-        ? [( '1', s.guideP1Title, s.guideP1Sub), ('2', s.guideP2Title, s.guideP2Sub), ('3', s.guideP3Title, s.guideP3Sub)]
-        : [('1', s.guideC1Title, s.guideC1Sub), ('2', s.guideC2Title, s.guideC2Sub), ('3', s.guideC3Title, s.guideC3Sub)];
+    final items = [('1', s.guideP1Title, s.guideP1Sub), ('2', s.guideP2Title, s.guideP2Sub), ('3', s.guideP3Title, s.guideP3Sub)];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(role == 'patient' ? s.howItWorksPatient : s.howRecordingWorks,
+        Text(s.howItWorksPatient,
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
         ...items.map((it) => ListTile(
@@ -1078,10 +1055,10 @@ class _RecordPageState extends State<RecordPage> {
       startedAt: recStart ?? DateTime.now(),
       recordedSeconds: seconds,
       mode: widget.mode,
-      // Role values are 'patient' / 'caregiver' (onboarding). This
-      // used to compare against 'family', which no build ever wrote -
-      // a caregiver's recordings were silently labelled "self".
-      recorderKey: savedRole == 'caregiver' ? 'family' : 'self',
+      // Single-role product (user decision 2026-11-12): the role
+      // picker was removed; every recording is the patient's own.
+      // Records saved by earlier builds keep their stored label.
+      recorderKey: 'self',
       qcCode: _qcCode(),
       videoPath: savedVideoPath,
       waveSummary: {
@@ -1465,16 +1442,15 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
                     if (a.severity > 0) ...[
                       severityDots(a.severity),
                       const SizedBox(width: 8),
-                      // Expanded + ellipsis: this row overflowed by
-                      // 41 px on the user's phone when the newest
-                      // badge shared it (screenshot 2026-11-12).
-                      Expanded(
-                        child: Text('${s.severityLabel} ${a.severity}/5',
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                      ),
-                    ] else if (newest)
-                      const Spacer(),
+                      // Compact "n/5" only: the full label text was
+                      // squeezed to a single glyph + ellipsis by the
+                      // newest badge at the user's font scale
+                      // (screenshot 2026-11-12). The full wording
+                      // lives on the detail page and in shares.
+                      Text('${a.severity}/5',
+                          style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                    ],
+                    const Spacer(),
                     if (newest) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -2902,15 +2878,6 @@ class _SettingsPageState extends State<SettingsPage> {
       appBar: AppBar(title: Text(s.settingsTitle)),
       body: ListView(
         children: [
-          // Through build11 this row had NO onTap at all - the
-          // subtitle promised "tap to switch" and nothing happened
-          // (user report 2026-11-12).
-          ListTile(
-            leading: const Icon(Icons.swap_horiz),
-            title: Text(s.setRole),
-            subtitle: Text(savedRole == 'caregiver' ? s.iAmFamily : s.iAmPatient),
-            onTap: () => _pickRole(context),
-          ),
           ListTile(
             leading: const Icon(Icons.language),
             title: Text(s.setLanguage),
@@ -2940,32 +2907,6 @@ class _SettingsPageState extends State<SettingsPage> {
               }
             },
           ),
-        ],
-      ),
-    );
-  }
-
-  void _pickRole(BuildContext context) {
-    final s = S.of(context);
-    showModalBottomSheet(
-      context: context,
-      builder: (_) => ListView(
-        shrinkWrap: true,
-        children: [
-          for (final (code, label, sub) in [
-            ('patient', s.iAmPatient, s.iAmPatientSub),
-            ('caregiver', s.iAmFamily, s.iAmFamilySub),
-          ])
-            ListTile(
-              title: Text(label, style: const TextStyle(fontSize: 20)),
-              subtitle: Text(sub),
-              trailing: savedRole == code ? const Icon(Icons.check) : null,
-              onTap: () {
-                setState(() => savedRole = code);
-                persistPref('role', code);
-                Navigator.pop(context);
-              },
-            ),
         ],
       ),
     );
