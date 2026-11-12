@@ -1075,7 +1075,10 @@ class _RecordPageState extends State<RecordPage> {
       startedAt: recStart ?? DateTime.now(),
       recordedSeconds: seconds,
       mode: widget.mode,
-      recorderKey: savedRole == 'family' ? 'family' : 'self',
+      // Role values are 'patient' / 'caregiver' (onboarding). This
+      // used to compare against 'family', which no build ever wrote -
+      // a caregiver's recordings were silently labelled "self".
+      recorderKey: savedRole == 'caregiver' ? 'family' : 'self',
       qcCode: _qcCode(),
       videoPath: savedVideoPath,
       waveSummary: {
@@ -2628,8 +2631,13 @@ class ArticlePage extends StatelessWidget {
   }
 }
 
-class SettingsPage extends StatelessWidget {
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -2637,7 +2645,15 @@ class SettingsPage extends StatelessWidget {
       appBar: AppBar(title: Text(s.settingsTitle)),
       body: ListView(
         children: [
-          ListTile(leading: const Icon(Icons.swap_horiz), title: Text(s.setRole), subtitle: Text(s.setRoleSub)),
+          // Through build11 this row had NO onTap at all - the
+          // subtitle promised "tap to switch" and nothing happened
+          // (user report 2026-11-12).
+          ListTile(
+            leading: const Icon(Icons.swap_horiz),
+            title: Text(s.setRole),
+            subtitle: Text(savedRole == 'caregiver' ? s.iAmFamily : s.iAmPatient),
+            onTap: () => _pickRole(context),
+          ),
           ListTile(
             leading: const Icon(Icons.language),
             title: Text(s.setLanguage),
@@ -2667,6 +2683,32 @@ class SettingsPage extends StatelessWidget {
               }
             },
           ),
+        ],
+      ),
+    );
+  }
+
+  void _pickRole(BuildContext context) {
+    final s = S.of(context);
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final (code, label, sub) in [
+            ('patient', s.iAmPatient, s.iAmPatientSub),
+            ('caregiver', s.iAmFamily, s.iAmFamilySub),
+          ])
+            ListTile(
+              title: Text(label, style: const TextStyle(fontSize: 20)),
+              subtitle: Text(sub),
+              trailing: savedRole == code ? const Icon(Icons.check) : null,
+              onTap: () {
+                setState(() => savedRole = code);
+                persistPref('role', code);
+                Navigator.pop(context);
+              },
+            ),
         ],
       ),
     );
