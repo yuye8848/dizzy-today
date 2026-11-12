@@ -127,6 +127,7 @@ class CaptureAnalysis {
   // so the failing stage could not be told apart from the outside.
   final int frameCount;
   final double validFractionH;
+  final double rawFps; // all-frames rate, forensics only (gate uses fps)
   const CaptureAnalysis({
     required this.result,
     required this.fps,
@@ -137,14 +138,40 @@ class CaptureAnalysis {
     required this.seriesH,
     required this.frameCount,
     required this.validFractionH,
+    required this.rawFps,
   });
 
   int get beatCount =>
       math.max(result.horizontal.beatCount, result.vertical.beatCount);
 }
 
-CaptureAnalysis analyzeCapture(List<FrameLandmarks> frames) {
-  final fps = captureFps(frames);
+/// Frame rate of the USABLE frames only (at least one eye's
+/// displacement computable, confidence >= 0.5), over their own time
+/// span. The frozen gate envelope's "fps >= 20" describes the rate
+/// of frames the detector can actually consume; counting
+/// geometry-less frames (audit 2026-11-12) lets a capture pass the
+/// fps line on frames the detector never sees.
+double validFps(List<FrameLandmarks> frames) {
+  var first = -1, last = -1, count = 0;
+  for (final f in frames) {
+    if (f.confidence < 0.5) continue;
+    final l = _eyeDispH(f.irisL, f.canthusLi, f.canthusLo);
+    final r = _eyeDispH(f.irisR, f.canthusRi, f.canthusRo);
+    if (l == null && r == null) continue;
+    if (first < 0) first = f.tMs;
+    last = f.tMs;
+    count++;
+  }
+  if (count < 2 || last <= first) return 0;
+  return (count - 1) / ((last - first) / 1000.0);
+}
+
+CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn) {
+  // Defensive sort: the v3 detector assumes a monotone time base
+  // (diffs, segments); async collection can deliver out of order.
+  final frames = List.of(framesIn)
+    ..sort((a, b) => a.tMs.compareTo(b.tMs));
+  final fps = validFps(frames);
   final res = analyzeIrisSeriesV3(frames);
   final sigma = res.horizontal.noiseSigmaU;
   final String reason;
@@ -168,6 +195,7 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> frames) {
     seriesH: displaySeriesH(frames),
     frameCount: frames.length,
     validFractionH: res.horizontal.validFraction,
+    rawFps: captureFps(frames),
   );
 }
 
@@ -180,6 +208,7 @@ Map<String, dynamic> waveSidecar(
   List<FrameLandmarks> frames,
   CaptureAnalysis a, {
   required String mode,
+  Map<String, dynamic>? recorderStats,
 }) =>
     {
       'version': 1,
@@ -187,6 +216,8 @@ Map<String, dynamic> waveSidecar(
       'frames': frames.length,
       'valid_h': a.validFractionH,
       'fps': a.fps,
+      'fps_raw': a.rawFps,
+      'recorder': ?recorderStats,
       'sigma_u_h': a.sigmaU,
       'gate': a.gateReason,
       'tri_allowed': a.triAllowed,

@@ -1041,7 +1041,8 @@ class _RecordPageState extends State<RecordPage> {
     // card saying so. Build9 silently dropped the whole card below
     // 10 frames, which read as "the waveform is gone".
     waveAnalysis = analyzeCapture(irisFrames);
-    final sidecar = waveSidecar(irisFrames, waveAnalysis!, mode: widget.mode);
+    final sidecar = waveSidecar(irisFrames, waveAnalysis!,
+        mode: widget.mode, recorderStats: irisRec?.stats);
     final s = S.of(context);
     String videoNote = '';
     final stamp = DateTime.now().millisecondsSinceEpoch;

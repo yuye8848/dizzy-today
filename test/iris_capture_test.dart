@@ -108,4 +108,33 @@ void main() {
     expect(sc['tri_display'], 'insufficientQuality');
     expect((sc['series'] as List).length, frames.length);
   });
+
+  // Audit 2026-11-12: async collection can deliver frames out of
+  // order; the analysis layer sorts defensively, so a reversed
+  // series must give the identical verdict.
+  test('out-of-order frames give the same verdict as sorted ones', () {
+    final sorted = sawtooth(fps: 25, freqHz: 2, ampU: 0.08, noise: 0.004);
+    final reversed = sorted.reversed.toList();
+    final a = analyzeCapture(sorted);
+    final b = analyzeCapture(reversed);
+    expect(b.gateReason, a.gateReason);
+    expect(b.displayTri, a.displayTri);
+    expect(b.fps, a.fps);
+    expect(b.beatCount, a.beatCount);
+  });
+
+  // Audit 2026-11-12: the gate's fps is the rate of frames the
+  // detector can actually consume (geometry present), not the raw
+  // stream rate - a stream of geometry-less frames must not pass.
+  test('validFps counts usable frames only; captureFps counts all', () {
+    final frames = <FrameLandmarks>[
+      for (int i = 0; i < 300; i++)
+        i % 10 == 0
+            ? frameAt(i * 40, 0)
+            : FrameLandmarks(tMs: i * 40),
+    ];
+    expect(captureFps(frames), closeTo(25.0, 0.5));
+    expect(validFps(frames), closeTo(2.5, 0.2));
+    expect(framesFromJson(framesToJson(frames)).length, 300);
+  });
 }

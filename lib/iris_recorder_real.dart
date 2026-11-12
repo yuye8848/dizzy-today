@@ -33,6 +33,19 @@ class IrisRecorder {
   DateTime? _t0;
   final List<FrameLandmarks> frames = [];
   Future<void>? _ready;
+  // Session generation (audit 2026-11-12): process() futures complete
+  // asynchronously; without a generation tag, a frame submitted in
+  // one recording could complete during the NEXT recording and be
+  // added with the old session's timestamp, corrupting the new
+  // series' time base. Completions from older generations are
+  // dropped.
+  int _generation = 0;
+  // Collection forensics for the sidecar: how many frames were
+  // submitted vs how many came back usable. A wedged pipeline
+  // (isBusy stuck) used to be indistinguishable from "no face".
+  int statSubmitted = 0;
+  int statCompleted = 0;
+  int statNoMesh = 0;
 
   /// Completes when the pipeline spawn has settled (successfully or
   /// not). RecordPage AWAITS this before starting a capture: through
@@ -55,6 +68,10 @@ class IrisRecorder {
 
   void begin() {
     frames.clear();
+    _generation++;
+    statSubmitted = 0;
+    statCompleted = 0;
+    statNoMesh = 0;
     _t0 = DateTime.now();
     _collecting = true;
   }
@@ -71,10 +88,15 @@ class IrisRecorder {
     );
     if (frame == null) return;
     final tMs = DateTime.now().difference(_t0!).inMilliseconds;
+    final gen = _generation;
+    statSubmitted++;
     pipe.process(frame, rotationDegrees: sensorOrientation).then((res) {
-      if (!_collecting) return;
+      if (!_collecting || gen != _generation) return;
       final mesh = res.meshResult;
-      if (mesh == null) return;
+      if (mesh == null) {
+        statNoMesh++;
+        return;
+      }
       final rot = sensorOrientation;
       final pw = (rot == 90 || rot == 270) ? img.height : img.width;
       final ph = (rot == 90 || rot == 270) ? img.width : img.height;
@@ -87,14 +109,29 @@ class IrisRecorder {
       }
       final f = frameFromLandmarks(
           offs, Size(pw.toDouble(), ph.toDouble()), tMs);
-      if (f != null) frames.add(f);
+      if (f != null) {
+        frames.add(f);
+        statCompleted++;
+      }
     }).catchError((_) {});
   }
 
   List<FrameLandmarks> end() {
     _collecting = false;
-    return List.of(frames);
+    // Completions can arrive out of order; the analysis layer
+    // assumes a monotone time base (diffs, segments, fps). Sort
+    // here, and defensively again in analyzeCapture.
+    final out = List.of(frames)
+      ..sort((a, b) => a.tMs.compareTo(b.tMs));
+    return out;
   }
+
+  /// Forensics snapshot for the .wave.json sidecar.
+  Map<String, dynamic> get stats => {
+        'submitted': statSubmitted,
+        'completed': statCompleted,
+        'no_mesh': statNoMesh,
+      };
 
   void dispose() {
     _collecting = false;

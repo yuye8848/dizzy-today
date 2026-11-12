@@ -10,4 +10,6 @@ class IrisRecorder {
   void onFrame(CameraImage img, int sensorOrientation) {}
   List<FrameLandmarks> end() => const [];
   void dispose() {}
+  Map<String, dynamic> get stats =>
+      const {'submitted': 0, 'completed': 0, 'no_mesh': 0};
 }
