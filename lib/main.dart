@@ -6,7 +6,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'dart:ui' show PlatformDispatcher;
+import 'dart:ui' show PlatformDispatcher, PictureRecorder, ImageByteFormat, Canvas;
 import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -19,8 +19,10 @@ import 'package:sensors_plus/sensors_plus.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:printing/printing.dart';
 import 'l10n/app_localizations.dart';
 import 'content.dart';
+import 'report.dart';
 import 'iris_capture.dart';
 import 'iris_measure.dart';
 import 'iris_recorder.dart';
@@ -2187,30 +2189,252 @@ class _DoctorViewState extends State<DoctorView> {
   }
 }
 
-class PdfPreview extends StatelessWidget {
+// ---------- Visit report (step 9: real PDF from real records) ----------
+
+/// Render the on-screen waveform painter to PNG bytes for the PDF,
+/// so the printed curve is the same one the app displays.
+Future<Uint8List?> _waveformPng(List<double> series) async {
+  try {
+    final rec = PictureRecorder();
+    final canvas = Canvas(rec, const Rect.fromLTWH(0, 0, 900, 300));
+    _WavePainter(series).paint(canvas, const Size(900, 300));
+    final img = await rec.endRecording().toImage(900, 300);
+    final data = await img.toByteData(format: ImageByteFormat.png);
+    return data?.buffer.asUint8List();
+  } catch (_) {
+    return null;
+  }
+}
+
+class PdfPreview extends StatefulWidget {
   const PdfPreview({super.key});
+  @override
+  State<PdfPreview> createState() => _PdfPreviewState();
+}
+
+class _PdfPreviewState extends State<PdfPreview> {
+  bool loading = true;
+  bool generating = false;
+  ReportData? data;
+  List<StoredNote> notes = const [];
+  List<StoredAttack> attacks = const [];
+  Map<String, dynamic> checkins = const {};
+  List<StoredDhi> dhi = const [];
+  CaptureAnalysis? repWave;
+  StoredAttack? repAttack;
+  Uint8List? fontBytes;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final a = await loadAttacks();
+    final c = await loadCheckins();
+    final n = await loadNotes();
+    final d = await loadDhiResults();
+    Uint8List? fb;
+    try {
+      fb = (await rootBundle.load('assets/fonts/NotoSansCJK-Subset.ttf'))
+          .buffer
+          .asUint8List();
+    } catch (_) {}
+    // Representative waveform: the newest attack that has a stored
+    // frame series, re-analysed from disk like the detail page does.
+    CaptureAnalysis? wave;
+    StoredAttack? waveAttack;
+    try {
+      final dir = await mediaProtoDir();
+      for (final atk in a) {
+        final f = File('${dir.path}/${atk.stamp}.wave.json');
+        if (!await f.exists()) continue;
+        final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+        final frames = [
+          for (final e in (j['series'] as List))
+            frameFromJson(e as Map<String, dynamic>)
+        ];
+        if (frames.length < 10) continue;
+        wave = analyzeCapture(frames);
+        waveAttack = atk;
+        break;
+      }
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      attacks = a;
+      checkins = c;
+      notes = n;
+      dhi = d;
+      fontBytes = fb;
+      repWave = wave;
+      repAttack = waveAttack;
+      data = buildReportData(
+          attacks: a, checkins: c, notes: n, dhiResults: d);
+      loading = false;
+    });
+  }
+
+  ReportStrings _strings(S s, ReportData d, String locale) {
+    final dfDay = DateFormat.yMMMd(locale);
+    String factLine(StoredAttack a) => [
+          if (a.severity > 0) '${s.severityLabel}: ${a.severity}/5',
+          '${s.triggerLabel}: ${triggerLabel(s, a.triggerKey)}',
+          '${s.recorderLabel}: ${recorderLabel(s, a.recorderKey)}',
+          if (a.durationKey.isNotEmpty)
+            '${s.howLongLast}: ${durationLabel(s, a.durationKey)}',
+          if (a.symptomKeys.isNotEmpty)
+            '${s.otherSymptoms}: ${a.symptomKeys.map((k) => symptomLabel(s, k)).join(' · ')}',
+        ].join(' · ');
+    String waveLine(StoredAttack a) {
+      final w = a.waveSummary;
+      if (w == null) return '';
+      final tri = switch (w['tri_display']) {
+        'suspectedNystagmus' => s.triSuspected,
+        'notSeen' => s.triNoneSeen,
+        _ => s.waveInsufficient,
+      };
+      return '$tri · ${s.waveBeats}: ${w['beats_h']} · '
+          '${s.irisTestFps}: ${(w['fps'] as num?)?.toStringAsFixed(1) ?? '-'} · '
+          '${s.irisTestSigma}: ${(w['sigma_u_h'] as num?)?.toStringAsFixed(4) ?? '-'} u';
+    }
+
+    return ReportStrings(
+      appName: s.appTitle,
+      overview: s.repOverview,
+      periodLine: d.attacks.isEmpty
+          ? ''
+          : s.repPeriod(dfDay.format(d.attacks.last.startedAt),
+              dfDay.format(d.attacks.first.startedAt)),
+      countsLine: s.repCounts(d.attacks.length, d.checkinDays, d.dizzyDays),
+      listTitle: s.repList,
+      waveTitle: s.repWave,
+      dhiTitle: s.repDhi,
+      notesTitle: s.repNotes,
+      disclaimer: s.repDisclaimer,
+      empty: s.repEmpty,
+      factLine: factLine,
+      waveLine: waveLine,
+      dhiLine: (dd) =>
+          '${dfDay.format(DateTime.fromMillisecondsSinceEpoch(dd.ts))} · ${s.dhiTotal}: ${dd.total} / 100',
+    );
+  }
+
+  Future<void> _generate() async {
+    final d = data;
+    if (d == null || fontBytes == null || generating) return;
+    setState(() => generating = true);
+    try {
+      final s = S.of(context);
+      final locale = Localizations.localeOf(context).toString();
+      final png =
+          repWave == null ? null : await _waveformPng(repWave!.seriesH);
+      final caption = repAttack == null
+          ? null
+          : DateFormat.yMMMd(locale).add_Hm().format(repAttack!.startedAt);
+      final bytes = await buildReportPdf(d, _strings(s, d, locale),
+          fontBytes: fontBytes!, locale: locale, wavePng: png, waveCaption: caption);
+      await Printing.sharePdf(bytes: bytes, filename: 'dizzy-today-report.pdf');
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(S.of(context).repEmpty)));
+      }
+    }
+    if (mounted) setState(() => generating = false);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final locale = Localizations.localeOf(context).toString();
+    final d = data;
     return Scaffold(
       appBar: AppBar(title: Text(s.pdfTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(border: Border.all(color: Colors.grey), borderRadius: BorderRadius.circular(8)),
-            child: Text(s.pdfBody, style: const TextStyle(fontSize: 17)),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.icon(
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(s.shareSnack))),
-            icon: const Icon(Icons.share),
-            label: Text(s.shareReport, style: const TextStyle(fontSize: 19)),
-          ),
-        ],
-      ),
+      body: loading || d == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                Text(s.repDisclaimer,
+                    style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.repOverview,
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 6),
+                        if (d.attacks.isNotEmpty)
+                          Text(
+                              _strings(s, d, locale).periodLine,
+                              style: const TextStyle(fontSize: 15)),
+                        Text(_strings(s, d, locale).countsLine,
+                            style: const TextStyle(fontSize: 15)),
+                        if (d.latestDhi != null) ...[
+                          const SizedBox(height: 6),
+                          Text(_strings(s, d, locale).dhiLine(d.latestDhi!),
+                              style: const TextStyle(fontSize: 15)),
+                        ],
+                        if (d.isEmpty)
+                          Text(s.repEmpty,
+                              style: const TextStyle(fontSize: 15)),
+                      ],
+                    ),
+                  ),
+                ),
+                if (repWave != null) ...[
+                  const SizedBox(height: 12),
+                  WaveCard(wave: repWave!),
+                ],
+                if (notes.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(s.repNotes,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.bold)),
+                  ...notes.map((n) => SwitchListTile(
+                        title: Text(n.title.isEmpty ? n.body : n.title,
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                            DateFormat.yMMMd(locale).format(
+                                DateTime.fromMillisecondsSinceEpoch(n.ts)),
+                            style: const TextStyle(fontSize: 13)),
+                        value: n.includeInReport,
+                        onChanged: (v) async {
+                          final updated = [
+                            for (final x in notes)
+                              x.ts == n.ts
+                                  ? x.copyWith(includeInReport: v)
+                                  : x
+                          ];
+                          await saveAllNotes(updated);
+                          if (!mounted) return;
+                          setState(() {
+                            notes = updated;
+                            data = buildReportData(
+                                attacks: attacks,
+                                checkins: checkins,
+                                notes: updated,
+                                dhiResults: dhi);
+                          });
+                        },
+                      )),
+                ],
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed:
+                      generating || fontBytes == null ? null : _generate,
+                  icon: const Icon(Icons.share),
+                  label: Text(s.shareReport,
+                      style: const TextStyle(fontSize: 19)),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -2502,6 +2726,32 @@ class _DhiPageState extends State<DhiPage> {
   final List<int?> answers = List.filled(25, null);
   bool saved = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // Results persist on disk (record_store); merge anything this
+    // session has not seen into the shared list, newest first.
+    loadDhiResults().then((disk) {
+      if (disk.isEmpty || !mounted) return;
+      final have = dhiResults.map((r) => r.at.millisecondsSinceEpoch).toSet();
+      var changed = false;
+      for (final d in disk) {
+        if (have.add(d.ts)) {
+          dhiResults.add((
+            at: DateTime.fromMillisecondsSinceEpoch(d.ts),
+            total: d.total,
+            answers: d.answers,
+          ));
+          changed = true;
+        }
+      }
+      if (changed) {
+        dhiResults.sort((a, b) => b.at.compareTo(a.at));
+        setState(() {});
+      }
+    });
+  }
+
   int get answered => answers.where((a) => a != null).length;
   int get total => answers.fold(0, (sum, a) => sum + (a ?? 0));
 
@@ -2558,10 +2808,16 @@ class _DhiPageState extends State<DhiPage> {
                   ? null
                   : () {
                       setState(() {
-                        dhiResults.insert(0, (
+                        final rec = (
                           at: DateTime.now(),
                           total: total,
                           answers: answers.map((a) => a!).toList(),
+                        );
+                        dhiResults.insert(0, rec);
+                        saveDhiResult(StoredDhi(
+                          ts: rec.at.millisecondsSinceEpoch,
+                          total: rec.total,
+                          answers: rec.answers,
                         ));
                         saved = true;
                       });

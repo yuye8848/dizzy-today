@@ -738,6 +738,40 @@ class SZh extends S {
 
   @override
   String get waveValid => '有效';
+
+  @override
+  String get repOverview => '概览';
+
+  @override
+  String repPeriod(String from, String to) {
+    return '记录期间：$from 至 $to';
+  }
+
+  @override
+  String repCounts(int attacks, int checkins, int dizzy) {
+    return '发作 $attacks 次 · 打卡 $checkins 天 · 晕日 $dizzy 天';
+  }
+
+  @override
+  String get repList => '发作记录';
+
+  @override
+  String get repWave => '代表性发作波形';
+
+  @override
+  String get repDhi => '头晕障碍量表（DHI）记录';
+
+  @override
+  String get repNotes => '随附笔记';
+
+  @override
+  String get repDisclaimer => '本报告为患者自行记录的辅助材料，不含诊断结论。';
+
+  @override
+  String get repEmpty => '暂无记录。';
+
+  @override
+  String get repNoteToggle => '纳入就诊报告';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1473,4 +1507,38 @@ class SZhHant extends SZh {
 
   @override
   String get waveValid => '有效';
+
+  @override
+  String get repOverview => '概覽';
+
+  @override
+  String repPeriod(String from, String to) {
+    return '記錄期間：$from 至 $to';
+  }
+
+  @override
+  String repCounts(int attacks, int checkins, int dizzy) {
+    return '發作 $attacks 次 · 打卡 $checkins 天 · 暈日 $dizzy 天';
+  }
+
+  @override
+  String get repList => '發作記錄';
+
+  @override
+  String get repWave => '代表性發作波形';
+
+  @override
+  String get repDhi => '頭暈障礙量表（DHI）記錄';
+
+  @override
+  String get repNotes => '隨附筆記';
+
+  @override
+  String get repDisclaimer => '本報告為患者自行記錄的輔助材料，不含診斷結論。';
+
+  @override
+  String get repEmpty => '暫無記錄。';
+
+  @override
+  String get repNoteToggle => '納入就診報告';
 }

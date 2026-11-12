@@ -772,4 +772,39 @@ class SKo extends S {
 
   @override
   String get waveValid => 'valid';
+
+  @override
+  String get repOverview => 'Overview';
+
+  @override
+  String repPeriod(String from, String to) {
+    return 'Records from $from to $to';
+  }
+
+  @override
+  String repCounts(int attacks, int checkins, int dizzy) {
+    return 'Attacks: $attacks · Check-in days: $checkins · Dizzy days: $dizzy';
+  }
+
+  @override
+  String get repList => 'Attack records';
+
+  @override
+  String get repWave => 'Representative attack waveform';
+
+  @override
+  String get repDhi => 'Dizziness Handicap Inventory (DHI)';
+
+  @override
+  String get repNotes => 'Attached notes';
+
+  @override
+  String get repDisclaimer =>
+      'Patient-recorded aid for the treating clinician. It contains no diagnostic conclusion.';
+
+  @override
+  String get repEmpty => 'No records yet.';
+
+  @override
+  String get repNoteToggle => 'Include in report';
 }

@@ -304,5 +304,38 @@
   "doctorSummaryReal": "{count} recorded attacks",
   "notesEmpty": "No notes yet. Tap + to write the first one.",
   "waveFrames": "Frames",
-  "waveValid": "valid"
+  "waveValid": "valid",
+  "repOverview": "Overview",
+  "repPeriod": "Records from {from} to {to}",
+  "repCounts": "Attacks: {attacks} · Check-in days: {checkins} · Dizzy days: {dizzy}",
+  "repList": "Attack records",
+  "repWave": "Representative attack waveform",
+  "repDhi": "Dizziness Handicap Inventory (DHI)",
+  "repNotes": "Attached notes",
+  "repDisclaimer": "Patient-recorded aid for the treating clinician. It contains no diagnostic conclusion.",
+  "repEmpty": "No records yet.",
+  "repNoteToggle": "Include in report",
+  "@repPeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "@repCounts": {
+    "placeholders": {
+      "attacks": {
+        "type": "int"
+      },
+      "checkins": {
+        "type": "int"
+      },
+      "dizzy": {
+        "type": "int"
+      }
+    }
+  }
 }

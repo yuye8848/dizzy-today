@@ -328,15 +328,84 @@
   "waveGated": "Waveform only: the light or frame rate was below the level needed for a reading",
   "trigNone": "Not specified",
   "shareMsgNoSev": "Dizzy Today? attack record - {date}\nTrigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).",
-  "@shareMsgNoSev": {"placeholders": {"date": {"type": "String"}, "trigger": {"type": "String"}}},
+  "@shareMsgNoSev": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "trigger": {
+        "type": "String"
+      }
+    }
+  },
   "doctorLineNoSev": "{date} — severity not rated",
-  "@doctorLineNoSev": {"placeholders": {"date": {"type": "String"}}},
+  "@doctorLineNoSev": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "demoDataNote": "Demo data — attacks you record will appear here.",
   "monthSummaryReal": "This month: {n} attacks · {dizzy} dizzy days · {checkins} check-ins\nTop triggers: {triggers}",
-  "@monthSummaryReal": {"placeholders": {"n": {"type": "int"}, "dizzy": {"type": "int"}, "checkins": {"type": "int"}, "triggers": {"type": "String"}}},
+  "@monthSummaryReal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "dizzy": {
+        "type": "int"
+      },
+      "checkins": {
+        "type": "int"
+      },
+      "triggers": {
+        "type": "String"
+      }
+    }
+  },
   "doctorSummaryReal": "{count} recorded attacks",
-  "@doctorSummaryReal": {"placeholders": {"count": {"type": "int"}}},
+  "@doctorSummaryReal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "notesEmpty": "No notes yet. Tap + to write the first one.",
   "waveFrames": "Frames",
-  "waveValid": "valid"
+  "waveValid": "valid",
+  "repOverview": "Overview",
+  "repPeriod": "Records from {from} to {to}",
+  "repCounts": "Attacks: {attacks} · Check-in days: {checkins} · Dizzy days: {dizzy}",
+  "repList": "Attack records",
+  "repWave": "Representative attack waveform",
+  "repDhi": "Dizziness Handicap Inventory (DHI)",
+  "repNotes": "Attached notes",
+  "repDisclaimer": "Patient-recorded aid for the treating clinician. It contains no diagnostic conclusion.",
+  "repEmpty": "No records yet.",
+  "repNoteToggle": "Include in report",
+  "@repPeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "@repCounts": {
+    "placeholders": {
+      "attacks": {
+        "type": "int"
+      },
+      "checkins": {
+        "type": "int"
+      },
+      "dizzy": {
+        "type": "int"
+      }
+    }
+  }
 }

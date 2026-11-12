@@ -231,5 +231,38 @@
   "doctorSummaryReal": "共 {count} 次發作記錄",
   "notesEmpty": "還沒有筆記。點右上角寫第一條。",
   "waveFrames": "總幀數",
-  "waveValid": "有效"
+  "waveValid": "有效",
+  "repOverview": "概覽",
+  "repPeriod": "記錄期間：{from} 至 {to}",
+  "repCounts": "發作 {attacks} 次 · 打卡 {checkins} 天 · 暈日 {dizzy} 天",
+  "repList": "發作記錄",
+  "repWave": "代表性發作波形",
+  "repDhi": "頭暈障礙量表（DHI）記錄",
+  "repNotes": "隨附筆記",
+  "repDisclaimer": "本報告為患者自行記錄的輔助材料，不含診斷結論。",
+  "repEmpty": "暫無記錄。",
+  "repNoteToggle": "納入就診報告",
+  "@repPeriod": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "@repCounts": {
+    "placeholders": {
+      "attacks": {
+        "type": "int"
+      },
+      "checkins": {
+        "type": "int"
+      },
+      "dizzy": {
+        "type": "int"
+      }
+    }
+  }
 }

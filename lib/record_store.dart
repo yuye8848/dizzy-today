@@ -241,6 +241,23 @@ class StoredNote {
         body: j['body'] as String? ?? '',
         includeInReport: j['include_in_report'] as bool? ?? false,
       );
+
+  StoredNote copyWith({bool? includeInReport}) => StoredNote(
+        ts: ts,
+        title: title,
+        body: body,
+        includeInReport: includeInReport ?? this.includeInReport,
+      );
+}
+
+/// Rewrite the whole notes file (used by the report page's
+/// include-in-report toggles, step 9).
+Future<void> saveAllNotes(List<StoredNote> notes) async {
+  try {
+    final dir = await appDocsDir();
+    await File('${dir.path}/notes.json')
+        .writeAsString(jsonEncode(notes.map((e) => e.toJson()).toList()));
+  } catch (_) {}
 }
 
 Future<List<StoredNote>> loadNotes() async {
@@ -364,4 +381,62 @@ Future<List<StoredAttack>> loadAttacksFrom(Directory dir) async {
   final out = byStamp.values.toList()
     ..sort((a, b) => b.stamp.compareTo(a.stamp));
   return out;
+}
+
+// ---------- DHI questionnaire results ----------
+//
+// Through build13 the DHI page kept results in a top-level in-memory
+// list: answers vanished on app restart even though the product
+// treats the DHI as a record that can travel into the visit report.
+// Persisted here in the same JSON-on-disk style as check-ins/notes.
+// The app stores the raw total only - no grading, no interpretation
+// (spec: record-type questionnaire).
+
+class StoredDhi {
+  final int ts; // ms epoch
+  final int total; // 0..100 raw score
+  final List<int> answers; // 25 items, 0/2/4
+  const StoredDhi({required this.ts, required this.total, required this.answers});
+
+  Map<String, dynamic> toJson() => {'ts': ts, 'total': total, 'answers': answers};
+
+  static StoredDhi fromJson(Map<String, dynamic> j) => StoredDhi(
+        ts: j['ts'] as int? ?? 0,
+        total: j['total'] as int? ?? 0,
+        answers: (j['answers'] as List? ?? []).map((e) => (e as num).toInt()).toList(),
+      );
+}
+
+Future<List<StoredDhi>> loadDhiResults() async {
+  try {
+    return await loadDhiResultsFrom(await appDocsDir());
+  } catch (_) {
+    return [];
+  }
+}
+
+Future<List<StoredDhi>> loadDhiResultsFrom(Directory dir) async {
+  try {
+    final f = File('${dir.path}/dhi_results.json');
+    if (!await f.exists()) return [];
+    final j = jsonDecode(await f.readAsString());
+    if (j is! List) return [];
+    return j
+        .whereType<Map<String, dynamic>>()
+        .map(StoredDhi.fromJson)
+        .toList()
+      ..sort((a, b) => b.ts.compareTo(a.ts));
+  } catch (_) {
+    return [];
+  }
+}
+
+Future<void> saveDhiResult(StoredDhi r) async {
+  try {
+    final dir = await appDocsDir();
+    final all = await loadDhiResultsFrom(dir);
+    all.insert(0, r);
+    await File('${dir.path}/dhi_results.json')
+        .writeAsString(jsonEncode(all.map((e) => e.toJson()).toList()));
+  } catch (_) {}
 }

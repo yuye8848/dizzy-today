@@ -1505,6 +1505,66 @@ abstract class S {
   /// In en, this message translates to:
   /// **'valid'**
   String get waveValid;
+
+  /// No description provided for @repOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get repOverview;
+
+  /// No description provided for @repPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Records from {from} to {to}'**
+  String repPeriod(String from, String to);
+
+  /// No description provided for @repCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks: {attacks} · Check-in days: {checkins} · Dizzy days: {dizzy}'**
+  String repCounts(int attacks, int checkins, int dizzy);
+
+  /// No description provided for @repList.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack records'**
+  String get repList;
+
+  /// No description provided for @repWave.
+  ///
+  /// In en, this message translates to:
+  /// **'Representative attack waveform'**
+  String get repWave;
+
+  /// No description provided for @repDhi.
+  ///
+  /// In en, this message translates to:
+  /// **'Dizziness Handicap Inventory (DHI)'**
+  String get repDhi;
+
+  /// No description provided for @repNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Attached notes'**
+  String get repNotes;
+
+  /// No description provided for @repDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient-recorded aid for the treating clinician. It contains no diagnostic conclusion.'**
+  String get repDisclaimer;
+
+  /// No description provided for @repEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records yet.'**
+  String get repEmpty;
+
+  /// No description provided for @repNoteToggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Include in report'**
+  String get repNoteToggle;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
