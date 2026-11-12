@@ -1459,10 +1459,17 @@ Widget attackCard(BuildContext context, S s, Attack a, {bool newest = false}) {
                     if (a.severity > 0) ...[
                       severityDots(a.severity),
                       const SizedBox(width: 8),
-                      Text('${s.severityLabel} ${a.severity}/5', style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                    ],
-                    if (newest) ...[
+                      // Expanded + ellipsis: this row overflowed by
+                      // 41 px on the user's phone when the newest
+                      // badge shared it (screenshot 2026-11-12).
+                      Expanded(
+                        child: Text('${s.severityLabel} ${a.severity}/5',
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                      ),
+                    ] else if (newest)
                       const Spacer(),
+                    if (newest) ...[
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(color: const Color(0xFFE64B35), borderRadius: BorderRadius.circular(20)),
