@@ -1493,6 +1493,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'No notes yet. Tap + to write the first one.'**
   String get notesEmpty;
+
+  /// No description provided for @waveFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Frames'**
+  String get waveFrames;
+
+  /// No description provided for @waveValid.
+  ///
+  /// In en, this message translates to:
+  /// **'valid'**
+  String get waveValid;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

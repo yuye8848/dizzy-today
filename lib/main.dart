@@ -1644,7 +1644,7 @@ class WaveCard extends StatelessWidget {
             ],
             const SizedBox(height: 6),
             Text(
-              '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaU.toStringAsFixed(4)} u',
+              '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaU.toStringAsFixed(4)} u · ${s.waveFrames}: ${wave.frameCount} · ${s.waveValid}: ${(wave.validFractionH * 100).round()}%',
               style: const TextStyle(fontSize: 13, color: Colors.grey),
             ),
           ],

@@ -69,7 +69,7 @@
   "learnGuideSub": "操作指南",
   "learnNotices": "注意事项",
   "learnNoticesSub": "这个应用能做什么、不能做什么",
-  "learnRedFlags": "红旗症状 — 何时拨打急救电话",
+  "learnRedFlags": "这些情况要马上打急救电话",
   "learnRedFlagsSub": "健康教育，不是分诊判定",
   "learnSafety": "发作期间的安全",
   "learnSafetySub": "防跌倒",
@@ -184,7 +184,7 @@
   "lowLightOn": "低光辅助已开 — 屏幕正在为眼睛补光",
   "seekCareTitle": "请及时就医",
   "seekCareBody": "本应用只做记录，不能诊断、不能治疗。如果头晕同时出现一侧肢体无力或麻木、说话不清、看东西重影、剧烈头痛、胸痛、晕倒，或者站不稳、走不了路，请立即拨打 120 或前往医院，不要只顾着录制。",
-  "recordSeekCare": "出现肢体无力、说话不清、剧烈头痛、晕倒等红旗症状？请立即拨打 120，不要只顾录制。",
+  "recordSeekCare": "出现肢体无力、说话不清、剧烈头痛、晕倒等情况？请立即拨打 120，不要只顾录制。",
   "learnTips": "小讲堂",
   "learnTipsSub": "一句话小知识，晕与不晕都能看",
   "dailyTip": "每日一则",
@@ -229,5 +229,7 @@
   "demoDataNote": "演示数据——你录下的发作会显示在这里。",
   "monthSummaryReal": "本月：{n} 次发作 · {dizzy} 个晕日 · {checkins} 次打卡\n主要诱因：{triggers}",
   "doctorSummaryReal": "共 {count} 次发作记录",
-  "notesEmpty": "还没有笔记。点右上角写第一条。"
+  "notesEmpty": "还没有笔记。点右上角写第一条。",
+  "waveFrames": "总帧数",
+  "waveValid": "有效"
 }

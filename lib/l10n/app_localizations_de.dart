@@ -766,4 +766,10 @@ class SDe extends S {
 
   @override
   String get notesEmpty => 'No notes yet. Tap + to write the first one.';
+
+  @override
+  String get waveFrames => 'Frames';
+
+  @override
+  String get waveValid => 'valid';
 }

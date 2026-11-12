@@ -69,7 +69,7 @@
   "learnGuideSub": "操作指南",
   "learnNotices": "注意事項",
   "learnNoticesSub": "這個應用能做什麼、不能做什麼",
-  "learnRedFlags": "紅旗症狀 — 何時撥打急救電話",
+  "learnRedFlags": "這些情況要馬上打急救電話",
   "learnRedFlagsSub": "健康教育，不是分診判定",
   "learnSafety": "發作期間的安全",
   "learnSafetySub": "防跌倒",
@@ -184,7 +184,7 @@
   "lowLightOn": "低光輔助已開 — 屏幕正在為眼睛補光",
   "seekCareTitle": "請及時就醫",
   "seekCareBody": "本應用只做記錄，不能診斷、不能治療。如果頭暈同時出現一側肢體無力或麻木、說話不清、看東西重影、劇烈頭痛、胸痛、暈倒，或者站不穩、走不了路，請立即撥打 120 或前往醫院，不要只顧著錄製。",
-  "recordSeekCare": "出現肢體無力、說話不清、劇烈頭痛、暈倒等紅旗症狀？請立即撥打 120，不要只顧錄製。",
+  "recordSeekCare": "出現肢體無力、說話不清、劇烈頭痛、暈倒等情況？請立即撥打 120，不要只顧錄製。",
   "learnTips": "小講堂",
   "learnTipsSub": "一句話小知識，暈與不暈都能看",
   "dailyTip": "每日一則",
@@ -229,5 +229,7 @@
   "demoDataNote": "演示數據——你錄下的發作會顯示在這裡。",
   "monthSummaryReal": "本月：{n} 次發作 · {dizzy} 個暈日 · {checkins} 次打卡\n主要誘因：{triggers}",
   "doctorSummaryReal": "共 {count} 次發作記錄",
-  "notesEmpty": "還沒有筆記。點右上角寫第一條。"
+  "notesEmpty": "還沒有筆記。點右上角寫第一條。",
+  "waveFrames": "總幀數",
+  "waveValid": "有效"
 }

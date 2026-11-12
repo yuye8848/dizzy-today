@@ -120,6 +120,13 @@ class CaptureAnalysis {
   final String gateReason; // ok | lowFps | highNoise | insufficientData
   final TriState displayTri; // raw verdict when allowed, else insufficientQuality
   final List<double> seriesH;
+  // Diagnostics (build13): on the user's phone two recordings in a
+  // row read sigma exactly 0.0000 with an abstention, which is the
+  // signature of the detector's low-valid-frames early exit - but
+  // the card showed neither the frame count nor the valid fraction,
+  // so the failing stage could not be told apart from the outside.
+  final int frameCount;
+  final double validFractionH;
   const CaptureAnalysis({
     required this.result,
     required this.fps,
@@ -128,6 +135,8 @@ class CaptureAnalysis {
     required this.gateReason,
     required this.displayTri,
     required this.seriesH,
+    required this.frameCount,
+    required this.validFractionH,
   });
 
   int get beatCount =>
@@ -157,6 +166,8 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> frames) {
     gateReason: reason,
     displayTri: allowed ? res.combined : TriState.insufficientQuality,
     seriesH: displaySeriesH(frames),
+    frameCount: frames.length,
+    validFractionH: res.horizontal.validFraction,
   );
 }
 
@@ -174,6 +185,7 @@ Map<String, dynamic> waveSidecar(
       'version': 1,
       'mode': mode,
       'frames': frames.length,
+      'valid_h': a.validFractionH,
       'fps': a.fps,
       'sigma_u_h': a.sigmaU,
       'gate': a.gateReason,

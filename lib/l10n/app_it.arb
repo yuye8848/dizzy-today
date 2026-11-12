@@ -302,5 +302,7 @@
   "demoDataNote": "Demo data — attacks you record will appear here.",
   "monthSummaryReal": "This month: {n} attacks · {dizzy} dizzy days · {checkins} check-ins\nTop triggers: {triggers}",
   "doctorSummaryReal": "{count} recorded attacks",
-  "notesEmpty": "No notes yet. Tap + to write the first one."
+  "notesEmpty": "No notes yet. Tap + to write the first one.",
+  "waveFrames": "Frames",
+  "waveValid": "valid"
 }

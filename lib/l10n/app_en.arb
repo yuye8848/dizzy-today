@@ -336,5 +336,7 @@
   "@monthSummaryReal": {"placeholders": {"n": {"type": "int"}, "dizzy": {"type": "int"}, "checkins": {"type": "int"}, "triggers": {"type": "String"}}},
   "doctorSummaryReal": "{count} recorded attacks",
   "@doctorSummaryReal": {"placeholders": {"count": {"type": "int"}}},
-  "notesEmpty": "No notes yet. Tap + to write the first one."
+  "notesEmpty": "No notes yet. Tap + to write the first one.",
+  "waveFrames": "Frames",
+  "waveValid": "valid"
 }

@@ -225,7 +225,7 @@ class SZh extends S {
   String get learnNoticesSub => '这个应用能做什么、不能做什么';
 
   @override
-  String get learnRedFlags => '红旗症状 — 何时拨打急救电话';
+  String get learnRedFlags => '这些情况要马上打急救电话';
 
   @override
   String get learnRedFlagsSub => '健康教育，不是分诊判定';
@@ -585,7 +585,7 @@ class SZh extends S {
       '本应用只做记录，不能诊断、不能治疗。如果头晕同时出现一侧肢体无力或麻木、说话不清、看东西重影、剧烈头痛、胸痛、晕倒，或者站不稳、走不了路，请立即拨打 120 或前往医院，不要只顾着录制。';
 
   @override
-  String get recordSeekCare => '出现肢体无力、说话不清、剧烈头痛、晕倒等红旗症状？请立即拨打 120，不要只顾录制。';
+  String get recordSeekCare => '出现肢体无力、说话不清、剧烈头痛、晕倒等情况？请立即拨打 120，不要只顾录制。';
 
   @override
   String get learnTips => '小讲堂';
@@ -732,6 +732,12 @@ class SZh extends S {
 
   @override
   String get notesEmpty => '还没有笔记。点右上角写第一条。';
+
+  @override
+  String get waveFrames => '总帧数';
+
+  @override
+  String get waveValid => '有效';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -954,7 +960,7 @@ class SZhHant extends SZh {
   String get learnNoticesSub => '這個應用能做什麼、不能做什麼';
 
   @override
-  String get learnRedFlags => '紅旗症狀 — 何時撥打急救電話';
+  String get learnRedFlags => '這些情況要馬上打急救電話';
 
   @override
   String get learnRedFlagsSub => '健康教育，不是分診判定';
@@ -1314,7 +1320,7 @@ class SZhHant extends SZh {
       '本應用只做記錄，不能診斷、不能治療。如果頭暈同時出現一側肢體無力或麻木、說話不清、看東西重影、劇烈頭痛、胸痛、暈倒，或者站不穩、走不了路，請立即撥打 120 或前往醫院，不要只顧著錄製。';
 
   @override
-  String get recordSeekCare => '出現肢體無力、說話不清、劇烈頭痛、暈倒等紅旗症狀？請立即撥打 120，不要只顧錄製。';
+  String get recordSeekCare => '出現肢體無力、說話不清、劇烈頭痛、暈倒等情況？請立即撥打 120，不要只顧錄製。';
 
   @override
   String get learnTips => '小講堂';
@@ -1461,4 +1467,10 @@ class SZhHant extends SZh {
 
   @override
   String get notesEmpty => '還沒有筆記。點右上角寫第一條。';
+
+  @override
+  String get waveFrames => '總幀數';
+
+  @override
+  String get waveValid => '有效';
 }
