@@ -226,5 +226,8 @@
   "trigNone": "未填写",
   "shareMsgNoSev": "「晕了吗」发作记录 — {date}\n可能诱因：{trigger}\n由「晕了吗」app 记录（如有录像见附件）。",
   "doctorLineNoSev": "{date} — 未评严重程度",
-  "demoDataNote": "演示数据——你录下的发作会显示在这里。"
+  "demoDataNote": "演示数据——你录下的发作会显示在这里。",
+  "monthSummaryReal": "本月：{n} 次发作 · {dizzy} 个晕日 · {checkins} 次打卡\n主要诱因：{triggers}",
+  "doctorSummaryReal": "共 {count} 次发作记录",
+  "notesEmpty": "还没有笔记。点右上角写第一条。"
 }

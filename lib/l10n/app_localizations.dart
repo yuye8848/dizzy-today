@@ -1475,6 +1475,24 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Demo data — attacks you record will appear here.'**
   String get demoDataNote;
+
+  /// No description provided for @monthSummaryReal.
+  ///
+  /// In en, this message translates to:
+  /// **'This month: {n} attacks · {dizzy} dizzy days · {checkins} check-ins\nTop triggers: {triggers}'**
+  String monthSummaryReal(int n, int dizzy, int checkins, String triggers);
+
+  /// No description provided for @doctorSummaryReal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} recorded attacks'**
+  String doctorSummaryReal(int count);
+
+  /// No description provided for @notesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No notes yet. Tap + to write the first one.'**
+  String get notesEmpty;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

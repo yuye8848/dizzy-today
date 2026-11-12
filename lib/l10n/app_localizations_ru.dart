@@ -753,4 +753,17 @@ class SRu extends S {
 
   @override
   String get demoDataNote => 'Demo data — attacks you record will appear here.';
+
+  @override
+  String monthSummaryReal(int n, int dizzy, int checkins, String triggers) {
+    return 'This month: $n attacks · $dizzy dizzy days · $checkins check-ins\nTop triggers: $triggers';
+  }
+
+  @override
+  String doctorSummaryReal(int count) {
+    return '$count recorded attacks';
+  }
+
+  @override
+  String get notesEmpty => 'No notes yet. Tap + to write the first one.';
 }

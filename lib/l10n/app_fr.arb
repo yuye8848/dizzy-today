@@ -299,5 +299,8 @@
   "trigNone": "Not specified",
   "shareMsgNoSev": "Dizzy Today? attack record - {date}\nTrigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).",
   "doctorLineNoSev": "{date} — severity not rated",
-  "demoDataNote": "Demo data — attacks you record will appear here."
+  "demoDataNote": "Demo data — attacks you record will appear here.",
+  "monthSummaryReal": "This month: {n} attacks · {dizzy} dizzy days · {checkins} check-ins\nTop triggers: {triggers}",
+  "doctorSummaryReal": "{count} recorded attacks",
+  "notesEmpty": "No notes yet. Tap + to write the first one."
 }

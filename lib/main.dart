@@ -10,6 +10,7 @@ import 'dart:ui' show PlatformDispatcher;
 import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:intl/intl.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
@@ -162,6 +163,7 @@ String triggerLabel(S s, String k) => switch (k) {
       'stress' => s.trigStress,
       'diet' => s.trigDiet,
       'weather' => s.trigWeather,
+      'skippedMeal' => s.trigSkippedMeal,
       'none' => s.trigNone,
       _ => k,
     };
@@ -178,6 +180,10 @@ String durationLabel(S s, String k) => switch (k) {
       'dur2' => s.dur2,
       'dur3' => s.dur3,
       'dur4' => s.dur4,
+      'justStarted' => s.durJustStarted,
+      'hour' => s.durHour,
+      'halfDay' => s.durHalfDay,
+      'allDay' => s.durAllDay,
       _ => s.trigNone,
     };
 
@@ -411,6 +417,50 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   String? todayState;
+  // Persisted check-ins (record_store). Through build11 todayState
+  // was memory-only, the streak was hardcoded 12 and the header date
+  // was a fixed string.
+  Map<String, dynamic> checkins = {};
+  bool ciLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    loadCheckins().then((all) {
+      if (!mounted) return;
+      final today = all[checkinDayKey(DateTime.now())];
+      setState(() {
+        checkins = all;
+        ciLoaded = true;
+        if (today is Map && today['state'] is String) {
+          todayState = today['state'] as String;
+        }
+      });
+    });
+  }
+
+  Future<void> _saveCheckin(Map<String, dynamic> entry) async {
+    final now = DateTime.now();
+    final full = {...entry, 'ts': now.millisecondsSinceEpoch};
+    setState(() {
+      checkins[checkinDayKey(now)] = full;
+      todayState = full['state'] as String?;
+    });
+    await saveCheckin(now, full);
+  }
+
+  String _todayLabel(BuildContext context) {
+    final n = DateTime.now();
+    final loc = Localizations.localeOf(context);
+    try {
+      final wd = DateFormat('EEEE', loc.toString()).format(n);
+      if (loc.languageCode == 'zh') return '${n.month} 月 ${n.day} 日，$wd';
+      return '$wd, ${DateFormat('MMMM d', loc.toString()).format(n)}';
+    } catch (_) {
+      return '${n.year}-${n.month}-${n.day}';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -421,14 +471,14 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(s.homeDate, style: const TextStyle(color: Colors.grey)),
+            Text(_todayLabel(context), style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 6),
             Text(s.dizzyTodayQ, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(s.streak(12)),
+            Text(ciLoaded ? s.streak(checkinStreak(checkins, DateTime.now())) : ''),
             const SizedBox(height: 24),
             if (todayState == null) ...[
-              _bigStateButton(s.notDizzy, const Color(0xFF4DBBD5), () => setState(() => todayState = 'none')),
+              _bigStateButton(s.notDizzy, const Color(0xFF4DBBD5), () => _saveCheckin({'state': 'none'})),
               _bigStateButton(s.aBitDizzy, const Color(0xFFE8A13A), () => _mildLog(context)),
               _bigStateButton(s.attack, const Color(0xFFE64B35), () => _startRecording(context)),
             ] else
@@ -522,48 +572,91 @@ class _HomePageState extends State<HomePage> {
 
   void _mildLog(BuildContext context) {
     final s = S.of(context);
+    var sev = 2.0;
+    var trig = '';
+    var dur = '';
     showModalBottomSheet(
       context: context,
-      builder: (_) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(s.mildTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Text(s.howStrong),
-            Slider(value: 2, min: 1, max: 5, divisions: 4, onChanged: (_) {}),
-            Text(s.possibleTrigger),
-            Wrap(spacing: 8, children: [
-              Chip(label: Text(s.trigPoorSleep)), Chip(label: Text(s.trigStress)),
-              Chip(label: Text(s.trigSkippedMeal)), Chip(label: Text(s.trigWeather)),
-            ]),
-            const SizedBox(height: 8),
-            Text(s.howLong),
-            Wrap(spacing: 8, children: [
-              Chip(label: Text(s.durJustStarted)), Chip(label: Text(s.durHour)),
-              Chip(label: Text(s.durHalfDay)), Chip(label: Text(s.durAllDay)),
-            ]),
-            TextButton.icon(
-              onPressed: () {
-                Navigator.pop(context);
-                setState(() => todayState = 'mild');
-                Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => const RecordPage(mode: 'baseline')));
-              },
-              icon: const Icon(Icons.videocam),
-              label: Text(s.alsoRecordEyes),
-            ),
-            const SizedBox(height: 4),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(context);
-                setState(() => todayState = 'mild');
-              },
-              child: Text(s.save, style: const TextStyle(fontSize: 19)),
-            ),
-          ],
+      builder: (_) => StatefulBuilder(
+        builder: (context, setSheet) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.mildTitle, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 12),
+              Text(s.howStrong),
+              // Through build11 this slider was wired to a no-op and
+              // the chips were inert - the mild log recorded nothing.
+              Slider(
+                  value: sev,
+                  min: 1,
+                  max: 5,
+                  divisions: 4,
+                  label: '${sev.round()}',
+                  onChanged: (v) => setSheet(() => sev = v)),
+              Text(s.possibleTrigger),
+              Wrap(spacing: 8, children: [
+                for (final (key, label) in [
+                  ('poorSleep', s.trigPoorSleep),
+                  ('stress', s.trigStress),
+                  ('skippedMeal', s.trigSkippedMeal),
+                  ('weather', s.trigWeather),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: trig == key,
+                    onSelected: (_) =>
+                        setSheet(() => trig = trig == key ? '' : key),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              Text(s.howLong),
+              Wrap(spacing: 8, children: [
+                for (final (key, label) in [
+                  ('justStarted', s.durJustStarted),
+                  ('hour', s.durHour),
+                  ('halfDay', s.durHalfDay),
+                  ('allDay', s.durAllDay),
+                ])
+                  ChoiceChip(
+                    label: Text(label),
+                    selected: dur == key,
+                    onSelected: (_) =>
+                        setSheet(() => dur = dur == key ? '' : key),
+                  ),
+              ]),
+              TextButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _saveCheckin({
+                    'state': 'mild',
+                    'severity': sev.round(),
+                    'trigger': trig,
+                    'duration': dur,
+                  });
+                  Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => const RecordPage(mode: 'baseline')));
+                },
+                icon: const Icon(Icons.videocam),
+                label: Text(s.alsoRecordEyes),
+              ),
+              const SizedBox(height: 4),
+              FilledButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                  _saveCheckin({
+                    'state': 'mild',
+                    'severity': sev.round(),
+                    'trigger': trig,
+                    'duration': dur,
+                  });
+                },
+                child: Text(s.save, style: const TextStyle(fontSize: 19)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -573,7 +666,7 @@ class _HomePageState extends State<HomePage> {
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const RecordPage()))
         .then((saved) {
-      if (saved == true) setState(() => todayState = 'attack');
+      if (saved == true) _saveCheckin({'state': 'attack'});
     });
   }
 }
@@ -1624,18 +1717,48 @@ class _ArchivePageState extends State<ArchivePage> {
   // Real records from the meta index (record_store). The demo list is
   // shown ONLY when no real recording exists yet, under a demo banner
   // - through build9 the demo list was all this page ever showed.
-  late final Future<List<StoredAttack>> _future = loadAttacks();
+  late final Future<(List<StoredAttack>, Map<String, dynamic>)> _future =
+      () async {
+    final r = await loadAttacks();
+    final c = await loadCheckins();
+    return (r, c);
+  }();
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.archiveTitle)),
-      body: FutureBuilder<List<StoredAttack>>(
+      body: FutureBuilder<(List<StoredAttack>, Map<String, dynamic>)>(
         future: _future,
         builder: (context, snap) {
-          final records = snap.data ?? const <StoredAttack>[];
+          final records = snap.data?.$1 ?? const <StoredAttack>[];
+          final checkins = snap.data?.$2 ?? const <String, dynamic>{};
           final demo = records.isEmpty;
+          // Monthly card: computed from the real records + check-ins
+          // whenever either exists (the static text has invented
+          // counts and is kept only for the empty demo state).
+          final now = DateTime.now();
+          bool inMonth(DateTime t) => t.year == now.year && t.month == now.month;
+          final monthRecords = records.where((r) => inMonth(r.startedAt)).toList();
+          final (ciCount, dizzyDays) = checkinMonthStats(checkins, now);
+          String topTriggers() {
+            final src = monthRecords.isNotEmpty ? monthRecords : records;
+            final freq = <String, int>{};
+            for (final r in src) {
+              if (r.triggerKey.isNotEmpty) {
+                freq[r.triggerKey] = (freq[r.triggerKey] ?? 0) + 1;
+              }
+            }
+            if (freq.isEmpty) return triggerLabel(s, 'none');
+            final keys = freq.keys.toList()
+              ..sort((a, b) => freq[b]!.compareTo(freq[a]!));
+            return keys.take(2).map((k) => triggerLabel(s, k)).join(', ');
+          }
+          final summaryText = (records.isEmpty && checkins.isEmpty)
+              ? s.monthSummary
+              : s.monthSummaryReal(
+                  monthRecords.length, dizzyDays, ciCount, topTriggers());
           final attacks = demo
               ? kAttacks
               : [for (final r in records) attackFromStored(r)];
@@ -1651,7 +1774,7 @@ class _ArchivePageState extends State<ArchivePage> {
                     children: [
                       const Icon(Icons.insights, color: Colors.white, size: 26),
                       const SizedBox(height: 8),
-                      Text(s.monthSummary,
+                      Text(summaryText,
                           style: const TextStyle(fontSize: 18, color: Colors.white, height: 1.45)),
                     ],
                   ),
@@ -2016,9 +2139,16 @@ class _DoctorViewState extends State<DoctorView> {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              Text(s.doctorPeriod, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              Text(s.doctorSummary, style: const TextStyle(fontSize: 20)),
+              if (demo) ...[
+                Text(s.doctorPeriod, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 8),
+                Text(s.doctorSummary, style: const TextStyle(fontSize: 20)),
+              ] else
+                // Real records: the header states only what the list
+                // below actually contains (the demo header claims a
+                // 3-month window and an adherence rate we do not have).
+                Text(s.doctorSummaryReal(attacks.length),
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
               if (demo) ...[
                 const SizedBox(height: 8),
                 Text('· ${s.demoDataNote}',
@@ -2132,32 +2262,69 @@ class _SosPageState extends State<SosPage> {
 }
 
 // ---------- notebook ----------
-class NotesPage extends StatelessWidget {
+class NotesPage extends StatefulWidget {
   const NotesPage({super.key});
+  @override
+  State<NotesPage> createState() => _NotesPageState();
+}
+
+class _NotesPageState extends State<NotesPage> {
+  late Future<List<StoredNote>> _future = loadNotes();
+
+  void _openEditor() {
+    Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const NoteEditorPage()))
+        .then((_) {
+      if (mounted) setState(() => _future = loadNotes());
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.notebook)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(s.notesPrivacy, style: const TextStyle(color: Colors.grey)),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.note_alt, size: 32),
-              title: Text(s.noteCardTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(s.noteCardSub),
-              onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const NoteEditorPage())),
-            ),
-          ),
-        ],
+      body: FutureBuilder<List<StoredNote>>(
+        future: _future,
+        builder: (context, snap) {
+          final notes = snap.data ?? const <StoredNote>[];
+          return ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Text(s.notesPrivacy, style: const TextStyle(color: Colors.grey)),
+              const SizedBox(height: 12),
+              if (notes.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text(s.notesEmpty,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.grey, fontSize: 16)),
+                ),
+              // Real saved notes, newest first (through build11 this
+              // page showed one static sample card and the editor
+              // discarded its text on save).
+              for (final n in notes)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.note_alt, size: 32),
+                    title: Text(
+                        n.title.isNotEmpty
+                            ? n.title
+                            : n.body.split('\n').first,
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(
+                      n.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+        onPressed: _openEditor,
         icon: const Icon(Icons.edit),
         label: Text(s.newNote),
       ),
@@ -2165,8 +2332,23 @@ class NotesPage extends StatelessWidget {
   }
 }
 
-class NoteEditorPage extends StatelessWidget {
+class NoteEditorPage extends StatefulWidget {
   const NoteEditorPage({super.key});
+  @override
+  State<NoteEditorPage> createState() => _NoteEditorPageState();
+}
+
+class _NoteEditorPageState extends State<NoteEditorPage> {
+  final _title = TextEditingController();
+  final _body = TextEditingController();
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _body.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -2178,11 +2360,13 @@ class NoteEditorPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
+              controller: _title,
               decoration: InputDecoration(labelText: s.noteTitleField, border: const OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             Expanded(
               child: TextField(
+                controller: _body,
                 maxLines: null,
                 expands: true,
                 textAlignVertical: TextAlignVertical.top,
@@ -2197,7 +2381,17 @@ class NoteEditorPage extends StatelessWidget {
             Text(s.noteLinkNote, style: const TextStyle(color: Colors.grey, fontSize: 14)),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () {
+              onPressed: () async {
+                final title = _title.text.trim();
+                final body = _body.text.trim();
+                if (title.isNotEmpty || body.isNotEmpty) {
+                  await appendNote(StoredNote(
+                    ts: DateTime.now().millisecondsSinceEpoch,
+                    title: title,
+                    body: body,
+                  ));
+                }
+                if (!context.mounted) return;
                 Navigator.of(context).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(s.noteSaved)));

@@ -331,5 +331,10 @@
   "@shareMsgNoSev": {"placeholders": {"date": {"type": "String"}, "trigger": {"type": "String"}}},
   "doctorLineNoSev": "{date} — severity not rated",
   "@doctorLineNoSev": {"placeholders": {"date": {"type": "String"}}},
-  "demoDataNote": "Demo data — attacks you record will appear here."
+  "demoDataNote": "Demo data — attacks you record will appear here.",
+  "monthSummaryReal": "This month: {n} attacks · {dizzy} dizzy days · {checkins} check-ins\nTop triggers: {triggers}",
+  "@monthSummaryReal": {"placeholders": {"n": {"type": "int"}, "dizzy": {"type": "int"}, "checkins": {"type": "int"}, "triggers": {"type": "String"}}},
+  "doctorSummaryReal": "{count} recorded attacks",
+  "@doctorSummaryReal": {"placeholders": {"count": {"type": "int"}}},
+  "notesEmpty": "No notes yet. Tap + to write the first one."
 }

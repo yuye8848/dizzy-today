@@ -226,5 +226,8 @@
   "trigNone": "未填寫",
   "shareMsgNoSev": "「暈了嗎」發作記錄 — {date}\n可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
   "doctorLineNoSev": "{date} — 未評嚴重程度",
-  "demoDataNote": "演示數據——你錄下的發作會顯示在這裡。"
+  "demoDataNote": "演示數據——你錄下的發作會顯示在這裡。",
+  "monthSummaryReal": "本月：{n} 次發作 · {dizzy} 個暈日 · {checkins} 次打卡\n主要誘因：{triggers}",
+  "doctorSummaryReal": "共 {count} 次發作記錄",
+  "notesEmpty": "還沒有筆記。點右上角寫第一條。"
 }

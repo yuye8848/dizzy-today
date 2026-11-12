@@ -719,6 +719,19 @@ class SZh extends S {
 
   @override
   String get demoDataNote => '演示数据——你录下的发作会显示在这里。';
+
+  @override
+  String monthSummaryReal(int n, int dizzy, int checkins, String triggers) {
+    return '本月：$n 次发作 · $dizzy 个晕日 · $checkins 次打卡\n主要诱因：$triggers';
+  }
+
+  @override
+  String doctorSummaryReal(int count) {
+    return '共 $count 次发作记录';
+  }
+
+  @override
+  String get notesEmpty => '还没有笔记。点右上角写第一条。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1435,4 +1448,17 @@ class SZhHant extends SZh {
 
   @override
   String get demoDataNote => '演示數據——你錄下的發作會顯示在這裡。';
+
+  @override
+  String monthSummaryReal(int n, int dizzy, int checkins, String triggers) {
+    return '本月：$n 次發作 · $dizzy 個暈日 · $checkins 次打卡\n主要誘因：$triggers';
+  }
+
+  @override
+  String doctorSummaryReal(int count) {
+    return '共 $count 次發作記錄';
+  }
+
+  @override
+  String get notesEmpty => '還沒有筆記。點右上角寫第一條。';
 }

@@ -136,6 +136,145 @@ Future<Directory> mediaProtoDir() async {
   return Directory('${dir.path}/media/proto');
 }
 
+Future<Directory> appDocsDir() => getApplicationDocumentsDirectory();
+
+// ---------- daily check-ins ----------
+//
+// Through build11 the three-state check-in lived only in widget
+// state: the streak on the home page was a hardcoded 12, the mild
+// log's slider was wired to nothing, and nothing survived an app
+// restart. Check-ins now persist as one JSON object keyed by day:
+//   {"2026-11-12": {"state": "none|mild|attack", "severity": 1-5,
+//                   "trigger": "<key>", "duration": "<key>", "ts": ms}}
+// state 'attack' is written when a recording is actually saved.
+
+String checkinDayKey(DateTime t) =>
+    '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+
+Future<Map<String, dynamic>> loadCheckins() async {
+  try {
+    return await loadCheckinsFrom(await appDocsDir());
+  } catch (_) {
+    return {};
+  }
+}
+
+Future<Map<String, dynamic>> loadCheckinsFrom(Directory dir) async {
+  try {
+    final f = File('${dir.path}/checkins.json');
+    if (!await f.exists()) return {};
+    final j = jsonDecode(await f.readAsString());
+    return j is Map<String, dynamic> ? j : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+Future<void> saveCheckin(DateTime day, Map<String, dynamic> entry) async {
+  try {
+    final dir = await appDocsDir();
+    final all = await loadCheckinsFrom(dir);
+    all[checkinDayKey(day)] = entry;
+    await File('${dir.path}/checkins.json').writeAsString(jsonEncode(all));
+  } catch (_) {}
+}
+
+/// Consecutive checked-in days ending today (or yesterday, when
+/// today has no check-in yet - the streak is not broken until the
+/// day actually ends without one).
+int checkinStreak(Map<String, dynamic> all, DateTime today) {
+  var cursor = DateTime(today.year, today.month, today.day);
+  if (!all.containsKey(checkinDayKey(cursor))) {
+    cursor = cursor.subtract(const Duration(days: 1));
+  }
+  var n = 0;
+  while (all.containsKey(checkinDayKey(cursor))) {
+    n++;
+    cursor = cursor.subtract(const Duration(days: 1));
+  }
+  return n;
+}
+
+/// (check-ins, dizzy days) within the calendar month of [now];
+/// a dizzy day is a day checked in as mild or attack.
+(int, int) checkinMonthStats(Map<String, dynamic> all, DateTime now) {
+  final prefix =
+      '${now.year}-${now.month.toString().padLeft(2, '0')}-';
+  var total = 0, dizzy = 0;
+  for (final e in all.entries) {
+    if (!e.key.startsWith(prefix)) continue;
+    total++;
+    final st = (e.value as Map?)?['state'];
+    if (st == 'mild' || st == 'attack') dizzy++;
+  }
+  return (total, dizzy);
+}
+
+// ---------- notes ----------
+//
+// The notebook was display-only through build11 (the editor threw
+// the text away on save). Notes persist as a JSON list, newest
+// first; includeInReport follows the product rule (notes stay out
+// of the doctor report unless the user ticks them in, step 9).
+
+class StoredNote {
+  final int ts;
+  final String title;
+  final String body;
+  final bool includeInReport;
+  const StoredNote(
+      {required this.ts,
+      required this.title,
+      required this.body,
+      this.includeInReport = false});
+
+  Map<String, dynamic> toJson() => {
+        'ts': ts,
+        'title': title,
+        'body': body,
+        'include_in_report': includeInReport,
+      };
+
+  factory StoredNote.fromJson(Map<String, dynamic> j) => StoredNote(
+        ts: (j['ts'] as num?)?.toInt() ?? 0,
+        title: j['title'] as String? ?? '',
+        body: j['body'] as String? ?? '',
+        includeInReport: j['include_in_report'] as bool? ?? false,
+      );
+}
+
+Future<List<StoredNote>> loadNotes() async {
+  try {
+    return await loadNotesFrom(await appDocsDir());
+  } catch (_) {
+    return const [];
+  }
+}
+
+Future<List<StoredNote>> loadNotesFrom(Directory dir) async {
+  try {
+    final f = File('${dir.path}/notes.json');
+    if (!await f.exists()) return const [];
+    final j = jsonDecode(await f.readAsString());
+    if (j is! List) return const [];
+    return [
+      for (final e in j)
+        if (e is Map<String, dynamic>) StoredNote.fromJson(e)
+    ];
+  } catch (_) {
+    return const [];
+  }
+}
+
+Future<void> appendNote(StoredNote n) async {
+  try {
+    final dir = await appDocsDir();
+    final all = await loadNotesFrom(dir);
+    await File('${dir.path}/notes.json')
+        .writeAsString(jsonEncode([n.toJson(), ...all.map((e) => e.toJson())]));
+  } catch (_) {}
+}
+
 Future<void> saveMeta(StoredAttack r) async {
   try {
     final dir = await mediaProtoDir();
