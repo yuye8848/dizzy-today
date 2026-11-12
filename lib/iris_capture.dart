@@ -220,10 +220,20 @@ Map<String, dynamic> waveSidecar(
   CaptureAnalysis a, {
   required String mode,
   Map<String, dynamic>? recorderStats,
+  Map<String, dynamic>? extract,
 }) =>
     {
       'version': 1,
       'mode': mode,
+      // Route A (2026-11-12): where the analysed frames came from.
+      // 'offline_frames' = extracted from the recorded mp4 after the
+      // fact (authoritative; [extract] carries the achieved sample
+      // rate and, on failure, the reason the frame list is empty).
+      // 'live_stream' = the legacy in-recording recorder (web /
+      // platforms without route A, and pre-route-A records have no
+      // 'source' field at all).
+      'source': extract == null ? 'live_stream' : 'offline_frames',
+      'extract': ?extract,
       'frames': frames.length,
       'valid_h': a.validFractionH,
       'fps': a.fps,

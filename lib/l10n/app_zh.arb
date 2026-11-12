@@ -7,9 +7,8 @@
   "attack": "发作了！",
   "backfillTitle": "补全这条记录（60 秒内）",
   "baselineCardSub": "对照基线 · 记录人：本人 · 质量：好",
-  "baselineCardTitle": "基线 — 11 月 8 日，感觉良好",
   "baselineDetailBody": "录制时状态：不晕 · 记录人：本人 · 质量：好\n这段录像是个人对照基线，发作波形将与它对比。",
-  "baselineDetailTitle": "基线 — 11 月 8 日",
+  "baselineDetailTitle": "基线",
   "baselineHint": "好日子录的基线是发作视频的对照参照，建议大约每月录一次。",
   "baselineIntro": "在平常日子录一小段您的眼睛，它将成为发作视频的对照基线。",
   "baselineRecording": "基线录制",
@@ -20,7 +19,7 @@
   "cameraMock": "（摄像头预览 — 模拟）\n请让双眼保持在取景框内",
   "checkedInNotDizzy": "已打卡：今天不晕。",
   "chooseLanguage": "选择语言",
-  "compareBaseline": "与我的基线对比（11 月 8 日，好日子）",
+  "compareBaseline": "与我的基线对比",
   "compareExplainer": "同一个人、同一部手机：上面的发作波形与您自己的好日子波形一比就显出来了。",
   "continueBtn": "继续",
   "detailBody": "严重程度：{sev}/5\n诱因：{trigger}\n记录人：{who}\n伴随症状：恶心、耳鸣\n当时用药：（已记录，未填写）",
@@ -297,5 +296,6 @@
     }
   },
   "modifyToday": "修改今日状态",
-  "retakeDone": "已丢弃，可以重新录制"
+  "retakeDone": "已丢弃，可以重新录制",
+  "analyzingVideo": "正在分析录像…"
 }

@@ -80,9 +80,8 @@
   "attack": "Attack!",
   "backfillTitle": "Complete this record (≤60 s)",
   "baselineCardSub": "Comparison reference · Recorded by: self · Quality: good",
-  "baselineCardTitle": "Baseline — Nov 8, felt well",
   "baselineDetailBody": "State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.",
-  "baselineDetailTitle": "Baseline — Nov 8",
+  "baselineDetailTitle": "Baseline",
   "baselineHint": "A well-day recording is the comparison reference for attack videos. Suggested about once a month.",
   "baselineIntro": "A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.",
   "baselineRecording": "Baseline recording",
@@ -93,7 +92,7 @@
   "cameraMock": "(camera preview — mock)\nKeep both eyes in the frame",
   "checkedInNotDizzy": "Checked in: not dizzy today.",
   "chooseLanguage": "Choose your language",
-  "compareBaseline": "Compare with my baseline (Nov 8, well day)",
+  "compareBaseline": "Compare with my baseline",
   "compareExplainer": "Same person, same phone: the attack trace above stands out against your own well-day trace.",
   "continueBtn": "Continue",
   "detailBody": "Severity: {sev}/5\nTrigger: {trigger}\nRecorded by: {who}\nSymptoms: nausea, tinnitus\nMedication taken: (recorded, none listed)",
@@ -370,5 +369,6 @@
     }
   },
   "modifyToday": "Change today's answer",
-  "retakeDone": "Discarded — ready to record again"
+  "retakeDone": "Discarded — ready to record again",
+  "analyzingVideo": "Analyzing recording…"
 }

@@ -27,7 +27,9 @@ import 'content.dart';
 import 'report.dart';
 import 'iris_capture.dart';
 import 'iris_measure.dart';
+import 'frame_sampling.dart';
 import 'iris_recorder.dart';
+import 'video_frames.dart';
 import 'iris_waveform.dart';
 import 'nv21.dart';
 import 'record_store.dart';
@@ -800,6 +802,11 @@ class _RecordPageState extends State<RecordPage> {
   IrisRecorder? irisRec;
   CaptureAnalysis? waveAnalysis;
   StoredAttack? lastDraft; // real record built at stop, indexed via record_store
+  // Route A: while the saved mp4 is being frame-extracted and run
+  // through the iris pipeline, the page shows an "analysing" state
+  // instead of sitting silent (extraction can take seconds to tens
+  // of seconds on a long clip).
+  bool analyzing = false;
 
   // --- Low-light fill (build11): the screen is the front camera's
   // only light source - no front LED flash exists on phones. When the
@@ -1103,14 +1110,15 @@ class _RecordPageState extends State<RecordPage> {
 
   Future<String> _stopCapture() async {
     await gyroSub?.cancel();
-    final irisFrames = irisRec?.end() ?? const <FrameLandmarks>[];
-    // Always analyse, even with very few frames: analyzeCapture
-    // reports insufficientData and the saved page shows the waveform
-    // card saying so. Build9 silently dropped the whole card below
-    // 10 frames, which read as "the waveform is gone".
-    waveAnalysis = analyzeCapture(irisFrames);
-    final sidecar = waveSidecar(irisFrames, waveAnalysis!,
-        mode: widget.mode, recorderStats: irisRec?.stats);
+    // Live-stream frames: through build15 these were the analysis
+    // input, but the stream starves ~1 s into every recording
+    // (17-20 frames per clip on the user's phone), so route A
+    // (2026-11-12) analyses the saved mp4 instead - see below. The
+    // live frames remain only as the fallback for platforms where
+    // route A does not exist; their recorder counters still land in
+    // the sidecar either way.
+    final liveFrames = irisRec?.end() ?? const <FrameLandmarks>[];
+    final liveStats = irisRec?.stats;
     final s = S.of(context);
     String videoNote = '';
     final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -1143,6 +1151,50 @@ class _RecordPageState extends State<RecordPage> {
         await cam!.setFocusMode(FocusMode.auto);
       } catch (_) {}
     }
+    // --- Route A: analyse the recorded video file, not the live
+    // stream. The mp4 is complete even though the stream starved.
+    // When route A ran at all (non-null result), its outcome is
+    // authoritative: success -> the extracted frames; failure -> an
+    // empty frame list, whose analysis reads insufficientData, with
+    // the reason recorded in the sidecar's extract block. The
+    // starved live frames are NOT silently substituted (that would
+    // dress a ~1 s pre-record window up as the analysis of a 30 s
+    // clip). Only where route A is unsupported (null: web, stub)
+    // does the legacy live-stream analysis stand.
+    var analysisFrames = liveFrames;
+    Map<String, dynamic>? extractInfo;
+    if (savedVideoPath != null) {
+      OfflineIrisResult? off;
+      try {
+        off = await analyzeRecordedVideo(savedVideoPath!)
+            .timeout(const Duration(seconds: 240));
+      } catch (e) {
+        off = OfflineIrisResult(
+            frames: const [],
+            extractedCount: 0,
+            durationMs: 0,
+            sampleFps: 0,
+            error: 'exception: $e');
+      }
+      if (off != null) {
+        extractInfo = {
+          'ok': off.error == null,
+          'error': ?off.error,
+          'extracted': off.extractedCount,
+          'duration_ms': off.durationMs,
+          'sample_fps': off.sampleFps,
+          'frames_used': off.frames.length,
+        };
+        analysisFrames = off.frames;
+      }
+    }
+    // Always analyse, even with very few frames: analyzeCapture
+    // reports insufficientData and the saved page shows the waveform
+    // card saying so. Build9 silently dropped the whole card below
+    // 10 frames, which read as "the waveform is gone".
+    waveAnalysis = analyzeCapture(analysisFrames);
+    final sidecar = waveSidecar(analysisFrames, waveAnalysis!,
+        mode: widget.mode, recorderStats: liveStats, extract: extractInfo);
     // The gyro + waveform sidecars are forensic evidence and land
     // UNCONDITIONALLY (audit 5-3): through build14 they were nested
     // inside the video-success branch, so a failed video start
@@ -1214,9 +1266,13 @@ class _RecordPageState extends State<RecordPage> {
       _captureToken++;
       timer?.cancel();
       // The recording flag was never reset anywhere (audit 5-1).
-      setState(() => recording = false);
+      setState(() {
+        recording = false;
+        analyzing = true; // route A offline pass runs inside _stopCapture
+      });
       _stopCapture().then((sum) {
         if (!mounted) return;
+        setState(() => analyzing = false);
         if (widget.mode == 'baseline') {
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => BaselineDonePage(summary: sum)))
@@ -1357,13 +1413,19 @@ class _RecordPageState extends State<RecordPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              recording
-                  ? s.recordingEllipsis(mmss)
-                  : widget.mode == 'baseline'
-                      ? s.baselineIntro
-                      : s.guidanceNote,
+              analyzing
+                  ? s.analyzingVideo
+                  : recording
+                      ? s.recordingEllipsis(mmss)
+                      : widget.mode == 'baseline'
+                          ? s.baselineIntro
+                          : s.guidanceNote,
               textAlign: TextAlign.center,
             ),
+            if (analyzing) ...[
+              const SizedBox(height: 8),
+              const Center(child: CircularProgressIndicator()),
+            ],
             if (dark)
               Text(s.lowLightOn, textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFFE8A13A), fontSize: 14)),
@@ -1374,8 +1436,13 @@ class _RecordPageState extends State<RecordPage> {
               style: FilledButton.styleFrom(
                   backgroundColor: recording ? Colors.grey : const Color(0xFFE64B35),
                   padding: const EdgeInsets.symmetric(vertical: 20)),
-              onPressed: _toggle,
-              child: Text(recording ? s.stop : s.start,
+              onPressed: analyzing ? null : _toggle,
+              child: Text(
+                  analyzing
+                      ? s.analyzingVideo
+                      : recording
+                          ? s.stop
+                          : s.start,
                   style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
             ),
             TextButton(onPressed: recording ? _retake : null, child: Text(s.reRecord)),
@@ -2253,7 +2320,8 @@ class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
   late final Future<CaptureAnalysis?> _waveFuture = _loadWave();
   late final Future<(List<double>, double, double)?> _gyroFuture = _loadGyro();
-  late final Future<CaptureAnalysis?> _baselineFuture = _loadBaselineWave();
+  late final Future<(CaptureAnalysis, StoredAttack)?> _baselineFuture =
+      _loadBaselineWave();
 
   // Real records: re-derive the waveform analysis from the stored
   // .wave.json frame series (every number reproducible from disk).
@@ -2310,21 +2378,25 @@ class _AttackDetailState extends State<AttackDetail> {
 
   // Newest baseline's waveform, for the comparison toggle (spec
   // item 13 - the toggle existed only on the demo branch, opening
-  // onto a static note).
-  Future<CaptureAnalysis?> _loadBaselineWave() async {
+  // onto a static note). Returns the baseline record WITH its
+  // analysis: the comparison header prints the baseline's REAL
+  // date (the compareBaseline label itself used to carry a
+  // hardcoded prototype date in every locale).
+  Future<(CaptureAnalysis, StoredAttack)?> _loadBaselineWave() async {
     if (widget.attack.stored == null) return null;
     try {
       final baselines = await loadBaselines();
       if (baselines.isEmpty) return null;
+      final baseline = baselines.first;
       final dir = await mediaProtoDir();
-      final f = File('${dir.path}/${baselines.first.stamp}.wave.json');
+      final f = File('${dir.path}/${baseline.stamp}.wave.json');
       if (!await f.exists()) return null;
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
       final frames = [
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return analyzeCapture(frames);
+      return (analyzeCapture(frames), baseline);
     } catch (_) {
       return null;
     }
@@ -2387,11 +2459,13 @@ class _AttackDetailState extends State<AttackDetail> {
             ),
             // Baseline comparison for REAL records (spec item 13):
             // the newest baseline's own waveform under this attack's.
-            FutureBuilder<CaptureAnalysis?>(
+            FutureBuilder<(CaptureAnalysis, StoredAttack)?>(
               future: _baselineFuture,
               builder: (context, snap) {
-                final bw = snap.data;
-                if (bw == null) return const SizedBox.shrink();
+                final data = snap.data;
+                if (data == null) return const SizedBox.shrink();
+                final bw = data.$1;
+                final baseline = data.$2;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2402,7 +2476,11 @@ class _AttackDetailState extends State<AttackDetail> {
                       onChanged: (v) => setState(() => compare = v),
                     ),
                     if (compare) ...[
-                      Text(s.baselineTitlePlain,
+                      // The baseline's real date + qc, same shape
+                      // as the archive baseline card - never a date
+                      // baked into a label string.
+                      Text(
+                          '${s.baselineTitlePlain} · ${baseline.dateLabel} · ${s.qcVerdict(qcLabel(s, baseline.qcCode))}',
                           style: const TextStyle(
                               fontSize: 14, color: Colors.black54)),
                       const SizedBox(height: 4),

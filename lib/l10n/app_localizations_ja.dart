@@ -32,14 +32,11 @@ class SJa extends S {
       'Comparison reference · Recorded by: self · Quality: good';
 
   @override
-  String get baselineCardTitle => 'Baseline — Nov 8, felt well';
-
-  @override
   String get baselineDetailBody =>
       'State at recording: not dizzy · Recorded by: self · Quality: good\nThis recording is the personal reference that attack waveforms are compared against.';
 
   @override
-  String get baselineDetailTitle => 'Baseline — Nov 8';
+  String get baselineDetailTitle => 'Baseline';
 
   @override
   String get baselineHint =>
@@ -77,7 +74,7 @@ class SJa extends S {
   String get chooseLanguage => 'Choose your language';
 
   @override
-  String get compareBaseline => 'Compare with my baseline (Nov 8, well day)';
+  String get compareBaseline => 'Compare with my baseline';
 
   @override
   String get compareExplainer =>
@@ -863,4 +860,7 @@ class SJa extends S {
 
   @override
   String get retakeDone => 'Discarded — ready to record again';
+
+  @override
+  String get analyzingVideo => 'Analyzing recording…';
 }

@@ -31,14 +31,11 @@ class SZh extends S {
   String get baselineCardSub => '对照基线 · 记录人：本人 · 质量：好';
 
   @override
-  String get baselineCardTitle => '基线 — 11 月 8 日，感觉良好';
-
-  @override
   String get baselineDetailBody =>
       '录制时状态：不晕 · 记录人：本人 · 质量：好\n这段录像是个人对照基线，发作波形将与它对比。';
 
   @override
-  String get baselineDetailTitle => '基线 — 11 月 8 日';
+  String get baselineDetailTitle => '基线';
 
   @override
   String get baselineHint => '好日子录的基线是发作视频的对照参照，建议大约每月录一次。';
@@ -72,7 +69,7 @@ class SZh extends S {
   String get chooseLanguage => '选择语言';
 
   @override
-  String get compareBaseline => '与我的基线对比（11 月 8 日，好日子）';
+  String get compareBaseline => '与我的基线对比';
 
   @override
   String get compareExplainer => '同一个人、同一部手机：上面的发作波形与您自己的好日子波形一比就显出来了。';
@@ -825,6 +822,9 @@ class SZh extends S {
 
   @override
   String get retakeDone => '已丢弃，可以重新录制';
+
+  @override
+  String get analyzingVideo => '正在分析录像…';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -853,14 +853,11 @@ class SZhHant extends SZh {
   String get baselineCardSub => '對照基線 · 記錄人：本人 · 質量：好';
 
   @override
-  String get baselineCardTitle => '基線 — 11 月 8 日，感覺良好';
-
-  @override
   String get baselineDetailBody =>
       '錄製時狀態：不暈 · 記錄人：本人 · 質量：好\n這段錄像是個人對照基線，發作波形將與它對比。';
 
   @override
-  String get baselineDetailTitle => '基線 — 11 月 8 日';
+  String get baselineDetailTitle => '基線';
 
   @override
   String get baselineHint => '好日子錄的基線是發作視頻的對照參照，建議大約每月錄一次。';
@@ -894,7 +891,7 @@ class SZhHant extends SZh {
   String get chooseLanguage => '選擇語言';
 
   @override
-  String get compareBaseline => '與我的基線對比（11 月 8 日，好日子）';
+  String get compareBaseline => '與我的基線對比';
 
   @override
   String get compareExplainer => '同一個人、同一部手機：上面的發作波形與您自己的好日子波形一比就顯出來了。';
@@ -1647,4 +1644,7 @@ class SZhHant extends SZh {
 
   @override
   String get retakeDone => '已丟棄，可以重新錄製';
+
+  @override
+  String get analyzingVideo => '正在分析錄像…';
 }

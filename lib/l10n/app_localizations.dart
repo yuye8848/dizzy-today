@@ -156,12 +156,6 @@ abstract class S {
   /// **'Comparison reference · Recorded by: self · Quality: good'**
   String get baselineCardSub;
 
-  /// No description provided for @baselineCardTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Baseline — Nov 8, felt well'**
-  String get baselineCardTitle;
-
   /// No description provided for @baselineDetailBody.
   ///
   /// In en, this message translates to:
@@ -171,7 +165,7 @@ abstract class S {
   /// No description provided for @baselineDetailTitle.
   ///
   /// In en, this message translates to:
-  /// **'Baseline — Nov 8'**
+  /// **'Baseline'**
   String get baselineDetailTitle;
 
   /// No description provided for @baselineHint.
@@ -237,7 +231,7 @@ abstract class S {
   /// No description provided for @compareBaseline.
   ///
   /// In en, this message translates to:
-  /// **'Compare with my baseline (Nov 8, well day)'**
+  /// **'Compare with my baseline'**
   String get compareBaseline;
 
   /// No description provided for @compareExplainer.
@@ -1661,6 +1655,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Discarded — ready to record again'**
   String get retakeDone;
+
+  /// No description provided for @analyzingVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing recording…'**
+  String get analyzingVideo;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {
