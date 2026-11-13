@@ -252,3 +252,52 @@ Map<String, dynamic> waveSidecar(
       'dir_v_image': a.result.vertical.fastPhaseDirection,
       'series': [for (final f in frames) frameToJson(f)],
     };
+
+/// The route-A extract block of a .wave.json sidecar, read back for
+/// display (build17). Through build16 the block was written but
+/// never read: when offline analysis failed, the waveform card
+/// showed the generic "quality too low" line over all-zero stats,
+/// and the actual reason (extract.error) sat unread on disk - a
+/// failed analysis was indistinguishable from a judged recording.
+class WaveExtractInfo {
+  final bool ok;
+  final String? error;
+
+  /// Bitmaps pulled from the mp4 (build17 sidecars store this as
+  /// 'extracted_count'; build16 stored the same count as
+  /// 'extracted' - the parser accepts both).
+  final int extractedCount;
+
+  /// Frames that produced a usable mesh and fed the analysis.
+  final int framesUsed;
+
+  const WaveExtractInfo({
+    required this.ok,
+    this.error,
+    this.extractedCount = 0,
+    this.framesUsed = 0,
+  });
+
+  /// The analysis itself failed: the card must say so, with the
+  /// reason, instead of dressing the failure up as a quality
+  /// judgement over zero frames.
+  bool get failed => !ok || error != null;
+
+  /// Extraction worked but not one frame produced a face mesh.
+  bool get noFaceFrames => !failed && extractedCount > 0 && framesUsed == 0;
+}
+
+/// Parse the 'extract' block of a decoded sidecar. Returns null
+/// when the sidecar carries no extract block (live-stream records,
+/// pre-route-A records) - the card then renders as before.
+WaveExtractInfo? parseWaveExtract(Map<String, dynamic> sidecar) {
+  final e = sidecar['extract'];
+  if (e is! Map) return null;
+  int asInt(Object? v) => v is num ? v.toInt() : 0;
+  return WaveExtractInfo(
+    ok: e['ok'] == true,
+    error: e['error'] as String?,
+    extractedCount: asInt(e['extracted_count'] ?? e['extracted']),
+    framesUsed: asInt(e['frames_used']),
+  );
+}

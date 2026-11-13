@@ -325,6 +325,17 @@
   "waveBeats": "Beats",
   "waveInsufficient": "Recording quality too low to judge",
   "waveGated": "Waveform only: the light or frame rate was below the level needed for a reading",
+  "waveAnalysisFailed": "Analysis failed — no judgement was made. Reason:",
+  "waveNoFaceFrames": "Extracted {n} frames, but no face was found in any of them — no judgement was made.",
+  "@waveNoFaceFrames": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "reanalyze": "Re-analyze",
+  "reanalyzeFailed": "Re-analysis cannot run on this device",
   "trigNone": "Not specified",
   "shareMsgNoSev": "Dizzy Today? attack record - {date}\nTrigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).",
   "@shareMsgNoSev": {
@@ -441,12 +452,42 @@
   "modifyToday": "Change today's answer",
   "retakeDone": "Discarded — ready to record again",
   "analyzingVideo": "Analyzing recording…",
-  "@analyzingExtract": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@analyzingExtract": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "analyzingExtract": "Extracting frames {done}/{total}…",
-  "@analyzingFrames": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "@analyzingFrames": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
   "analyzingFrames": "Analyzing frames {done}/{total}…",
-  "@analyzingElapsed": {"placeholders": {"sec": {"type": "int"}}},
+  "@analyzingElapsed": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
   "analyzingElapsed": "Elapsed: {sec} s",
-  "@analyzingEta": {"placeholders": {"sec": {"type": "int"}}},
+  "@analyzingEta": {
+    "placeholders": {
+      "sec": {
+        "type": "int"
+      }
+    }
+  },
   "analyzingEta": "about {sec} s left"
 }

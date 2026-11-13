@@ -1446,6 +1446,30 @@ abstract class S {
   /// **'Waveform only: the light or frame rate was below the level needed for a reading'**
   String get waveGated;
 
+  /// No description provided for @waveAnalysisFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis failed — no judgement was made. Reason:'**
+  String get waveAnalysisFailed;
+
+  /// No description provided for @waveNoFaceFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracted {n} frames, but no face was found in any of them — no judgement was made.'**
+  String waveNoFaceFrames(int n);
+
+  /// No description provided for @reanalyze.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analyze'**
+  String get reanalyze;
+
+  /// No description provided for @reanalyzeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-analysis cannot run on this device'**
+  String get reanalyzeFailed;
+
   /// No description provided for @trigNone.
   ///
   /// In en, this message translates to:

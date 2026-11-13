@@ -703,6 +703,20 @@ class SZh extends S {
   String get waveGated => '仅展示波形：光线或帧率未达到判定条件';
 
   @override
+  String get waveAnalysisFailed => '分析失败，未做判定。原因：';
+
+  @override
+  String waveNoFaceFrames(int n) {
+    return '已提取 $n 帧，但没有一帧检出人脸，未做判定。';
+  }
+
+  @override
+  String get reanalyze => '重新分析';
+
+  @override
+  String get reanalyzeFailed => '本机无法执行重新分析';
+
+  @override
   String get trigNone => '未填写';
 
   @override
@@ -1543,6 +1557,20 @@ class SZhHant extends SZh {
 
   @override
   String get waveGated => '僅展示波形：光線或幀率未達到判定條件';
+
+  @override
+  String get waveAnalysisFailed => '分析失敗，未做判定。原因：';
+
+  @override
+  String waveNoFaceFrames(int n) {
+    return '已提取 $n 幀，但沒有一幀檢出人臉，未做判定。';
+  }
+
+  @override
+  String get reanalyze => '重新分析';
+
+  @override
+  String get reanalyzeFailed => '本機無法執行重新分析';
 
   @override
   String get trigNone => '未填寫';

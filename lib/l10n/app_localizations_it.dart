@@ -736,6 +736,21 @@ class SIt extends S {
       'Waveform only: the light or frame rate was below the level needed for a reading';
 
   @override
+  String get waveAnalysisFailed =>
+      'Analysis failed — no judgement was made. Reason:';
+
+  @override
+  String waveNoFaceFrames(int n) {
+    return 'Extracted $n frames, but no face was found in any of them — no judgement was made.';
+  }
+
+  @override
+  String get reanalyze => 'Re-analyze';
+
+  @override
+  String get reanalyzeFailed => 'Re-analysis cannot run on this device';
+
+  @override
   String get trigNone => 'Not specified';
 
   @override

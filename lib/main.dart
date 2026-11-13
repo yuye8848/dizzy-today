@@ -835,25 +835,13 @@ class _RecordPageState extends State<RecordPage> {
   Timer? _analysisTimer;
   int analysisElapsedSec = 0;
 
-  /// Estimated seconds left, from elapsed time + the share of
-  /// work units done (extract frames and infer frames as one
-  /// pool), rounded to the nearest 5 s - an estimate, labelled
-  /// with "about", never a precise countdown. Null = do not show.
-  int? _analysisEtaSec() {
-    final total = analysisTotal;
-    if (total <= 0 || analysisStage == null) return null;
-    final doneUnits = analysisStage == AnalysisStage.extracting
-        ? analysisDone
-        : total + analysisDone;
-    final remMs = estimateAnalysisRemainingMs(
-      elapsedMs: analysisElapsedSec * 1000,
-      doneUnits: doneUnits,
-      totalUnits: 2 * total,
-    );
-    if (remMs == null) return null;
-    final s5 = (remMs / 5000).round() * 5;
-    return s5 < 5 ? 5 : s5;
-  }
+  /// Estimated seconds left (shared helper etaSecondsFor).
+  int? _analysisEtaSec() => etaSecondsFor(
+        elapsedSec: analysisElapsedSec,
+        stage: analysisStage,
+        done: analysisDone,
+        total: analysisTotal,
+      );
 
   void _onAnalysisProgress(AnalysisProgress p) {
     if (!mounted) return;
@@ -1937,11 +1925,23 @@ class SavedPage extends StatelessWidget {
 // analysis is in the .wave.json sidecar either way).
 class WaveCard extends StatelessWidget {
   final CaptureAnalysis wave;
-  const WaveCard({super.key, required this.wave});
+
+  /// Route-A extract outcome from the record's sidecar (build17).
+  /// Null for in-memory cards (just-saved page) and live-stream /
+  /// pre-route-A records - the card then renders exactly as before.
+  /// When present and the analysis FAILED, the card shows the
+  /// failure and its reason instead of a quality verdict over
+  /// all-zero statistics (build16 swallowed extract.error: a
+  /// killed/failed analysis read as "quality too low, 0 frames").
+  final WaveExtractInfo? extract;
+
+  const WaveCard({super.key, required this.wave, this.extract});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     final tri = wave.displayTri;
+    final failed = extract?.failed ?? false;
+    final noFace = extract?.noFaceFrames ?? false;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1965,28 +1965,252 @@ class WaveCard extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            if (tri == TriState.suspectedNystagmus)
-              Text('● ${s.triSuspected}',
+            if (failed) ...[
+              // Analysis failure is NOT a quality judgement: say
+              // what failed, with the stored reason verbatim.
+              Text(s.waveAnalysisFailed,
                   style: const TextStyle(
-                      fontSize: 17, color: Color(0xFFE64B35), fontWeight: FontWeight.bold))
-            else if (tri == TriState.notSeen)
-              Text('● ${s.triNoneSeen}',
-                  style: const TextStyle(fontSize: 17, color: Color(0xFF2E7D32)))
-            else
-              Text(s.waveInsufficient,
+                      fontSize: 16,
+                      color: Color(0xFFE64B35),
+                      fontWeight: FontWeight.bold)),
+              if (extract?.error != null) ...[
+                const SizedBox(height: 4),
+                Text(extract!.error!,
+                    style: const TextStyle(fontSize: 12, color: Colors.black54)),
+              ],
+            ] else if (noFace) ...[
+              // Frames came out of the mp4 but none contained a
+              // usable face - its own sentence, not "0 frames".
+              Text(s.waveNoFaceFrames(extract!.extractedCount),
                   style: const TextStyle(fontSize: 16, color: Colors.grey)),
-            if (!wave.triAllowed && wave.gateReason != 'insufficientData') ...[
-              const SizedBox(height: 4),
-              Text(s.waveGated, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+            ] else ...[
+              if (tri == TriState.suspectedNystagmus)
+                Text('● ${s.triSuspected}',
+                    style: const TextStyle(
+                        fontSize: 17, color: Color(0xFFE64B35), fontWeight: FontWeight.bold))
+              else if (tri == TriState.notSeen)
+                Text('● ${s.triNoneSeen}',
+                    style: const TextStyle(fontSize: 17, color: Color(0xFF2E7D32)))
+              else
+                Text(s.waveInsufficient,
+                    style: const TextStyle(fontSize: 16, color: Colors.grey)),
+              if (!wave.triAllowed && wave.gateReason != 'insufficientData') ...[
+                const SizedBox(height: 4),
+                Text(s.waveGated, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+              ],
+              const SizedBox(height: 6),
+              Text(
+                // An abstention prints "-" for sigma, never 0.0000:
+                // the placeholder zero read as a measurement sent a
+                // whole debugging round in the wrong direction
+                // (audit 5-2).
+                '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaAbstained ? '—' : '${wave.sigmaU.toStringAsFixed(4)} u'} · ${s.waveFrames}: ${wave.frameCount} · ${s.waveValid}: ${(wave.validFractionH * 100).round()}%',
+                style: const TextStyle(fontSize: 13, color: Colors.grey),
+              ),
             ],
-            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Estimated seconds left for an offline analysis pass, from
+/// elapsed time + the share of work units done (extract frames
+/// and infer frames as one pool), rounded to the nearest 5 s -
+/// an estimate, labelled with "about", never a precise
+/// countdown. Null = do not show (helper declines to guess).
+int? etaSecondsFor({
+  required int elapsedSec,
+  required AnalysisStage? stage,
+  required int done,
+  required int total,
+}) {
+  if (total <= 0 || stage == null) return null;
+  final doneUnits = stage == AnalysisStage.extracting ? done : total + done;
+  final remMs = estimateAnalysisRemainingMs(
+    elapsedMs: elapsedSec * 1000,
+    doneUnits: doneUnits,
+    totalUnits: 2 * total,
+  );
+  if (remMs == null) return null;
+  final s5 = (remMs / 5000).round() * 5;
+  return s5 < 5 ? 5 : s5;
+}
+
+/// Re-run route A over a STORED record's mp4 and update its
+/// .wave.json sidecar + meta summary in place (build17). Exists
+/// because build16 could leave a record whose analysis failed or
+/// never landed (e.g. the app was killed mid-pass): the video was
+/// fine, only the analysis was missing, and through build16 there
+/// was no way back short of re-recording. Failure results are
+/// written too - the new sidecar then carries the real reason.
+/// Returns the new wave summary on success (sidecar written),
+/// null when re-analysis could not run at all here.
+Future<Map<String, dynamic>?> reanalyzeStoredRecord(
+  StoredAttack rec, {
+  AnalysisProgressCallback? onProgress,
+}) async {
+  final path = rec.videoPath;
+  if (path == null || kIsWeb) return null;
+  OfflineIrisResult? off;
+  try {
+    off = await analyzeRecordedVideo(path, onProgress: onProgress)
+        .timeout(const Duration(seconds: 240));
+  } catch (_) {
+    return null;
+  }
+  if (off == null) return null; // route A unsupported on this platform
+  // Preserve the original recorder stats from the old sidecar:
+  // they describe the recording, not the analysis, and a fresh
+  // analysis must not erase them.
+  Map<String, dynamic>? recorderStats;
+  try {
+    final dir = await mediaProtoDir();
+    final f = File('${dir.path}/${rec.stamp}.wave.json');
+    if (await f.exists()) {
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final r = j['recorder'];
+      if (r is Map) recorderStats = r.cast<String, dynamic>();
+    }
+  } catch (_) {}
+  final extractInfo = <String, dynamic>{
+    'ok': off.error == null,
+    'error': ?off.error,
+    'extracted': off.extractedCount,
+    'extracted_count': off.extractedCount,
+    'extract_ms': off.extractMs,
+    'infer_ms': off.inferMs,
+    'duration_ms': off.durationMs,
+    'sample_fps': off.sampleFps,
+    'frames_used': off.frames.length,
+  };
+  final analysis = analyzeCapture(off.frames);
+  final sidecar = waveSidecar(off.frames, analysis,
+      mode: rec.mode, recorderStats: recorderStats, extract: extractInfo);
+  try {
+    final dir = await mediaProtoDir();
+    await File('${dir.path}/${rec.stamp}.wave.json')
+        .writeAsString(jsonEncode(sidecar));
+  } catch (_) {
+    return null;
+  }
+  final summary = <String, dynamic>{
+    'analysis_state': 'done',
+    'gate': sidecar['gate'],
+    'tri_display': sidecar['tri_display'],
+    'beats_h': sidecar['beats_h'],
+    'beats_v': sidecar['beats_v'],
+    'fps': sidecar['fps'],
+    'sigma_u_h': sidecar['sigma_u_h'],
+    'frames': sidecar['frames'],
+  };
+  await saveMeta(rec.copyWith(waveSummary: summary));
+  return summary;
+}
+
+/// The "re-analyze" action on record detail pages (build17):
+/// idle = a button; running = the same stage counter + elapsed
+/// clock (+ rough ETA) as the recording page's analysis UI, so a
+/// re-run never presents as a bare spinner either.
+class ReanalyzeSection extends StatefulWidget {
+  final StoredAttack record;
+  final void Function(Map<String, dynamic> summary) onDone;
+  const ReanalyzeSection({super.key, required this.record, required this.onDone});
+  @override
+  State<ReanalyzeSection> createState() => _ReanalyzeSectionState();
+}
+
+class _ReanalyzeSectionState extends State<ReanalyzeSection> {
+  bool running = false;
+  AnalysisStage? stage;
+  int done = 0;
+  int total = 0;
+  int elapsedSec = 0;
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _onProgress(AnalysisProgress p) {
+    if (!mounted) return;
+    if (p.stage == stage && p.done != p.total && p.done % 5 != 0 && p.done <= done) {
+      return;
+    }
+    setState(() {
+      stage = p.stage;
+      done = p.done;
+      total = p.total;
+    });
+  }
+
+  Future<void> _start() async {
+    // Captured before the await: the snackbar must not reach for
+    // context across the async gap.
+    final messenger = ScaffoldMessenger.of(context);
+    final failedText = S.of(context).reanalyzeFailed;
+    setState(() {
+      running = true;
+      stage = null;
+      done = 0;
+      total = 0;
+      elapsedSec = 0;
+    });
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => elapsedSec++);
+    });
+    final summary =
+        await reanalyzeStoredRecord(widget.record, onProgress: _onProgress);
+    _timer?.cancel();
+    if (!mounted) return;
+    setState(() => running = false);
+    if (summary != null) {
+      widget.onDone(summary);
+    } else {
+      messenger.showSnackBar(SnackBar(content: Text(failedText)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    if (widget.record.videoPath == null) return const SizedBox.shrink();
+    if (!running) {
+      return OutlinedButton.icon(
+        onPressed: _start,
+        icon: const Icon(Icons.refresh),
+        label: Text(s.reanalyze, style: const TextStyle(fontSize: 16)),
+      );
+    }
+    final eta = etaSecondsFor(
+        elapsedSec: elapsedSec, stage: stage, done: done, total: total);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             Text(
-              // An abstention prints "-" for sigma, never 0.0000:
-              // the placeholder zero read as a measurement sent a
-              // whole debugging round in the wrong direction
-              // (audit 5-2).
-              '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaAbstained ? '—' : '${wave.sigmaU.toStringAsFixed(4)} u'} · ${s.waveFrames}: ${wave.frameCount} · ${s.waveValid}: ${(wave.validFractionH * 100).round()}%',
-              style: const TextStyle(fontSize: 13, color: Colors.grey),
+              total > 0
+                  ? (stage == AnalysisStage.extracting
+                      ? s.analyzingExtract(done, total)
+                      : s.analyzingFrames(done, total))
+                  : s.analyzingVideo,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
+            const Center(child: CircularProgressIndicator()),
+            const SizedBox(height: 8),
+            Text(
+              eta == null
+                  ? s.analyzingElapsed(elapsedSec)
+                  : '${s.analyzingElapsed(elapsedSec)} · ${s.analyzingEta(eta)}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.grey, fontSize: 14),
             ),
           ],
         ),
@@ -2392,29 +2616,39 @@ class _ArchivePageState extends State<ArchivePage> {
 /// fake flat trace, hardcoded "not dizzy · quality good" - and the
 /// baseline meta written at stop time had no reader at all
 /// (audit 1-1).
-class BaselineDetailPage extends StatelessWidget {
+class BaselineDetailPage extends StatefulWidget {
   final StoredAttack baseline;
   const BaselineDetailPage({super.key, required this.baseline});
+  @override
+  State<BaselineDetailPage> createState() => _BaselineDetailPageState();
+}
 
-  Future<CaptureAnalysis?> _loadWave() async {
+class _BaselineDetailPageState extends State<BaselineDetailPage> {
+  late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture = _loadWave();
+
+  // Waveform re-derived from the stored sidecar, plus its extract
+  // block (build17: a failed baseline analysis must show its
+  // failure reason, not a zero-frame quality verdict).
+  Future<(CaptureAnalysis?, WaveExtractInfo?)> _loadWave() async {
     try {
       final dir = await mediaProtoDir();
-      final f = File('${dir.path}/${baseline.stamp}.wave.json');
-      if (!await f.exists()) return null;
+      final f = File('${dir.path}/${widget.baseline.stamp}.wave.json');
+      if (!await f.exists()) return (null, null);
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
       final frames = [
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return analyzeCapture(frames);
+      return (analyzeCapture(frames), parseWaveExtract(j));
     } catch (_) {
-      return null;
+      return (null, null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    final baseline = widget.baseline;
     return Scaffold(
       appBar: AppBar(title: Text(s.baselineDetailTitle)),
       body: ListView(
@@ -2427,13 +2661,13 @@ class BaselineDetailPage extends StatelessWidget {
             style: const TextStyle(fontSize: 16, height: 1.6),
           ),
           const SizedBox(height: 12),
-          FutureBuilder<CaptureAnalysis?>(
-            future: _loadWave(),
+          FutureBuilder<(CaptureAnalysis?, WaveExtractInfo?)>(
+            future: _waveFuture,
             builder: (context, snap) {
               if (snap.connectionState != ConnectionState.done) {
                 return const SizedBox(height: 24);
               }
-              final w = snap.data;
+              final w = snap.data?.$1;
               if (w == null) {
                 return Card(
                   child: Padding(
@@ -2443,8 +2677,16 @@ class BaselineDetailPage extends StatelessWidget {
                   ),
                 );
               }
-              return WaveCard(wave: w);
+              return WaveCard(wave: w, extract: snap.data?.$2);
             },
+          ),
+          const SizedBox(height: 10),
+          // Re-analyze this baseline's stored video in place
+          // (build17) - the 08:29 baseline stuck at "analyzing…"
+          // under build16 can be completed from here.
+          ReanalyzeSection(
+            record: baseline,
+            onDone: (_) => setState(() => _waveFuture = _loadWave()),
           ),
         ],
       ),
@@ -2461,28 +2703,45 @@ class AttackDetail extends StatefulWidget {
 
 class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
-  late final Future<CaptureAnalysis?> _waveFuture = _loadWave();
+  late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture = _loadWave();
   late final Future<(List<double>, double, double)?> _gyroFuture = _loadGyro();
-  late final Future<(CaptureAnalysis, StoredAttack)?> _baselineFuture =
-      _loadBaselineWave();
+  late final Future<(CaptureAnalysis, StoredAttack, WaveExtractInfo?)?>
+      _baselineFuture = _loadBaselineWave();
+
+  // After a re-analysis the stored meta carries a new wave
+  // summary; the header chip reads this override until the page
+  // is rebuilt from the archive.
+  Map<String, dynamic>? _summaryOverride;
+
+  String get _triKeyNow {
+    final st = widget.attack.stored;
+    if (st == null) return widget.attack.triKey; // demo record
+    final ws = _summaryOverride ?? st.waveSummary;
+    final tri = ws?['tri_display'];
+    if (tri == 'suspectedNystagmus') return 'suspected';
+    if (tri == 'notSeen') return 'noneSeen';
+    return 'insufficientQuality';
+  }
 
   // Real records: re-derive the waveform analysis from the stored
-  // .wave.json frame series (every number reproducible from disk).
-  Future<CaptureAnalysis?> _loadWave() async {
+  // .wave.json frame series (every number reproducible from disk),
+  // together with the sidecar's extract block (build17: the card
+  // needs the failure reason, not just the frames).
+  Future<(CaptureAnalysis?, WaveExtractInfo?)> _loadWave() async {
     final st = widget.attack.stored;
-    if (st == null) return null;
+    if (st == null) return (null, null);
     try {
       final dir = await mediaProtoDir();
       final f = File('${dir.path}/${st.stamp}.wave.json');
-      if (!await f.exists()) return null;
+      if (!await f.exists()) return (null, null);
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
       final frames = [
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return analyzeCapture(frames);
+      return (analyzeCapture(frames), parseWaveExtract(j));
     } catch (_) {
-      return null;
+      return (null, null);
     }
   }
 
@@ -2525,7 +2784,8 @@ class _AttackDetailState extends State<AttackDetail> {
   // analysis: the comparison header prints the baseline's REAL
   // date (the compareBaseline label itself used to carry a
   // hardcoded prototype date in every locale).
-  Future<(CaptureAnalysis, StoredAttack)?> _loadBaselineWave() async {
+  Future<(CaptureAnalysis, StoredAttack, WaveExtractInfo?)?>
+      _loadBaselineWave() async {
     if (widget.attack.stored == null) return null;
     try {
       final baselines = await loadBaselines();
@@ -2539,7 +2799,7 @@ class _AttackDetailState extends State<AttackDetail> {
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return (analyzeCapture(frames), baseline);
+      return (analyzeCapture(frames), baseline, parseWaveExtract(j));
     } catch (_) {
       return null;
     }
@@ -2567,7 +2827,7 @@ class _AttackDetailState extends State<AttackDetail> {
           Wrap(spacing: 8, runSpacing: 6, children: [
             Chip(
               avatar: const Icon(Icons.verified, size: 18, color: Color(0xFF2E7D32)),
-              label: Text(triLabel(s, attack.triKey)),
+              label: Text(triLabel(s, _triKeyNow)),
             ),
             Chip(
               avatar: const Icon(Icons.person, size: 18),
@@ -2581,13 +2841,13 @@ class _AttackDetailState extends State<AttackDetail> {
           ]),
           const SizedBox(height: 14),
           if (attack.stored != null) ...[
-            FutureBuilder<CaptureAnalysis?>(
+            FutureBuilder<(CaptureAnalysis?, WaveExtractInfo?)>(
               future: _waveFuture,
               builder: (context, snap) {
                 if (snap.connectionState != ConnectionState.done) {
                   return const SizedBox(height: 24);
                 }
-                final w = snap.data;
+                final w = snap.data?.$1;
                 if (w == null) {
                   return Card(
                     child: Padding(
@@ -2597,12 +2857,23 @@ class _AttackDetailState extends State<AttackDetail> {
                     ),
                   );
                 }
-                return WaveCard(wave: w);
+                return WaveCard(wave: w, extract: snap.data?.$2);
               },
+            ),
+            const SizedBox(height: 10),
+            // Re-analyze this record's stored video in place
+            // (build17): recovers records whose build16 analysis
+            // failed or never landed (app killed mid-pass).
+            ReanalyzeSection(
+              record: attack.stored!,
+              onDone: (summary) => setState(() {
+                _summaryOverride = summary;
+                _waveFuture = _loadWave();
+              }),
             ),
             // Baseline comparison for REAL records (spec item 13):
             // the newest baseline's own waveform under this attack's.
-            FutureBuilder<(CaptureAnalysis, StoredAttack)?>(
+            FutureBuilder<(CaptureAnalysis, StoredAttack, WaveExtractInfo?)?>(
               future: _baselineFuture,
               builder: (context, snap) {
                 final data = snap.data;
@@ -2627,7 +2898,7 @@ class _AttackDetailState extends State<AttackDetail> {
                           style: const TextStyle(
                               fontSize: 14, color: Colors.black54)),
                       const SizedBox(height: 4),
-                      WaveCard(wave: bw),
+                      WaveCard(wave: bw, extract: data.$3),
                     ],
                   ],
                 );
