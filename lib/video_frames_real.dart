@@ -17,12 +17,25 @@
 // The output is the same FrameLandmarks contract, so analyzeCapture
 // / waveSidecar / WaveCard consume it unchanged.
 //
+// Build17 (2026-11-13): the build16 pass was ONE platform call for
+// all 600 frames followed by a silent serial inference loop - on
+// the user's phone it sat on "Analyzing recording…" for minutes
+// with no progress, no timeout and no way to tell slow from stuck.
+// Now the extraction is driven from Dart in chunks of
+// [_extractChunkSize] timestamps per platform call, progress is
+// reported per stage (extracting x/N, then analyzing x/N), stage
+// timings land in the result (and from there in the sidecar), and
+// the whole pass has a hard [_analysisLimitMs] budget: exceeding
+// it returns a timeout FAILURE VALUE (the video itself is already
+// saved by the caller before analysis starts), never a spinner.
+//
 // Failures are VALUES, not silence: any stage that fails returns an
 // OfflineIrisResult with an empty frame list and `error` set; the
 // caller writes the reason into the sidecar and the card shows
 // insufficient quality. A platform where route A does not exist at
 // all returns null instead (the stub's answer everywhere else).
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -38,6 +51,12 @@ const _channel = MethodChannel('dizzy_today/video_frames');
 const _maxFrameWidth = 640;
 const _minExtractedFrames = 10;
 
+/// Timestamps per native extraction call (build17 chunking).
+const _extractChunkSize = 30;
+
+/// Hard budget for one whole offline pass (extract + inference).
+const _analysisLimitMs = 180 * 1000;
+
 Future<FaceMeshInferencePipeline> _createIrisPipeline(
         FaceMeshModel model) async =>
     FaceMeshInferencePipeline(
@@ -47,17 +66,36 @@ Future<FaceMeshInferencePipeline> _createIrisPipeline(
     );
 
 OfflineIrisResult _fail(String error,
-        {int extracted = 0, int durationMs = 0}) =>
+        {int extracted = 0,
+        int durationMs = 0,
+        int extractMs = 0,
+        int inferMs = 0}) =>
     OfflineIrisResult(
       frames: const [],
       extractedCount: extracted,
       durationMs: durationMs,
       sampleFps: durationMs > 0 ? extracted / (durationMs / 1000.0) : 0,
       error: error,
+      extractMs: extractMs,
+      inferMs: inferMs,
     );
 
-Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath) async {
+void _report(AnalysisProgressCallback? cb, AnalysisStage stage, int done,
+    int total) {
+  if (cb == null) return;
+  try {
+    cb(AnalysisProgress(stage, done, total));
+  } catch (_) {
+    // Progress display must never take the analysis down with it.
+  }
+}
+
+Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
+    {AnalysisProgressCallback? onProgress}) async {
   if (!Platform.isAndroid) return null;
+  final clock = AnalysisClock(limitMs: _analysisLimitMs);
+  final swExtract = Stopwatch();
+  final swInfer = Stopwatch();
 
   // 1) Probe.
   Map<dynamic, dynamic>? probe;
@@ -74,53 +112,122 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath) async {
 
   // 2) Plan (pure; the achieved rate is reported, never silent).
   final plan = planSamples(durationMs: durationMs);
+  final total = plan.timesMs.length;
+  _report(onProgress, AnalysisStage.extracting, 0, total);
 
-  // 3) Extract bitmaps on the native side.
-  List<dynamic>? rawFrames;
-  try {
-    rawFrames = await _channel.invokeListMethod<dynamic>('extractFrames', {
-      'path': videoPath,
-      'timesMs': plan.timesMs,
-      'maxWidth': _maxFrameWidth,
-    });
-  } catch (e) {
-    return _fail('extract_failed: $e', durationMs: durationMs);
-  }
+  // 3) Extract bitmaps on the native side, in Dart-driven chunks.
+  // Each chunk is one platform call of at most _extractChunkSize
+  // timestamps; between chunks the budget is re-checked and
+  // progress reported, so a slow device shows moving numbers and
+  // a stuck one fails as a value at the deadline instead of
+  // spinning forever. The per-call timeout is a backstop for a
+  // native call that never returns at all.
   final extracted = <({String file, int tMs})>[];
-  for (final item in rawFrames ?? const []) {
-    if (item is Map) {
-      final f = item['file'];
-      final t = item['tMs'];
-      if (f is String && t is num) {
-        extracted.add((file: f, tMs: t.toInt()));
+  swExtract.start();
+  try {
+    final chunks = chunkTimes(plan.timesMs, _extractChunkSize);
+    var startIndex = 0;
+    for (var c = 0; c < chunks.length; c++) {
+      if (clock.exceeded) {
+        swExtract.stop();
+        return _fail(
+          clock.timeoutError(
+              stage: 'extract', done: extracted.length, total: total),
+          extracted: extracted.length,
+          durationMs: durationMs,
+          extractMs: swExtract.elapsedMilliseconds,
+        );
       }
+      List<dynamic>? rawFrames;
+      try {
+        rawFrames = await _channel
+            .invokeListMethod<dynamic>('extractFrames', {
+              'path': videoPath,
+              'timesMs': chunks[c],
+              'maxWidth': _maxFrameWidth,
+              'startIndex': startIndex,
+              'reset': c == 0,
+            })
+            .timeout(Duration(milliseconds: clock.remainingMs));
+      } on TimeoutException {
+        swExtract.stop();
+        return _fail(
+          clock.timeoutError(
+              stage: 'extract', done: extracted.length, total: total),
+          extracted: extracted.length,
+          durationMs: durationMs,
+          extractMs: swExtract.elapsedMilliseconds,
+        );
+      }
+      for (final item in rawFrames ?? const []) {
+        if (item is Map) {
+          final f = item['file'];
+          final t = item['tMs'];
+          if (f is String && t is num) {
+            extracted.add((file: f, tMs: t.toInt()));
+          }
+        }
+      }
+      startIndex += chunks[c].length;
+      _report(onProgress, AnalysisStage.extracting, extracted.length, total);
     }
+  } catch (e) {
+    swExtract.stop();
+    return _fail('extract_failed: $e',
+        extracted: extracted.length,
+        durationMs: durationMs,
+        extractMs: swExtract.elapsedMilliseconds);
   }
+  swExtract.stop();
   if (extracted.length < _minExtractedFrames) {
     return _fail('too_few_frames: ${extracted.length}',
-        extracted: extracted.length, durationMs: durationMs);
+        extracted: extracted.length,
+        durationMs: durationMs,
+        extractMs: swExtract.elapsedMilliseconds);
   }
 
-  // 4) Run the shared pipeline over the extracted frames.
+  // 4) Run the shared pipeline over the extracted frames, with a
+  // progress tick and a budget check per frame.
   FaceMeshIsolatePipeline? pipe;
   try {
     pipe = await FaceMeshIsolatePipeline.spawn(
         _createIrisPipeline, FaceMeshModel.v2);
     final frames = <FrameLandmarks>[];
-    for (final item in extracted) {
-      final f = await _processOne(pipe, item.file, item.tMs);
+    swInfer.start();
+    _report(onProgress, AnalysisStage.analyzing, 0, extracted.length);
+    for (var i = 0; i < extracted.length; i++) {
+      if (clock.exceeded) {
+        swInfer.stop();
+        return _fail(
+          clock.timeoutError(
+              stage: 'analyze', done: i, total: extracted.length),
+          extracted: extracted.length,
+          durationMs: durationMs,
+          extractMs: swExtract.elapsedMilliseconds,
+          inferMs: swInfer.elapsedMilliseconds,
+        );
+      }
+      final f = await _processOne(pipe, extracted[i].file, extracted[i].tMs);
       if (f != null) frames.add(f);
+      _report(onProgress, AnalysisStage.analyzing, i + 1, extracted.length);
     }
+    swInfer.stop();
     frames.sort((a, b) => a.tMs.compareTo(b.tMs));
     return OfflineIrisResult(
       frames: frames,
       extractedCount: extracted.length,
       durationMs: durationMs,
       sampleFps: extracted.length / (durationMs / 1000.0),
+      extractMs: swExtract.elapsedMilliseconds,
+      inferMs: swInfer.elapsedMilliseconds,
     );
   } catch (e) {
+    swInfer.stop();
     return _fail('pipeline_failed: $e',
-        extracted: extracted.length, durationMs: durationMs);
+        extracted: extracted.length,
+        durationMs: durationMs,
+        extractMs: swExtract.elapsedMilliseconds,
+        inferMs: swInfer.elapsedMilliseconds);
   } finally {
     try {
       pipe?.close();

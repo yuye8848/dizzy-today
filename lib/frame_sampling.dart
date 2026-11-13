@@ -52,6 +52,77 @@ SamplePlan planSamples({
   );
 }
 
+/// Split [times] into consecutive chunks of at most [chunkSize]
+/// (build17: the native extractor is driven chunk by chunk from
+/// Dart so progress can be reported and a deadline enforced between
+/// chunks; a single 600-frame platform call reported nothing for
+/// minutes on the user's phone).
+List<List<int>> chunkTimes(List<int> times, int chunkSize) {
+  if (chunkSize <= 0) throw ArgumentError.value(chunkSize, 'chunkSize');
+  final out = <List<int>>[];
+  for (var i = 0; i < times.length; i += chunkSize) {
+    final end = i + chunkSize > times.length ? times.length : i + chunkSize;
+    out.add(times.sublist(i, end));
+  }
+  return out;
+}
+
+/// One progress tick of the offline analysis (build17). [done] is
+/// the number of frames completed in [stage] out of [total]; the UI
+/// renders it as "extracting frames x/N" then "analyzing x/N" so a
+/// slow pass is visibly progressing instead of an endless spinner.
+enum AnalysisStage { extracting, analyzing }
+
+class AnalysisProgress {
+  final AnalysisStage stage;
+  final int done;
+  final int total;
+  const AnalysisProgress(this.stage, this.done, this.total);
+}
+
+typedef AnalysisProgressCallback = void Function(AnalysisProgress progress);
+
+/// Rough remaining-time estimate for the analysis UI (build17),
+/// from the elapsed time and the fraction of total work units
+/// done (extraction frames + inference frames counted as one
+/// pool). Returns null when an estimate would be a guess dressed
+/// as a number - too early, too little done, or already complete;
+/// the UI then shows elapsed time + progress only, never a fake
+/// precise countdown. The caller rounds for display.
+int? estimateAnalysisRemainingMs({
+  required int elapsedMs,
+  required int doneUnits,
+  required int totalUnits,
+}) {
+  if (elapsedMs < 3000 || totalUnits <= 0 || doneUnits <= 0) return null;
+  final f = doneUnits / totalUnits;
+  if (f < 0.1 || f >= 1) return null;
+  return (elapsedMs * (1 - f) / f).round();
+}
+
+/// Monotonic budget for one offline analysis pass (build17). The
+/// clock is injectable so the timeout decision is unit-testable
+/// without waiting 180 s; production uses DateTime.now.
+class AnalysisClock {
+  final int limitMs;
+  final int Function() _nowMs;
+  final int _startMs;
+
+  AnalysisClock({required this.limitMs, int Function()? nowMs})
+      : _nowMs = nowMs ?? (() => DateTime.now().millisecondsSinceEpoch),
+        _startMs = (nowMs ?? (() => DateTime.now().millisecondsSinceEpoch))();
+
+  int get elapsedMs => _nowMs() - _startMs;
+  int get remainingMs => limitMs - elapsedMs;
+  bool get exceeded => remainingMs <= 0;
+
+  /// Failure value for a pass that ran out of budget: names the
+  /// stage and how far it got, so the sidecar and the waveform card
+  /// show a reason instead of spinning forever.
+  String timeoutError({required String stage, required int done, required int total}) =>
+      'timeout: stage=$stage done=$done total=$total limit_ms=$limitMs';
+}
+
 /// Outcome of one offline extraction pass over a recorded video.
 /// Produced by video_frames_real.dart on Android; the stub returns
 /// null instead (platform unsupported -> caller keeps the legacy
@@ -74,10 +145,17 @@ class OfflineIrisResult {
 
   /// Null on success. On failure the frames list is empty and this
   /// says why ('probe_failed: ...', 'extract_failed: ...',
-  /// 'too_few_frames: N', 'pipeline_failed: ...'); the caller writes
+  /// 'too_few_frames: N', 'pipeline_failed: ...',
+  /// 'timeout: stage=... done=... total=...'); the caller writes
   /// it into the sidecar and the waveform card shows insufficient
   /// quality - a failed extraction is never dressed up as a result.
   final String? error;
+
+  /// Wall time of the bitmap-extraction stage and of the FaceMesh
+  /// inference stage (build17; written to the sidecar so the next
+  /// slow pass is diagnosable from the record, not from memory).
+  final int extractMs;
+  final int inferMs;
 
   const OfflineIrisResult({
     required this.frames,
@@ -85,6 +163,8 @@ class OfflineIrisResult {
     required this.durationMs,
     required this.sampleFps,
     this.error,
+    this.extractMs = 0,
+    this.inferMs = 0,
   });
 
   bool get ok => error == null;

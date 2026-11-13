@@ -370,5 +370,9 @@
   },
   "modifyToday": "Change today's answer",
   "retakeDone": "Discarded — ready to record again",
-  "analyzingVideo": "Analyzing recording…"
+  "analyzingVideo": "Analyzing recording…",
+  "analyzingExtract": "Extracting frames {done}/{total}…",
+  "analyzingFrames": "Analyzing frames {done}/{total}…",
+  "analyzingElapsed": "Elapsed: {sec} s",
+  "analyzingEta": "about {sec} s left"
 }

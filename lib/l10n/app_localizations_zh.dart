@@ -825,6 +825,26 @@ class SZh extends S {
 
   @override
   String get analyzingVideo => '正在分析录像…';
+
+  @override
+  String analyzingExtract(int done, int total) {
+    return '正在抽帧 $done/$total…';
+  }
+
+  @override
+  String analyzingFrames(int done, int total) {
+    return '正在分析 $done/$total…';
+  }
+
+  @override
+  String analyzingElapsed(int sec) {
+    return '已用时：$sec 秒';
+  }
+
+  @override
+  String analyzingEta(int sec) {
+    return '预计还需约 $sec 秒';
+  }
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1647,4 +1667,24 @@ class SZhHant extends SZh {
 
   @override
   String get analyzingVideo => '正在分析錄像…';
+
+  @override
+  String analyzingExtract(int done, int total) {
+    return '正在抽幀 $done/$total…';
+  }
+
+  @override
+  String analyzingFrames(int done, int total) {
+    return '正在分析 $done/$total…';
+  }
+
+  @override
+  String analyzingElapsed(int sec) {
+    return '已用時：$sec 秒';
+  }
+
+  @override
+  String analyzingEta(int sec) {
+    return '預計還需約 $sec 秒';
+  }
 }

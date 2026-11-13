@@ -57,4 +57,108 @@ void main() {
       expect(p.timesMs.last, lessThan(300));
     });
   });
+
+  group('chunkTimes (build17 chunked extraction)', () {
+    test('600 timestamps at chunk 30 give 20 full chunks', () {
+      final times = planSamples(durationMs: 30000).timesMs;
+      final chunks = chunkTimes(times, 30);
+      expect(chunks.length, 20);
+      expect(chunks.every((c) => c.length == 30), isTrue);
+      // Order and coverage are exact: concatenating the chunks
+      // reproduces the plan, so progress done/total accounting and
+      // the native startIndex naming line up chunk by chunk.
+      expect(chunks.expand((c) => c).toList(), times);
+    });
+
+    test('remainder chunk is short, never padded', () {
+      final chunks = chunkTimes([0, 50, 100, 150, 200], 2);
+      expect(chunks.map((c) => c.length).toList(), [2, 2, 1]);
+      expect(chunks.last, [200]);
+    });
+
+    test('empty plan chunks to nothing; bad chunk size throws', () {
+      expect(chunkTimes(const [], 30), isEmpty);
+      expect(() => chunkTimes([0], 0), throwsArgumentError);
+    });
+  });
+
+  group('AnalysisClock (build17 180 s budget)', () {
+    test('not exceeded inside the budget, exceeded past it', () {
+      var now = 100000;
+      final clock = AnalysisClock(limitMs: 180000, nowMs: () => now);
+      expect(clock.exceeded, isFalse);
+      now += 179999;
+      expect(clock.exceeded, isFalse);
+      expect(clock.remainingMs, 1);
+      now += 1;
+      expect(clock.exceeded, isTrue);
+      expect(clock.elapsedMs, 180000);
+    });
+
+    test('timeout error names stage and progress', () {
+      final clock = AnalysisClock(limitMs: 180000, nowMs: () => 0);
+      expect(
+        clock.timeoutError(stage: 'extract', done: 120, total: 600),
+        'timeout: stage=extract done=120 total=600 limit_ms=180000',
+      );
+    });
+
+    test('chunk loop aborts at the deadline between chunks', () {
+      // Simulates the video_frames_real loop structure with a fake
+      // clock: each chunk costs 60 s of budget, so a 180 s budget
+      // must stop the loop after 3 chunks with a timeout value -
+      // the behaviour build16 lacked entirely.
+      var now = 0;
+      final clock = AnalysisClock(limitMs: 180000, nowMs: () => now);
+      final times = planSamples(durationMs: 30000).timesMs; // 600
+      final chunks = chunkTimes(times, 30);
+      var done = 0;
+      String? error;
+      for (final c in chunks) {
+        if (clock.exceeded) {
+          error = clock.timeoutError(
+              stage: 'extract', done: done, total: times.length);
+          break;
+        }
+        now += 60000; // one chunk of native work
+        done += c.length;
+      }
+      expect(done, 90);
+      expect(error, 'timeout: stage=extract done=90 total=600 limit_ms=180000');
+    });
+  });
+
+  group('estimateAnalysisRemainingMs (build17 ETA)', () {
+    test('null too early, too little done, or complete', () {
+      expect(
+          estimateAnalysisRemainingMs(
+              elapsedMs: 2000, doneUnits: 100, totalUnits: 1200),
+          isNull);
+      expect(
+          estimateAnalysisRemainingMs(
+              elapsedMs: 30000, doneUnits: 60, totalUnits: 1200),
+          isNull); // 5% done
+      expect(
+          estimateAnalysisRemainingMs(
+              elapsedMs: 30000, doneUnits: 1200, totalUnits: 1200),
+          isNull);
+      expect(
+          estimateAnalysisRemainingMs(
+              elapsedMs: 30000, doneUnits: 0, totalUnits: 1200),
+          isNull);
+    });
+
+    test('proportional estimate once a real share is done', () {
+      // 30 s elapsed for the first half -> about 30 s more.
+      expect(
+          estimateAnalysisRemainingMs(
+              elapsedMs: 30000, doneUnits: 600, totalUnits: 1200),
+          30000);
+      // 10 s for a quarter -> about 30 s more.
+      expect(
+          estimateAnalysisRemainingMs(
+              elapsedMs: 10000, doneUnits: 300, totalUnits: 1200),
+          30000);
+    });
+  });
 }

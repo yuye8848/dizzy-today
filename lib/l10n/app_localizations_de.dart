@@ -863,4 +863,24 @@ class SDe extends S {
 
   @override
   String get analyzingVideo => 'Analyzing recording…';
+
+  @override
+  String analyzingExtract(int done, int total) {
+    return 'Extracting frames $done/$total…';
+  }
+
+  @override
+  String analyzingFrames(int done, int total) {
+    return 'Analyzing frames $done/$total…';
+  }
+
+  @override
+  String analyzingElapsed(int sec) {
+    return 'Elapsed: $sec s';
+  }
+
+  @override
+  String analyzingEta(int sec) {
+    return 'about $sec s left';
+  }
 }

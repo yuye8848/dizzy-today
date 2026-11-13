@@ -1661,6 +1661,30 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Analyzing recording…'**
   String get analyzingVideo;
+
+  /// No description provided for @analyzingExtract.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting frames {done}/{total}…'**
+  String analyzingExtract(int done, int total);
+
+  /// No description provided for @analyzingFrames.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyzing frames {done}/{total}…'**
+  String analyzingFrames(int done, int total);
+
+  /// No description provided for @analyzingElapsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed: {sec} s'**
+  String analyzingElapsed(int sec);
+
+  /// No description provided for @analyzingEta.
+  ///
+  /// In en, this message translates to:
+  /// **'about {sec} s left'**
+  String analyzingEta(int sec);
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

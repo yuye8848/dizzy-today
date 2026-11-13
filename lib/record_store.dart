@@ -62,6 +62,7 @@ class StoredAttack {
     String? triggerKey,
     List<String>? symptomKeys,
     int? severity,
+    Map<String, dynamic>? waveSummary,
   }) =>
       StoredAttack(
         stamp: stamp,
@@ -75,7 +76,7 @@ class StoredAttack {
         severity: severity ?? this.severity,
         qcCode: qcCode,
         videoPath: videoPath,
-        waveSummary: waveSummary,
+        waveSummary: waveSummary ?? this.waveSummary,
       );
 
   /// Display label in the demo data's format, e.g. "Nov 12, 07:15"

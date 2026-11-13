@@ -496,11 +496,23 @@ class _HomePageState extends State<HomePage> {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.appTitle)),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+      // Build17: the home column (header + check-in card + tip
+      // card + baseline/note buttons + SOS pinned by a Spacer)
+      // overflowed by 69 px on the user's phone viewport - in a
+      // release build that is silent clipping of the SOS row. The
+      // body now scrolls: the column keeps a minimum height equal
+      // to the viewport (so the Spacer still pins SOS to the
+      // bottom when everything fits) and grows past it when it
+      // does not, instead of overflowing.
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             Text(_todayLabel(context), style: const TextStyle(color: Colors.grey)),
             const SizedBox(height: 6),
             Text(s.dizzyTodayQ, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
@@ -619,7 +631,10 @@ class _HomePageState extends State<HomePage> {
               icon: const Icon(Icons.sos, color: Color(0xFFE64B35)),
               label: Text(s.sosHint, style: const TextStyle(fontSize: 17, color: Color(0xFFE64B35))),
             ),
-          ],
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -807,6 +822,55 @@ class _RecordPageState extends State<RecordPage> {
   // instead of sitting silent (extraction can take seconds to tens
   // of seconds on a long clip).
   bool analyzing = false;
+  // Build17: live progress of the offline pass - stage + frames
+  // done/total, fed by analyzeRecordedVideo's onProgress callback
+  // (build16 showed a bare spinner for minutes with no numbers).
+  AnalysisStage? analysisStage;
+  int analysisDone = 0;
+  int analysisTotal = 0;
+  // Elapsed clock for the analyzing UI (build17, user request):
+  // ticks once a second while the pass runs so the user can SEE
+  // time passing alongside the stage counter - and judge for
+  // themselves that the pass is moving, against the 180 s budget.
+  Timer? _analysisTimer;
+  int analysisElapsedSec = 0;
+
+  /// Estimated seconds left, from elapsed time + the share of
+  /// work units done (extract frames and infer frames as one
+  /// pool), rounded to the nearest 5 s - an estimate, labelled
+  /// with "about", never a precise countdown. Null = do not show.
+  int? _analysisEtaSec() {
+    final total = analysisTotal;
+    if (total <= 0 || analysisStage == null) return null;
+    final doneUnits = analysisStage == AnalysisStage.extracting
+        ? analysisDone
+        : total + analysisDone;
+    final remMs = estimateAnalysisRemainingMs(
+      elapsedMs: analysisElapsedSec * 1000,
+      doneUnits: doneUnits,
+      totalUnits: 2 * total,
+    );
+    if (remMs == null) return null;
+    final s5 = (remMs / 5000).round() * 5;
+    return s5 < 5 ? 5 : s5;
+  }
+
+  void _onAnalysisProgress(AnalysisProgress p) {
+    if (!mounted) return;
+    // Throttle: chunk ticks (<=30-frame steps) and every 5th
+    // inference frame are plenty for a readable counter.
+    if (p.stage == analysisStage &&
+        p.done != p.total &&
+        p.done % 5 != 0 &&
+        p.done <= analysisDone) {
+      return;
+    }
+    setState(() {
+      analysisStage = p.stage;
+      analysisDone = p.done;
+      analysisTotal = p.total;
+    });
+  }
 
   // --- Low-light fill (build11): the screen is the front camera's
   // only light source - no front LED flash exists on phones. When the
@@ -1035,6 +1099,7 @@ class _RecordPageState extends State<RecordPage> {
   @override
   void dispose() {
     timer?.cancel();
+    _analysisTimer?.cancel();
     gyroSub?.cancel();
     if (_fillOn) {
       _fillOn = false;
@@ -1151,6 +1216,35 @@ class _RecordPageState extends State<RecordPage> {
         await cam!.setFocusMode(FocusMode.auto);
       } catch (_) {}
     }
+    // --- Build17: the RECORD lands before the offline analysis.
+    // The video file was copied into mediaDir above; index the
+    // meta NOW, with the wave summary explicitly marked
+    // analysis_state 'pending', and land the gyro sidecar with it.
+    // Through build16 the meta was only written after the analysis
+    // finished, so leaving the page (or the app being killed)
+    // during a multi-minute pass orphaned a video nobody could
+    // find in the archive. The saveMeta at the end of this method
+    // overwrites this entry with the real summary ('done').
+    lastDraft = StoredAttack(
+      stamp: stamp,
+      startedAt: recStart ?? DateTime.now(),
+      recordedSeconds: seconds,
+      mode: widget.mode,
+      // Single-role product (user decision 2026-11-12): the role
+      // picker was removed; every recording is the patient's own.
+      // Records saved by earlier builds keep their stored label.
+      recorderKey: 'self',
+      qcCode: _qcCode(),
+      videoPath: savedVideoPath,
+      waveSummary: const {'analysis_state': 'pending'},
+    );
+    await saveMeta(lastDraft!);
+    if (mediaDir != null) {
+      try {
+        await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
+            {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
+      } catch (_) {}
+    }
     // --- Route A: analyse the recorded video file, not the live
     // stream. The mp4 is complete even though the stream starved.
     // When route A ran at all (non-null result), its outcome is
@@ -1161,12 +1255,18 @@ class _RecordPageState extends State<RecordPage> {
     // dress a ~1 s pre-record window up as the analysis of a 30 s
     // clip). Only where route A is unsupported (null: web, stub)
     // does the legacy live-stream analysis stand.
+    // Build17: progress ticks drive the on-screen counter, and the
+    // pass carries its own 180 s budget inside analyzeRecordedVideo
+    // (it returns a timeout failure VALUE); the 240 s future
+    // timeout here is only a backstop for a pass that hangs below
+    // the Dart layer entirely.
     var analysisFrames = liveFrames;
     Map<String, dynamic>? extractInfo;
     if (savedVideoPath != null) {
       OfflineIrisResult? off;
       try {
-        off = await analyzeRecordedVideo(savedVideoPath!)
+        off = await analyzeRecordedVideo(savedVideoPath!,
+                onProgress: _onAnalysisProgress)
             .timeout(const Duration(seconds: 240));
       } catch (e) {
         off = OfflineIrisResult(
@@ -1181,6 +1281,11 @@ class _RecordPageState extends State<RecordPage> {
           'ok': off.error == null,
           'error': ?off.error,
           'extracted': off.extractedCount,
+          // Build17 stage timings + the extracted count under its
+          // own name, so a slow pass is diagnosable from the record.
+          'extracted_count': off.extractedCount,
+          'extract_ms': off.extractMs,
+          'infer_ms': off.inferMs,
           'duration_ms': off.durationMs,
           'sample_fps': off.sampleFps,
           'frames_used': off.frames.length,
@@ -1195,52 +1300,33 @@ class _RecordPageState extends State<RecordPage> {
     waveAnalysis = analyzeCapture(analysisFrames);
     final sidecar = waveSidecar(analysisFrames, waveAnalysis!,
         mode: widget.mode, recorderStats: liveStats, extract: extractInfo);
-    // The gyro + waveform sidecars are forensic evidence and land
-    // UNCONDITIONALLY (audit 5-3): through build14 they were nested
+    // The waveform sidecar is forensic evidence and lands
+    // UNCONDITIONALLY (audit 5-3): through build14 it was nested
     // inside the video-success branch, so a failed video start
     // silently took the iris frames and recorder counters with it.
     if (mediaDir != null) {
-      try {
-        await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
-            {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
-      } catch (_) {}
       try {
         await File('${mediaDir.path}/$stamp.wave.json')
             .writeAsString(jsonEncode(sidecar));
       } catch (_) {}
     }
-    lastDraft = StoredAttack(
-      stamp: stamp,
-      startedAt: recStart ?? DateTime.now(),
-      recordedSeconds: seconds,
-      mode: widget.mode,
-      // Single-role product (user decision 2026-11-12): the role
-      // picker was removed; every recording is the patient's own.
-      // Records saved by earlier builds keep their stored label.
-      recorderKey: 'self',
-      qcCode: _qcCode(),
-      videoPath: savedVideoPath,
-      waveSummary: {
-        'gate': sidecar['gate'],
-        'tri_display': sidecar['tri_display'],
-        'beats_h': sidecar['beats_h'],
-        'beats_v': sidecar['beats_v'],
-        'fps': sidecar['fps'],
-        'sigma_u_h': sidecar['sigma_u_h'],
-        'frames': sidecar['frames'],
-      },
-    );
-    var metaOk = true;
-    if (widget.mode == 'baseline') {
-      // No backfill step for baselines: index the meta right here.
-      metaOk = await saveMeta(lastDraft!);
-    } else {
-      // Index a draft meta NOW (audit 3-5): if the user leaves the
-      // backfill page without saving, the recording still exists in
-      // the archive with its capture fields; the backfill save
-      // overwrites this meta with the filled-in fields.
-      metaOk = await saveMeta(lastDraft!);
-    }
+    // Overwrite the pending meta with the real summary. Indexing a
+    // draft meta before this point matters twice over (audit 3-5):
+    // if the user leaves the backfill page without saving, the
+    // recording still exists in the archive with its capture
+    // fields; the backfill save overwrites this meta with the
+    // filled-in fields.
+    lastDraft = lastDraft!.copyWith(waveSummary: {
+      'analysis_state': 'done',
+      'gate': sidecar['gate'],
+      'tri_display': sidecar['tri_display'],
+      'beats_h': sidecar['beats_h'],
+      'beats_v': sidecar['beats_v'],
+      'fps': sidecar['fps'],
+      'sigma_u_h': sidecar['sigma_u_h'],
+      'frames': sidecar['frames'],
+    });
+    final metaOk = await saveMeta(lastDraft!);
     final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
     final withQc = qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
     return metaOk ? withQc : '$withQc · ${s.saveFailed}';
@@ -1269,10 +1355,22 @@ class _RecordPageState extends State<RecordPage> {
       setState(() {
         recording = false;
         analyzing = true; // route A offline pass runs inside _stopCapture
+        analysisStage = null;
+        analysisDone = 0;
+        analysisTotal = 0;
+        analysisElapsedSec = 0;
+      });
+      _analysisTimer?.cancel();
+      _analysisTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => analysisElapsedSec++);
       });
       _stopCapture().then((sum) {
+        _analysisTimer?.cancel();
         if (!mounted) return;
-        setState(() => analyzing = false);
+        setState(() {
+          analyzing = false;
+          analysisStage = null;
+        });
         if (widget.mode == 'baseline') {
           Navigator.of(context)
               .push(MaterialPageRoute(builder: (_) => BaselineDonePage(summary: sum)))
@@ -1414,7 +1512,11 @@ class _RecordPageState extends State<RecordPage> {
             const SizedBox(height: 8),
             Text(
               analyzing
-                  ? s.analyzingVideo
+                  ? (analysisTotal > 0
+                      ? (analysisStage == AnalysisStage.extracting
+                          ? s.analyzingExtract(analysisDone, analysisTotal)
+                          : s.analyzingFrames(analysisDone, analysisTotal))
+                      : s.analyzingVideo)
                   : recording
                       ? s.recordingEllipsis(mmss)
                       : widget.mode == 'baseline'
@@ -1425,6 +1527,17 @@ class _RecordPageState extends State<RecordPage> {
             if (analyzing) ...[
               const SizedBox(height: 8),
               const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 8),
+              // One merged status display (build17): stage counter
+              // above, elapsed clock here, rough ETA only when the
+              // estimate helper stands behind it.
+              Text(
+                _analysisEtaSec() == null
+                    ? s.analyzingElapsed(analysisElapsedSec)
+                    : '${s.analyzingElapsed(analysisElapsedSec)} · ${s.analyzingEta(_analysisEtaSec()!)}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.grey, fontSize: 14),
+              ),
             ],
             if (dark)
               Text(s.lowLightOn, textAlign: TextAlign.center,
@@ -2086,15 +2199,18 @@ class _ArchivePageState extends State<ArchivePage> {
   // Real records from the meta index (record_store). The demo list is
   // shown ONLY when no real recording exists yet, under a demo banner
   // - through build9 the demo list was all this page ever showed.
-  late Future<(List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>)>
-      _future = _load();
+  late Future<
+      (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>,
+          List<StoredNote>)> _future = _load();
 
-  Future<(List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>)>
-      _load() async {
+  Future<
+      (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>,
+          List<StoredNote>)> _load() async {
     final r = await loadAttacks();
     final c = await loadCheckins();
     final b = await loadBaselines();
-    return (r, c, b);
+    final n = await loadNotes();
+    return (r, c, b, n);
   }
 
   void _reload() {
@@ -2107,12 +2223,19 @@ class _ArchivePageState extends State<ArchivePage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.archiveTitle)),
       body: FutureBuilder<
-          (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>)>(
+          (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>,
+              List<StoredNote>)>(
         future: _future,
         builder: (context, snap) {
           final records = snap.data?.$1 ?? const <StoredAttack>[];
           final checkins = snap.data?.$2 ?? const <String, dynamic>{};
           final baselines = snap.data?.$3 ?? const <StoredAttack>[];
+          final notes = snap.data?.$4 ?? const <StoredNote>[];
+          // Latest REAL note by timestamp (build17): the note card
+          // below renders this or nothing at all.
+          final latestNote = notes.isEmpty
+              ? null
+              : notes.reduce((a, b) => a.ts >= b.ts ? a : b);
           final demo = records.isEmpty;
           // Monthly card: computed from the real records + check-ins
           // whenever either exists (the static text has invented
@@ -2193,17 +2316,37 @@ class _ArchivePageState extends State<ArchivePage> {
                   },
                 ),
               ),
-              Card(
-                color: const Color(0xFFFFF8E1),
-                child: ListTile(
-                  leading: const Icon(Icons.note_alt, size: 34),
-                  title: Text(s.noteCardTitle, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                  subtitle: Text(s.noteCardSub),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+              // Note card (build17 fix): through build16 this card
+              // rendered the ARB demo strings noteCardTitle /
+              // noteCardSub ("Note — Nov 6: felt pressure in the
+              // left ear after the flight…") UNCONDITIONALLY - on a
+              // fresh install it impersonated a real user note that
+              // never existed. It now renders the latest REAL note
+              // from record_store (same presentation as NotesPage),
+              // and with no real notes it is not shown at all. The
+              // demo strings stay in the ARB tables (translation
+              // baseline) but are no longer referenced here.
+              if (latestNote != null)
+                Card(
+                  color: const Color(0xFFFFF8E1),
+                  child: ListTile(
+                    leading: const Icon(Icons.note_alt, size: 34),
+                    title: Text(
+                        latestNote.title.isNotEmpty
+                            ? latestNote.title
+                            : latestNote.body.split('\n').first,
+                        style: const TextStyle(
+                            fontSize: 19, fontWeight: FontWeight.bold)),
+                    subtitle: Text(latestNote.body,
+                        maxLines: 2, overflow: TextOverflow.ellipsis),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context)
+                        .push(MaterialPageRoute(
+                            builder: (_) =>
+                                NoteEditorPage(existing: latestNote)))
+                        .then((_) => _reload()),
+                  ),
                 ),
-              ),
               if (demo)
                 Padding(
                   padding: const EdgeInsets.only(top: 12, left: 4),

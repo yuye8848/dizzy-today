@@ -4,5 +4,6 @@
 // none, so the waveform card reports insufficient data, as before).
 import 'frame_sampling.dart';
 
-Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath) async =>
+Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
+        {AnalysisProgressCallback? onProgress}) async =>
     null;

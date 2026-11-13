@@ -440,5 +440,13 @@
   },
   "modifyToday": "Change today's answer",
   "retakeDone": "Discarded — ready to record again",
-  "analyzingVideo": "Analyzing recording…"
+  "analyzingVideo": "Analyzing recording…",
+  "@analyzingExtract": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "analyzingExtract": "Extracting frames {done}/{total}…",
+  "@analyzingFrames": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "analyzingFrames": "Analyzing frames {done}/{total}…",
+  "@analyzingElapsed": {"placeholders": {"sec": {"type": "int"}}},
+  "analyzingElapsed": "Elapsed: {sec} s",
+  "@analyzingEta": {"placeholders": {"sec": {"type": "int"}}},
+  "analyzingEta": "about {sec} s left"
 }

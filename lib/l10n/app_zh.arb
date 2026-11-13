@@ -297,5 +297,9 @@
   },
   "modifyToday": "修改今日状态",
   "retakeDone": "已丢弃，可以重新录制",
-  "analyzingVideo": "正在分析录像…"
+  "analyzingVideo": "正在分析录像…",
+  "analyzingExtract": "正在抽帧 {done}/{total}…",
+  "analyzingFrames": "正在分析 {done}/{total}…",
+  "analyzingElapsed": "已用时：{sec} 秒",
+  "analyzingEta": "预计还需约 {sec} 秒"
 }
