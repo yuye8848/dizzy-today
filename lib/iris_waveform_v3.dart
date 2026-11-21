@@ -99,8 +99,16 @@ double _median(List<double> xs) {
 }
 
 /// Robust sigma of a series from successive differences (MAD based).
-double _sigmaFromDiffs(List<double> diffs) {
-  if (diffs.length < 3) return 0.02; // provisional fallback
+/// Returns null when there are too few differences to estimate
+/// anything: audit round 2026-11-21 removed the old "provisional
+/// fallback" of 0.02, which was a fabricated constant that flowed
+/// into the detector's thresholds AND into the sidecar's sigma_u_h
+/// as if it had been measured (reproduction R1: a 12 fps fixation
+/// with true noise 0.06 u reported sigmaU exactly 0.0200,
+/// abstained=false). An unmeasurable noise floor is an abstention,
+/// never a number.
+double? _sigmaFromDiffs(List<double> diffs) {
+  if (diffs.length < 3) return null;
   final med = _median(diffs);
   final mad = _median([for (final d in diffs) (d - med).abs()]);
   return (1.4826 * mad) / math.sqrt(2);
@@ -139,6 +147,11 @@ AxisVerdict _analyzeAxis(List<FrameLandmarks> frames, bool horizontal) {
   for (int i = 0; i < n; i++) {
     final f = frames[i];
     if (f.confidence < 0.5) continue;
+    // Duplicate frames (same bitmap returned for several plan
+    // timestamps by OPTION_CLOSEST on a low-fps source) carry no
+    // new information; counting them deflates sigma and inflates
+    // the frame rate. Drop exact copies of the previous frame.
+    if (i > 0 && framesIdentical(f, frames[i - 1])) continue;
     final l = _eyeDisp(f.irisL, f.canthusLi, f.canthusLo, horizontal);
     final r = _eyeDisp(f.irisR, f.canthusRi, f.canthusRo, horizontal);
     if (l != null && r != null) {
@@ -177,14 +190,38 @@ AxisVerdict _analyzeAxis(List<FrameLandmarks> frames, bool horizontal) {
   }
 
   // --- 2. Noise floor from frame differences of the fused series. ---
+  // The pairing window is RELATIVE to the series' own median frame
+  // gap (audit 2026-11-21): the old absolute 80 ms window silently
+  // excluded every pair at frame rates below ~12.5 fps, leaving
+  // zero diffs and the fabricated fallback sigma. With too few
+  // usable pairs the noise floor is UNMEASURABLE and the axis
+  // abstains (noiseSigmaU 0, the established abstention shape).
+  final gapsMs = <double>[
+    for (int k = 1; k < validIdx.length; k++)
+      (frames[validIdx[k]].tMs - frames[validIdx[k - 1]].tMs).toDouble()
+  ];
+  final medianGapMs = gapsMs.isEmpty ? 0.0 : _median(gapsMs);
+  final pairWindowMs = math.max(80.0, 1.6 * medianGapMs);
   final diffs = <double>[];
   for (int k = 1; k < validIdx.length; k++) {
     final a = validIdx[k - 1], b = validIdx[k];
-    if (frames[b].tMs - frames[a].tMs <= 80) {
+    if (frames[b].tMs - frames[a].tMs <= pairWindowMs) {
       diffs.add(pos[b]! - pos[a]!);
     }
   }
-  final sigma = math.max(_sigmaFromDiffs(diffs), 0.004);
+  final sigmaEst = diffs.length >= 8 ? _sigmaFromDiffs(diffs) : null;
+  if (sigmaEst == null) {
+    return AxisVerdict(
+      triState: TriState.insufficientQuality,
+      beatCount: 0,
+      beatCountHigh: 0,
+      fastPhaseDirection: null,
+      slowPhaseVelocity: null,
+      noiseSigmaU: 0,
+      validFraction: validFraction,
+    );
+  }
+  final sigma = math.max(sigmaEst, 0.004);
 
   // --- 3. Segments: split at time gaps > 300 ms. ---
   final segments = <List<int>>[];
@@ -202,13 +239,14 @@ AxisVerdict _analyzeAxis(List<FrameLandmarks> frames, bool horizontal) {
   double suspectedSec = 0;
   final slowSlopesAll = <double>[];
   int fastPos = 0, fastNeg = 0;
+  var judgedAny = false;
 
   for (final seg in segments) {
     if (seg.length < 10) continue;
     final durSec = (frames[seg.last].tMs - frames[seg.first].tMs) / 1000.0;
     if (durSec < 2.0) continue;
-    final res = _judgeSegment(frames, seg, pos, sigma);
-    if (res == null) continue;
+    judgedAny = true;
+    final res = _judgeSegment(frames, seg, pos, weight, sigma);
     totalBeats += res.beats;
     totalBeatsHigh += res.beatsHigh;
     if (res.slowSlope != null) slowSlopesAll.add(res.slowSlope!);
@@ -217,6 +255,22 @@ AxisVerdict _analyzeAxis(List<FrameLandmarks> frames, bool horizontal) {
       fastPos += res.fastPos;
       fastNeg += res.fastNeg;
     }
+  }
+
+  // No segment ever reached the judging length: nothing was
+  // actually judged, so "not seen" would overclaim - abstain
+  // (audit 2026-11-21; previously a recording chopped into <2 s
+  // segments with validFraction >= 0.6 reported notSeen).
+  if (!judgedAny) {
+    return AxisVerdict(
+      triState: TriState.insufficientQuality,
+      beatCount: 0,
+      beatCountHigh: 0,
+      fastPhaseDirection: null,
+      slowPhaseVelocity: null,
+      noiseSigmaU: sigma,
+      validFraction: validFraction,
+    );
   }
 
   final suspected = suspectedSec >= 2.0 && totalBeats >= 3;
@@ -256,8 +310,8 @@ class _SegResult {
       this.fastNeg, this.slowSlope);
 }
 
-_SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
-    List<double?> pos, double sigma) {
+_SegResult _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
+    List<double?> pos, List<double> weight, double sigma) {
   // v3.1 judge: detect-then-verify (rounds 1-2 of the slow-runs design
   // detected 8/120 and 16/120: per-window LS slopes at clinical
   // magnitudes are noise-dominated - SNR ~1.5 - and no aggregation of
@@ -265,11 +319,25 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   // the fast phases; the slow phase returns as the VERIFIER between
   // consecutive candidate beats, where an interval-long LS fit has
   // 3-4 sigma of leverage. Steps are measured with a matched filter
-  // (mean of 3 frames after minus mean of 3 frames before), which is
+  // (mean of the frames just after minus mean just before), which is
   // what v2 lacked: it demanded 0.10 u in a single 2-frame span.
+  //
+  // Audit round 2026-11-21 changes:
+  //  - the matched filter's windows are TIME windows (+-110 ms /
+  //    +-55 ms), not +-3 frames: a frame-count window spans a whole
+  //    beat cycle at 5 Hz / 20 fps and stretches with the frame
+  //    rate, which was one of the two structural causes of the
+  //    >=3.5 Hz blind zone;
+  //  - the fusion weights now actually enter the judging math
+  //    (weighted window means, weighted verification LS, weighted
+  //    fold bins): before this round they were computed in the
+  //    fusion stage and then silently unused (reproduction R3);
+  //  - beatCountHigh is a real looser-threshold count, not a copy
+  //    of beatCount (reproduction R2).
   final m = seg.length;
   final t = [for (final i in seg) frames[i].tMs / 1000.0];
   final p = [for (final i in seg) pos[i]!];
+  final w = [for (final i in seg) weight[i]];
 
   // --- Detrend: rolling median with a ~2.5 s window. ---
   // (Round 7: a 1.5 s window is shorter than a 1 Hz beat period and the
@@ -286,38 +354,73 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
     d[i] = p[i] - _median(win);
   }
 
-  // --- Candidate fast phases: matched step filter on the raw detrended
-  // series. stepResp[i] = mean(d[i+1..i+3]) - mean(d[i-3..i-1]).
-  // Its noise for white per-frame noise sigma is ~sigma*sqrt(2/3),
-  // inflated a little by detrend correlation; we use 0.9*sigma.
-  final stepResp = List<double>.filled(m, 0);
-  for (int i = 3; i < m - 3; i++) {
-    final before = (d[i - 3] + d[i - 2] + d[i - 1]) / 3;
-    final after = (d[i + 1] + d[i + 2] + d[i + 3]) / 3;
-    stepResp[i] = after - before;
-  }
-  final stepNoise = 0.9 * sigma;
-  final stepFloor = math.max(2.8 * stepNoise, 0.014);
-  final cand = <int>[];
-  for (int i = 3; i < m - 3; i++) {
-    if (stepResp[i].abs() < stepFloor) continue;
-    // Step-concentration test (round-4 lesson: at SPV 40 the slow ramp
-    // alone drives the +-3-frame step response to ~0.045, flooding the
-    // candidate list with ramp pseudo-steps of both signs). A true fast
-    // phase concentrates its displacement in the central 2 frames; a
-    // ramp spreads it evenly (short/long ratio ~1/3).
-    final respShort = d[i + 1] - d[i - 1];
-    if (respShort.abs() < 0.55 * stepResp[i].abs() - 0.005) continue;
-    if (respShort * stepResp[i] < 0) continue;
-    // local peak within +-2 frames, same sign
-    var peak = true;
-    for (int k = i - 2; k <= i + 2; k++) {
-      if (k == i || k < 0 || k >= m) continue;
-      if (stepResp[k].abs() > stepResp[i].abs()) peak = false;
+  // --- Candidate fast phases: matched step filter on the detrended
+  // series, TIME-windowed and weight-aware (audit 2026-11-21).
+  // stepResp[i] = weighted mean of d over (t_i, t_i+110 ms] minus
+  // weighted mean over [t_i-110 ms, t_i). At 20 fps each side holds
+  // ~2 frames; the window no longer stretches across a whole beat
+  // cycle at high frequency or low frame rate. Its noise for white
+  // per-frame noise sigma is ~sigma (two ~2-sample means), inflated
+  // a little by detrend correlation; stepNoise = sigma.
+  double wMean(int from, int to, double t0, double t1) {
+    var sw = 0.0, sv = 0.0;
+    for (int j = from; j < to; j++) {
+      if (t[j] >= t0 && t[j] <= t1) {
+        sw += w[j];
+        sv += w[j] * d[j];
+      }
     }
-    if (!peak) continue;
-    if (cand.isNotEmpty && t[i] - t[cand.last] < 0.10) continue;
-    cand.add(i);
+    return sw > 0 ? sv / sw : double.nan;
+  }
+
+  final stepResp = List<double>.filled(m, 0);
+  final stepShort = List<double>.filled(m, 0);
+  for (int i = 0; i < m; i++) {
+    final before = wMean(0, i, t[i] - 0.110, t[i] - 0.001);
+    final after = wMean(i + 1, m, t[i] + 0.001, t[i] + 0.110);
+    if (before.isNaN || after.isNaN) continue;
+    stepResp[i] = after - before;
+    final bS = wMean(0, i, t[i] - 0.055, t[i] - 0.001);
+    final aS = wMean(i + 1, m, t[i] + 0.001, t[i] + 0.055);
+    stepShort[i] = (bS.isNaN || aS.isNaN) ? 0 : aS - bS;
+  }
+  final stepNoise = sigma;
+  final stepFloor = math.max(2.8 * stepNoise, 0.014);
+  final looseFloor = math.max(2.0 * stepNoise, 0.010);
+  List<int> scanCandidates(double floor) {
+    final out = <int>[];
+    for (int i = 0; i < m; i++) {
+      if (stepResp[i].abs() < floor) continue;
+      // Step-concentration test (round-4 lesson: at SPV 40 the slow
+      // ramp alone drives the step response up, flooding the
+      // candidate list with ramp pseudo-steps of both signs). A
+      // true fast phase concentrates its displacement near the
+      // centre; a ramp spreads it evenly (short/long ratio ~1/3).
+      final respShort = stepShort[i];
+      if (respShort.abs() < 0.55 * stepResp[i].abs() - 0.005) continue;
+      if (respShort * stepResp[i] < 0) continue;
+      // local peak within +-80 ms
+      var peak = true;
+      for (int k = 0; k < m; k++) {
+        if (k == i || (t[k] - t[i]).abs() > 0.08) continue;
+        if (stepResp[k].abs() > stepResp[i].abs()) peak = false;
+      }
+      if (!peak) continue;
+      if (out.isNotEmpty && t[i] - t[out.last] < 0.10) continue;
+      out.add(i);
+    }
+    return out;
+  }
+
+  final cand = scanCandidates(stepFloor);
+  // Looser-threshold candidate count: the honest upper bound that
+  // beatCountHigh documents (same-sign majority at the loose floor,
+  // no slow-phase verification).
+  final candLoose = scanCandidates(looseFloor);
+  int looseSameSign = 0;
+  if (candLoose.isNotEmpty) {
+    final lp = candLoose.where((i) => stepResp[i] > 0).length;
+    looseSameSign = math.max(lp, candLoose.length - lp);
   }
   // NOTE: no early return from here on - channel B (periodicity) must
   // get its chance even when channel A finds nothing (round 4: B was
@@ -342,12 +445,20 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
         if (t[i] - t[a] > 0.06 && t[b] - t[i] > 0.02) i
     ];
     if (idx.length < 4) continue;
-    final mt = idx.map((i) => t[i]).reduce((x, y) => x + y) / idx.length;
-    final mp = idx.map((i) => d[i]).reduce((x, y) => x + y) / idx.length;
+    // Weighted LS (audit 2026-11-21: fusion weights enter here too).
+    var sw = 0.0, st = 0.0, sp = 0.0;
+    for (final i in idx) {
+      sw += w[i];
+      st += w[i] * t[i];
+      sp += w[i] * d[i];
+    }
+    if (sw <= 0) continue;
+    final mt = st / sw;
+    final mp = sp / sw;
     double num = 0, den = 0;
     for (final i in idx) {
-      num += (t[i] - mt) * (d[i] - mp);
-      den += (t[i] - mt) * (t[i] - mt);
+      num += w[i] * (t[i] - mt) * (d[i] - mp);
+      den += w[i] * (t[i] - mt) * (t[i] - mt);
     }
     if (den < 1e-9) continue;
     final slope = num / den;
@@ -366,7 +477,8 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   if (suspectedA) {
     final fp = stepSign > 0 ? beats.length : 0;
     final fn = stepSign < 0 ? beats.length : 0;
-    return _SegResult(true, beats.length, beats.length, fp, fn,
+    return _SegResult(true, beats.length,
+        math.max(beats.length, looseSameSign), fp, fn,
         slowSlopes.isEmpty ? null : _median(slowSlopes));
   }
 
@@ -377,14 +489,14 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   // period and the noise falls by sqrt(cycles). A segment verdict from
   // this channel reports the cycle count as the beat estimate.
   final durSec = t.last - t.first;
-  if (durSec < 6) return const _SegResult(false, 0, 0, 0, 0, null);
+  if (durSec < 6) return _SegResult(false, 0, looseSameSign, 0, 0, null);
   // Frame interval as the MEDIAN gap (blink holes stretch the mean).
   final gaps = [for (int i = 1; i < m; i++) t[i] - t[i - 1]]..sort();
   final dt = gaps[gaps.length ~/ 2];
   final mean = d.reduce((a, b) => a + b) / m;
   final dd = [for (final v in d) v - mean];
   final varSum = dd.fold(0.0, (s, v) => s + v * v);
-  if (varSum < 1e-12) return const _SegResult(false, 0, 0, 0, 0, null);
+  if (varSum < 1e-12) return _SegResult(false, 0, looseSameSign, 0, 0, null);
   double acf(int lag) {
     double s = 0;
     for (int i = 0; i + lag < m; i++) {
@@ -394,8 +506,17 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   }
 
   final lagMin = math.max(2, (0.15 / dt).ceil());
-  final lagMax = math.min(m ~/ 3, (1.0 / dt).floor());
-  if (lagMax <= lagMin + 2) return const _SegResult(false, 0, 0, 0, 0, null);
+  // Audit 2026-11-21 (second pass): channel B runs in TWO lag
+  // ranges - the classic range (periods <= 1 s) first, and the
+  // extended range (1-2 s periods, for <1 Hz rhythms) only when
+  // the classic range yields no verdict. A single search over
+  // the union let long-lag ACF noise (few pairs, spurious peaks
+  // at multiples of the true period) hijack the fundamental
+  // preference and cost a clean 2 Hz cell its verdict
+  // (regression caught by reproduction R2). Returns null when
+  // the range yields no verdict.
+  _SegResult? tryRange(int lagMin, int lagMax) {
+  if (lagMax <= lagMin + 2) return null;
   var bestLag = -1;
   var bestR = 0.0;
   for (int lag = lagMin; lag <= lagMax; lag++) {
@@ -407,7 +528,7 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   }
   if (bestLag < 0 || bestR < 0.15) {
     irisV3Debug?.call('B stop: bestR=${bestR.toStringAsFixed(3)}');
-    return const _SegResult(false, 0, 0, 0, 0, null);
+    return null;
   }
   // Prefer the fundamental: smallest lag reaching 80% of the best ACF.
   var lagStar = bestLag;
@@ -421,15 +542,27 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   // ACF maximum AT the smallest lag and declines monotonically - that
   // is not a period. A genuine short period (5 Hz = lag 6 when lagMin
   // is 5) is a strict local peak clearly above the boundary value.
-  if (lagStar <= lagMin + 1 &&
-      !(acf(lagStar) > acf(lagMin) + 0.05 &&
-          acf(lagStar) >= acf(lagStar + 1))) {
-    irisV3Debug?.call('B stop: boundary lagStar=$lagStar lagMin=$lagMin');
-    return const _SegResult(false, 0, 0, 0, 0, null);
+  // Audit 2026-11-21: when lagStar == lagMin the old first clause
+  // compared acf(lagStar) against ITSELF (+0.05) and could never
+  // pass - every period sitting exactly at lagMin was rejected
+  // unconditionally (at 20 fps, lagMin evaluates to 4 frames
+  // because 0.15/0.05 = 3.0000000000000004 in floating point, so
+  // the whole >=5 Hz band was dead in this channel; reproduction
+  // R6). The strict-peak test now compares against the NEXT lag
+  // when at the boundary.
+  if (lagStar <= lagMin + 1) {
+    final strictPeak = lagStar + 1 <= lagMax &&
+        acf(lagStar) > acf(lagStar + 1) + 0.05;
+    final aboveBoundary =
+        lagStar > lagMin && acf(lagStar) > acf(lagMin) + 0.05;
+    if (!strictPeak && !aboveBoundary) {
+      irisV3Debug?.call('B stop: boundary lagStar=$lagStar lagMin=$lagMin');
+      return null;
+    }
   }
   if (2 * lagStar <= lagMax && acf(2 * lagStar) < 0.35 * bestR) {
     irisV3Debug?.call('B stop: no 2x persistence acf2=${acf(2 * lagStar).toStringAsFixed(3)} bestR=${bestR.toStringAsFixed(3)}');
-    return const _SegResult(false, 0, 0, 0, 0, null);
+    return null;
   }
   irisV3Debug?.call('B period lagStar=$lagStar bestR=${bestR.toStringAsFixed(3)}');
   // Period refinement (round-6 lesson): the integer ACF lag can be off
@@ -441,17 +574,21 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   // samples per cycle; empty bins are circularly interpolated, never
   // zero-filled (round-5 lesson).
   List<double> fold(double period, int bins) {
+    // Weighted bins (audit 2026-11-21: fusion weights enter the
+    // fold too - bin value = weight-normalised mean).
     final binSum = List<double>.filled(bins, 0);
     final binCnt = List<int>.filled(bins, 0);
+    final binW = List<double>.filled(bins, 0);
     for (int i = 0; i < m; i++) {
       final ph = ((t[i] - t.first) % period) / period;
       final b = math.min(bins - 1, (ph * bins).floor());
-      binSum[b] += d[i];
+      binSum[b] += w[i] * d[i];
+      binW[b] += w[i];
       binCnt[b]++;
     }
     final pr = List<double>.filled(bins, 0);
     for (int b = 0; b < bins; b++) {
-      if (binCnt[b] > 0) pr[b] = binSum[b] / binCnt[b];
+      if (binCnt[b] > 0) pr[b] = binW[b] > 0 ? binSum[b] / binW[b] : 0;
     }
     for (int b = 0; b < bins; b++) {
       if (binCnt[b] > 0) continue;
@@ -481,7 +618,11 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   // profile beat the true fold on total variation).
   ({bool ok, double step, double slowSlope, int cycles, bool secondStep})
       evalFold(double period) {
-    final bn = math.max(6, math.min(24, (period / dt).round()));
+    // Audit 2026-11-21: bin floor lowered 6 -> 4. At 5 Hz / 20 fps
+    // a cycle has 4 samples; forcing >= 6 bins manufactured two
+    // permanently-empty bins per fold whose interpolated values
+    // smeared the step the concentration test looks for.
+    final bn = math.max(4, math.min(24, (period / dt).round()));
     final pr = fold(period, bn);
     final samplesPerBin = m / bn;
     final binNoise = sigma / math.sqrt(samplesPerBin);
@@ -552,7 +693,7 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
   }
 
   double foldScore(double period) {
-    final bn = math.max(6, math.min(24, (period / dt).round()));
+    final bn = math.max(4, math.min(24, (period / dt).round()));
     final pr = fold(period, bn);
     var maxD = 0.0, tv = 0.0;
     for (int b = 0; b < bn; b++) {
@@ -607,10 +748,42 @@ _SegResult? _judgeSegment(List<FrameLandmarks> frames, List<int> seg,
       ev = ev2;
     }
   }
+  // Off-period null control (audit 2026-11-21). The period search
+  // maximises fold sharpness over ~37 candidate periods, so at
+  // chain-level noise (sigma ~0.08-0.10) a noise-only series can
+  // win a "sharp" fold by multiplicity alone - the pre-fix grid
+  // showed 5/42 negative cells folding to suspected at sigma 0.10,
+  // all with beat counts identical to the same seed's other
+  // controls (the fold was reading the noise, not the signal).
+  // A genuine rhythm's step collapses at non-harmonic off-periods;
+  // a noise fold's step does not. Require the winning step to
+  // dominate the best off-period step by 1.8x.
+  if (ev.ok) {
+    var maxOff = 0.0;
+    for (final f in [0.83, 1.19, 1.47]) {
+      final off = evalFold(periodSec * f);
+      if (off.step.abs() > maxOff) maxOff = off.step.abs();
+    }
+    irisV3Debug?.call('B nullctl step=${ev.step.toStringAsFixed(3)} '
+        'maxOff=${maxOff.toStringAsFixed(3)}');
+    if (ev.step.abs() < 1.8 * maxOff) {
+      return null;
+    }
+  }
   if (!ev.ok || ev.cycles < 6) {
-    return _SegResult(false, 0, 0, 0, 0, ev.slowSlope);
+    return null;
   }
   final fpB = ev.step > 0 ? ev.cycles : 0;
   final fnB = ev.step < 0 ? ev.cycles : 0;
-  return _SegResult(true, ev.cycles, ev.cycles, fpB, fnB, ev.slowSlope);
+  return _SegResult(true, ev.cycles, math.max(ev.cycles, looseSameSign), fpB, fnB, ev.slowSlope);
+  }
+
+  final classicHi = math.min(m ~/ 3, (1.0 / dt).floor());
+  final extHi = math.min(m ~/ 3, (2.0 / dt).floor());
+  final resB = tryRange(lagMin, classicHi) ??
+      (extHi > classicHi
+          ? tryRange(math.max(lagMin, classicHi + 1), extHi)
+          : null);
+  if (resB != null) return resB;
+  return _SegResult(false, 0, looseSameSign, 0, 0, null);
 }

@@ -59,6 +59,30 @@ class WaveformSample {
 
 enum TriState { suspectedNystagmus, notSeen, insufficientQuality }
 
+/// True when two frames carry bit-identical landmark geometry.
+/// Audit round 2026-11-21: MediaMetadataRetriever with
+/// OPTION_CLOSEST returns the SAME source frame for several plan
+/// timestamps whenever the source frame rate is below the sampling
+/// rate (measured: 120/299 consecutive duplicate pairs in the
+/// step-12 bad_lowfps series, a 12 fps source sampled at 20 fps).
+/// A duplicate carries no new information, but as a "sample" it
+/// deflates the noise estimate (zero diffs) and inflates the
+/// achieved frame rate. The mesh is deterministic on identical
+/// input, so bit-identical geometry across all eight points is a
+/// reliable duplicate signature; genuinely different images do not
+/// produce it.
+bool framesIdentical(FrameLandmarks a, FrameLandmarks b) {
+  bool ptEq(Pt? x, Pt? y) =>
+      (x == null && y == null) ||
+      (x != null && y != null && x.x == y.x && x.y == y.y);
+  return ptEq(a.irisL, b.irisL) &&
+      ptEq(a.irisR, b.irisR) &&
+      ptEq(a.canthusLi, b.canthusLi) &&
+      ptEq(a.canthusLo, b.canthusLo) &&
+      ptEq(a.canthusRi, b.canthusRi) &&
+      ptEq(a.canthusRo, b.canthusRo);
+}
+
 class WaveformResult {
   final List<WaveformSample> samples;
   final TriState triState;

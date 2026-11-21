@@ -45,8 +45,12 @@ Pt? _irisFit(List<Offset> lm, int centre, List<int> contour, Size size) {
   if (pts.isEmpty) return null;
   // A partial contour set biases the centroid; only trust the fit when
   // the centre and at least 3 contour points are present, else fall
-  // back to the nominal centre point alone.
-  if (c == null || pts.length < 4) return c;
+  // back to the nominal centre point alone. Audit 2026-11-21: when
+  // the centre point itself is missing but >= 3 contour points are
+  // present, their centroid is still a usable iris position - the
+  // old code returned null and dropped the eye for that frame.
+  if (c != null && pts.length < 4) return c;
+  if (c == null && pts.length < 3) return null;
   var x = 0.0, y = 0.0;
   for (final p in pts) {
     x += p.x;

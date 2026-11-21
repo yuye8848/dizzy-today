@@ -160,11 +160,18 @@ class CaptureAnalysis {
 /// fps line on frames the detector never sees.
 double validFps(List<FrameLandmarks> frames) {
   var first = -1, last = -1, count = 0;
+  FrameLandmarks? prevCounted;
   for (final f in frames) {
     if (f.confidence < 0.5) continue;
     final l = _eyeDispH(f.irisL, f.canthusLi, f.canthusLo);
     final r = _eyeDispH(f.irisR, f.canthusRi, f.canthusRo);
     if (l == null && r == null) continue;
+    // Duplicate frames (audit 2026-11-21): the same source frame
+    // returned for several plan timestamps is not a new sample and
+    // must not inflate the achieved rate - the gate's "fps >= 20"
+    // is a statement about unique frames per second.
+    if (prevCounted != null && framesIdentical(f, prevCounted)) continue;
+    prevCounted = f;
     if (first < 0) first = f.tMs;
     last = f.tMs;
     count++;
