@@ -8,7 +8,7 @@
 //      (MainActivity.kt: MediaMetadataRetriever);
 //   2. plans sample timestamps in Dart (frame_sampling.dart);
 //   3. pulls JPEG bitmaps at those timestamps (native side rotates
-//      per the video's rotation metadata and downscales to <=640 px
+//      per the video's rotation metadata and downscales to <=1280 px
 //      wide, so frames arrive upright);
 //   4. decodes each JPEG -> RGBA -> NV21 (nv21.dart) and runs it
 //      through the SAME FaceMesh isolate pipeline the live recorder
@@ -48,7 +48,15 @@ import 'iris_waveform.dart';
 import 'nv21.dart';
 
 const _channel = MethodChannel('dizzy_today/video_frames');
-const _maxFrameWidth = 640;
+// Build18 (audit proposal 3, signed off 2026-11-22): the width cap
+// was 640 through build17. The route-A chain's noise floor is the
+// project's top sensitivity risk (audit: at the real chain noise
+// level, typical-excursion detection is 2/48), and the eye region's
+// pixel count is the one link in that chain this constant controls:
+// 1280 doubles the eye's pixels per dimension for the landmark fit.
+// The cost is extraction + inference time, measured on-device at
+// build18 acceptance; the 180 s budget below remains the backstop.
+const _maxFrameWidth = 1280;
 const _minExtractedFrames = 10;
 
 /// Timestamps per native extraction call (build17 chunking).

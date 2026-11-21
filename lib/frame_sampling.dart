@@ -33,7 +33,14 @@ class SamplePlan {
 SamplePlan planSamples({
   required int durationMs,
   double targetFps = 20,
-  int maxFrames = 600,
+  // Build18 (audit proposal 1, signed off 2026-11-22): the cap was
+  // 600 through build17, which structurally broke the gate's
+  // fps >= 20 line for any recording over 30 s (600 frames respaced
+  // over 30.6 s read 19.6 fps and could never pass). At 1200 the
+  // 20 fps plan holds for recordings up to 60 s. The cost is ~2x
+  // extraction + inference time on long clips; the 180 s hard
+  // budget in analyzeRecordedVideo remains the backstop.
+  int maxFrames = 1200,
 }) {
   if (durationMs <= 0 || targetFps <= 0 || maxFrames <= 0) {
     return SamplePlan(

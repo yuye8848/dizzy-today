@@ -21,11 +21,20 @@ void main() {
       expect(p.effectiveFps, closeTo(20.0, 1e-9));
     });
 
+    test('60 s at 20 fps holds the full rate under the 1200 cap', () {
+      // Build18 (audit proposal 1): the old 600 cap respaced a 60 s
+      // recording to 10 fps, structurally below the gate's fps line.
+      final p = planSamples(durationMs: 60000);
+      expect(p.timesMs.length, 1200);
+      expect(p.effectiveFps, closeTo(20.0, 1e-9));
+      expect(p.timesMs.last, lessThan(60000));
+    });
+
     test('long video is capped at maxFrames and respaced evenly', () {
       final p = planSamples(durationMs: 90000);
-      expect(p.timesMs.length, 600);
+      expect(p.timesMs.length, 1200);
       // The cap drops the achieved rate - and the plan SAYS so.
-      expect(p.effectiveFps, closeTo(600 / 90.0, 1e-9));
+      expect(p.effectiveFps, closeTo(1200 / 90.0, 1e-9));
       expect(p.timesMs.last, lessThan(90000));
       // Even spacing.
       final steps = [

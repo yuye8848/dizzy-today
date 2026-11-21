@@ -23,6 +23,14 @@
 // are recorded in the header comment of the CSV for provenance
 // (the gate constants themselves live in lib/ and are not changed
 // by this harness).
+//
+// Build18 rerun (grid_after2): since build18 the gate is per chain,
+// and this grid models the route-A chain (its sigma tiers are chain
+// tiers), so cells now run analyzeCapture with
+// FrameSource.offlineFrames - the gate column reads the 0.09 line
+// and the dual-axis max(sigmaH, sigmaV) rule. Two columns are
+// appended (sigma_hat_v, gate_line); the original columns keep
+// their positions so before/after/after2 stay comparable.
 
 import 'dart:io';
 import 'dart:math' as math;
@@ -106,13 +114,14 @@ void main() {
         'audit_grid_results.csv';
     final rows = <String>[
       'kind,freq,exc,sign,axis,sigma,fps,seed,tri_axis,tri_combined,'
-          'gate,beats,truth_beats,beat_err,dir,dir_ok,sigma_hat,valid_frac'
+          'gate,beats,truth_beats,beat_err,dir,dir_ok,sigma_hat,valid_frac,'
+          'sigma_hat_v,gate_line'
     ];
     void runCell(String kind, double freq, double exc, int sign, String axis,
         double sigma, double fps, int seed,
         List<FrameLandmarks> frames, int truthBeats, String? truthDir) {
       final r = analyzeIrisSeriesV3(frames);
-      final a = analyzeCapture(frames);
+      final a = analyzeCapture(frames, source: FrameSource.offlineFrames);
       final av = axis == 'H' ? r.horizontal : r.vertical;
       final dirOk = truthDir == null
           ? ''
@@ -122,7 +131,9 @@ void main() {
           '${av.beatCount},$truthBeats,${av.beatCount - truthBeats},'
           '${av.fastPhaseDirection ?? ''},$dirOk,'
           '${r.horizontal.noiseSigmaU.toStringAsFixed(4)},'
-          '${av.validFraction.toStringAsFixed(3)}');
+          '${av.validFraction.toStringAsFixed(3)},'
+          '${r.vertical.noiseSigmaU.toStringAsFixed(4)},'
+          '${a.sigmaGateLineU.toStringAsFixed(3)}');
     }
 
     // ---- main H grid ----

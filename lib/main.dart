@@ -1285,7 +1285,13 @@ class _RecordPageState extends State<RecordPage> {
     // reports insufficientData and the saved page shows the waveform
     // card saying so. Build9 silently dropped the whole card below
     // 10 frames, which read as "the waveform is gone".
-    waveAnalysis = analyzeCapture(analysisFrames);
+    // Build18: the gate's sigma line follows the chain that produced
+    // the frames - route A ran (extractInfo set) means offline frames,
+    // otherwise the legacy live-stream frames.
+    waveAnalysis = analyzeCapture(analysisFrames,
+        source: extractInfo != null
+            ? FrameSource.offlineFrames
+            : FrameSource.liveStream);
     final sidecar = waveSidecar(analysisFrames, waveAnalysis!,
         mode: widget.mode, recorderStats: liveStats, extract: extractInfo);
     // The waveform sidecar is forensic evidence and lands
@@ -1312,6 +1318,8 @@ class _RecordPageState extends State<RecordPage> {
       'beats_v': sidecar['beats_v'],
       'fps': sidecar['fps'],
       'sigma_u_h': sidecar['sigma_u_h'],
+      'sigma_u_v': sidecar['sigma_u_v'],
+      'sigma_gate': sidecar['sigma_gate'],
       'frames': sidecar['frames'],
     });
     final metaOk = await saveMeta(lastDraft!);
@@ -2085,7 +2093,8 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
     'sample_fps': off.sampleFps,
     'frames_used': off.frames.length,
   };
-  final analysis = analyzeCapture(off.frames);
+  final analysis =
+      analyzeCapture(off.frames, source: FrameSource.offlineFrames);
   final sidecar = waveSidecar(off.frames, analysis,
       mode: rec.mode, recorderStats: recorderStats, extract: extractInfo);
   try {
@@ -2103,6 +2112,8 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
     'beats_v': sidecar['beats_v'],
     'fps': sidecar['fps'],
     'sigma_u_h': sidecar['sigma_u_h'],
+    'sigma_u_v': sidecar['sigma_u_v'],
+    'sigma_gate': sidecar['sigma_gate'],
     'frames': sidecar['frames'],
   };
   await saveMeta(rec.copyWith(waveSummary: summary));
@@ -2639,7 +2650,10 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return (analyzeCapture(frames), parseWaveExtract(j));
+      return (
+        analyzeCapture(frames, source: frameSourceFromSidecar(j)),
+        parseWaveExtract(j)
+      );
     } catch (_) {
       return (null, null);
     }
@@ -2739,7 +2753,10 @@ class _AttackDetailState extends State<AttackDetail> {
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return (analyzeCapture(frames), parseWaveExtract(j));
+      return (
+        analyzeCapture(frames, source: frameSourceFromSidecar(j)),
+        parseWaveExtract(j)
+      );
     } catch (_) {
       return (null, null);
     }
@@ -2799,7 +2816,11 @@ class _AttackDetailState extends State<AttackDetail> {
         for (final e in (j['series'] as List))
           frameFromJson(e as Map<String, dynamic>)
       ];
-      return (analyzeCapture(frames), baseline, parseWaveExtract(j));
+      return (
+        analyzeCapture(frames, source: frameSourceFromSidecar(j)),
+        baseline,
+        parseWaveExtract(j)
+      );
     } catch (_) {
       return null;
     }
@@ -3213,7 +3234,7 @@ class _PdfPreviewState extends State<PdfPreview> {
             frameFromJson(e as Map<String, dynamic>)
         ];
         if (frames.length < 10) continue;
-        wave = analyzeCapture(frames);
+        wave = analyzeCapture(frames, source: frameSourceFromSidecar(j));
         waveAttack = atk;
         break;
       }

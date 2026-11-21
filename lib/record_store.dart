@@ -420,6 +420,8 @@ Future<List<StoredAttack>> loadAttacksFrom(Directory dir) async {
           'beats_v': w['beats_v'],
           'fps': w['fps'],
           'sigma_u_h': w['sigma_u_h'],
+          'sigma_u_v': w['sigma_u_v'],
+          'sigma_gate': w['sigma_gate'],
           'frames': w['frames'],
         };
       }
@@ -496,6 +498,8 @@ Future<List<StoredAttack>> loadBaselinesFrom(Directory dir) async {
           'beats_v': w['beats_v'],
           'fps': w['fps'],
           'sigma_u_h': w['sigma_u_h'],
+          'sigma_u_v': w['sigma_u_v'],
+          'sigma_gate': w['sigma_gate'],
           'frames': w['frames'],
         };
       }

@@ -33,7 +33,41 @@ const double kGateMinFps = 20.0;
 // 0.0309. So sigmaHat <= 0.028 is the faithful translation of the
 // frozen "sigma <= 0.03 u" envelope line - NOT 0.03, which would
 // quietly widen the envelope to nominal ~0.038.
-const double kGateMaxSigmaU = 0.028;
+//
+// Build18 (audit proposal 2, signed off 2026-11-22): the sigma line is
+// PER CHAIN. The 0.028 line was calibrated on the live-stream chain;
+// the route-A offline chain (mp4 transcode + downscale + JPEG
+// re-inference) measures a systematically higher noise floor on the
+// same eye (build16 baseline: sigmaHat 0.0811 offline vs 0.0105 live;
+// audit diagnosis: ~7.7x broadband jitter), so offline frames gate
+// against 0.09 while the live-stream line stays 0.028. The audit grid
+// showed the wider line is safe ONLY because the channel-B
+// noise-folding false positives (P4) were fixed first: at 0.028 /
+// 0.05 / 0.09 the grid's displayed false-positive count is 0/42 at
+// every line.
+const double kGateMaxSigmaULive = 0.028;
+const double kGateMaxSigmaUOffline = 0.09;
+
+/// Legacy name: the pre-build18 single line, equal to the live one.
+const double kGateMaxSigmaU = kGateMaxSigmaULive;
+
+/// Which acquisition chain produced the frames being gated. The gate
+/// compares like with like: a line calibrated on one chain must not
+/// judge the other (audit discipline: 门线随链).
+enum FrameSource { liveStream, offlineFrames }
+
+double gateSigmaLine(FrameSource source) => source == FrameSource.offlineFrames
+    ? kGateMaxSigmaUOffline
+    : kGateMaxSigmaULive;
+
+/// The 'source' field of a stored sidecar, mapped back to the chain
+/// that produced its frames (for re-derivation on the detail/report
+/// pages). Pre-route-A sidecars have no 'source' field; those frames
+/// came from the live recorder by construction.
+FrameSource frameSourceFromSidecar(Map<String, dynamic> sidecar) =>
+    sidecar['source'] == 'offline_frames'
+        ? FrameSource.offlineFrames
+        : FrameSource.liveStream;
 
 // ---------- serialization ----------
 
@@ -116,6 +150,16 @@ class CaptureAnalysis {
   final WaveformResultV3 result;
   final double fps;
   final double sigmaU; // horizontal-axis noise estimate of this recording
+  // Vertical-axis noise estimate (build18, audit proposal 4): the
+  // gate now judges max(sigmaU, sigmaUV) - through build17 only the
+  // horizontal floor was gated, so a verdict could be displayed on
+  // an axis whose noise was never measured against any line.
+  final double sigmaUV;
+  // The chain the frames came from and the sigma line the gate
+  // actually applied (build18, audit proposal 2); both land in the
+  // sidecar so the gate outcome can be re-derived exactly.
+  final FrameSource source;
+  final double sigmaGateLineU;
   final bool triAllowed;
   final String gateReason; // ok | lowFps | highNoise | insufficientData
   final TriState displayTri; // raw verdict when allowed, else insufficientQuality
@@ -134,10 +178,15 @@ class CaptureAnalysis {
   // one (audit 5-2: build11/13 cards showed "sigma: 0.0000 u" for
   // abstentions and a whole debugging round chased it as a value).
   final bool sigmaAbstained;
+  // Same placeholder convention for the vertical axis (build18).
+  final bool sigmaVAbstained;
   const CaptureAnalysis({
     required this.result,
     required this.fps,
     required this.sigmaU,
+    required this.sigmaUV,
+    required this.source,
+    required this.sigmaGateLineU,
     required this.triAllowed,
     required this.gateReason,
     required this.displayTri,
@@ -146,10 +195,16 @@ class CaptureAnalysis {
     required this.validFractionH,
     required this.rawFps,
     required this.sigmaAbstained,
+    required this.sigmaVAbstained,
   });
 
   int get beatCount =>
       math.max(result.horizontal.beatCount, result.vertical.beatCount);
+
+  /// The noise value the sigma gate compared against
+  /// [sigmaGateLineU]: the worse of the two axes (build18). Only
+  /// meaningful when neither axis abstained.
+  double get sigmaGateValueU => math.max(sigmaU, sigmaUV);
 }
 
 /// Frame rate of the USABLE frames only (at least one eye's
@@ -180,7 +235,8 @@ double validFps(List<FrameLandmarks> frames) {
   return (count - 1) / ((last - first) / 1000.0);
 }
 
-CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn) {
+CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
+    {FrameSource source = FrameSource.liveStream}) {
   // Defensive sort: the v3 detector assumes a monotone time base
   // (diffs, segments); async collection can deliver out of order.
   final frames = List.of(framesIn)
@@ -188,12 +244,25 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn) {
   final fps = validFps(frames);
   final res = analyzeIrisSeriesV3(frames);
   final sigma = res.horizontal.noiseSigmaU;
+  final sigmaV = res.vertical.noiseSigmaU;
+  final line = gateSigmaLine(source);
   final String reason;
-  if (frames.length < 10 || res.combined == TriState.insufficientQuality) {
+  // An axis that abstained leaves noiseSigmaU at exactly 0 (a
+  // measured floor is clamped to >= 0.004). The sigma gate must
+  // never read that placeholder as "noiseless" - on EITHER axis
+  // (build18, audit proposal 4; the horizontal-only version of this
+  // hole is what the P1 discipline is about). With the shared-
+  // landmark fusion both axes consume identical valid sets, so a
+  // single-axis abstention is structurally near-unreachable today;
+  // the branch keeps the gate honest if that ever diverges.
+  if (frames.length < 10 ||
+      res.combined == TriState.insufficientQuality ||
+      sigma == 0 ||
+      sigmaV == 0) {
     reason = 'insufficientData';
   } else if (fps < kGateMinFps) {
     reason = 'lowFps';
-  } else if (sigma > kGateMaxSigmaU) {
+  } else if (math.max(sigma, sigmaV) > line) {
     reason = 'highNoise';
   } else {
     reason = 'ok';
@@ -203,6 +272,9 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn) {
     result: res,
     fps: fps,
     sigmaU: sigma,
+    sigmaUV: sigmaV,
+    source: source,
+    sigmaGateLineU: line,
     triAllowed: allowed,
     gateReason: reason,
     displayTri: allowed ? res.combined : TriState.insufficientQuality,
@@ -214,6 +286,7 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn) {
     // a measured floor is clamped to >= 0.004, so 0 unambiguously
     // means "not measured".
     sigmaAbstained: sigma == 0,
+    sigmaVAbstained: sigmaV == 0,
   );
 }
 
@@ -249,6 +322,12 @@ Map<String, dynamic> waveSidecar(
       // null when the detector abstained: 0 would read as a measured
       // noise floor of zero, which is physically impossible here.
       'sigma_u_h': a.sigmaAbstained ? null : a.sigmaU,
+      // Build18: the vertical floor under the same null-on-abstain
+      // convention, and the sigma line the gate applied (per chain,
+      // see gateSigmaLine) - together with 'source' these make the
+      // recorded gate outcome exactly re-derivable.
+      'sigma_u_v': a.sigmaVAbstained ? null : a.sigmaUV,
+      'sigma_gate': a.sigmaGateLineU,
       'gate': a.gateReason,
       'tri_allowed': a.triAllowed,
       'tri_raw': a.result.combined.name,

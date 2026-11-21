@@ -66,7 +66,9 @@ class MainActivity : FlutterActivity() {
                     "extractFrames" -> {
                         val path = call.argument<String>("path")
                         val timesRaw = call.argument<List<*>>("timesMs")
-                        val maxWidth = call.argument<Int>("maxWidth") ?: 640
+                        // Fallback only - Dart always passes its
+                        // _maxFrameWidth (1280 since build18).
+                        val maxWidth = call.argument<Int>("maxWidth") ?: 1280
                         // Build17 chunking: [startIndex] keeps the
                         // JPEG names globally unique across chunks,
                         // [reset] (first chunk) clears stale frames.
