@@ -837,6 +837,49 @@ class SRu extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => 'Повтор положения головы';
+
+  @override
+  String get headPoseBasisRelative => 'Относительно исходного положения';
+
+  @override
+  String get headPoseBasisGravity =>
+      'Поворот — относительно старта · наклон привязан к гравитации';
+
+  @override
+  String get headPoseNeutral => 'Близко к исходной позе';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return 'Поворот влево $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return 'Поворот вправо $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return 'Наклон вперёд $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return 'Наклон назад $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return 'Наклон влево $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return 'Наклон вправо $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

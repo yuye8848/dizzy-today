@@ -423,6 +423,58 @@
   "baselineNoneSub": "No baseline yet — record one on a well day, so attacks can be compared against it",
   "videoMissing": "No video file for this recording",
   "headMotionNone": "No head-motion data for this recording",
+  "headPoseTitle": "Head-pose replay",
+  "headPoseBasisRelative": "Relative to the starting position",
+  "headPoseBasisGravity": "Turning is relative to the start · pitch and tilt are anchored to gravity",
+  "headPoseNeutral": "Near the starting pose",
+  "headPoseTurnLeft": "Turned left {deg}°",
+  "@headPoseTurnLeft": {
+    "placeholders": {
+      "deg": {
+        "type": "int"
+      }
+    }
+  },
+  "headPoseTurnRight": "Turned right {deg}°",
+  "@headPoseTurnRight": {
+    "placeholders": {
+      "deg": {
+        "type": "int"
+      }
+    }
+  },
+  "headPosePitchFwd": "Pitched forward {deg}°",
+  "@headPosePitchFwd": {
+    "placeholders": {
+      "deg": {
+        "type": "int"
+      }
+    }
+  },
+  "headPosePitchBack": "Pitched back {deg}°",
+  "@headPosePitchBack": {
+    "placeholders": {
+      "deg": {
+        "type": "int"
+      }
+    }
+  },
+  "headPoseTiltLeft": "Tilted left {deg}°",
+  "@headPoseTiltLeft": {
+    "placeholders": {
+      "deg": {
+        "type": "int"
+      }
+    }
+  },
+  "headPoseTiltRight": "Tilted right {deg}°",
+  "@headPoseTiltRight": {
+    "placeholders": {
+      "deg": {
+        "type": "int"
+      }
+    }
+  },
   "headMotionStats": "Gyroscope record: average {mean} rad/s · peak {peak} rad/s",
   "@headMotionStats": {
     "placeholders": {

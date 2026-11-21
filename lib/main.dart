@@ -31,6 +31,7 @@ import 'frame_sampling.dart';
 import 'iris_recorder.dart';
 import 'video_frames.dart';
 import 'iris_waveform.dart';
+import 'head_pose_view.dart';
 import 'nv21.dart';
 import 'record_store.dart';
 
@@ -781,6 +782,12 @@ class _RecordPageState extends State<RecordPage> {
   bool camReady = false;
   final List<GyroSample> gyro = [];
   StreamSubscription<GyroscopeEvent>? gyroSub;
+  // Build19: accelerometer alongside the gyroscope, same {t,x,y,z}
+  // shape, landed in the same sidecar under 'accel'. The accel
+  // series is what lets the head-pose replay anchor pitch/roll to
+  // gravity (head_pose.dart); pre-build19 records have gyro only.
+  final List<GyroSample> accel = [];
+  StreamSubscription<AccelerometerEvent>? accelSub;
   DateTime? recStart;
 
   // --- L0 quality control state (roadmap step 5) ---
@@ -1089,6 +1096,7 @@ class _RecordPageState extends State<RecordPage> {
     timer?.cancel();
     _analysisTimer?.cancel();
     gyroSub?.cancel();
+    accelSub?.cancel();
     if (_fillOn) {
       _fillOn = false;
       try {
@@ -1109,6 +1117,7 @@ class _RecordPageState extends State<RecordPage> {
   Future<void> _startCapture() async {
     final token = ++_captureToken;
     gyro.clear();
+    accel.clear();
     nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
     waveAnalysis = null;
     lastDraft = null;
@@ -1132,6 +1141,15 @@ class _RecordPageState extends State<RecordPage> {
           gyro.add(GyroSample(
               DateTime.now().difference(recStart!).inMilliseconds, e.x, e.y, e.z));
           _updateSteadiness();
+        }
+      }, onError: (_) {});
+    } catch (_) {}
+    try {
+      accelSub = accelerometerEventStream(samplingPeriod: const Duration(milliseconds: 20))
+          .listen((e) {
+        if (recStart != null) {
+          accel.add(GyroSample(
+              DateTime.now().difference(recStart!).inMilliseconds, e.x, e.y, e.z));
         }
       }, onError: (_) {});
     } catch (_) {}
@@ -1163,6 +1181,7 @@ class _RecordPageState extends State<RecordPage> {
 
   Future<String> _stopCapture() async {
     await gyroSub?.cancel();
+    await accelSub?.cancel();
     // Live-stream frames: through build15 these were the analysis
     // input, but the stream starves ~1 s into every recording
     // (17-20 frames per clip on the user's phone), so route A
@@ -1229,8 +1248,13 @@ class _RecordPageState extends State<RecordPage> {
     await saveMeta(lastDraft!);
     if (mediaDir != null) {
       try {
-        await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode(
-            {'mode': widget.mode, 'samples': gyro.map((g) => g.toJson()).toList()}));
+        await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode({
+          'mode': widget.mode,
+          'samples': gyro.map((g) => g.toJson()).toList(),
+          // Build19: accel series rides in the same sidecar. Old
+          // readers only look at 'samples' and are unaffected.
+          'accel': accel.map((g) => g.toJson()).toList(),
+        }));
       } catch (_) {}
     }
     // --- Route A: analyse the recorded video file, not the live
@@ -1400,6 +1424,7 @@ class _RecordPageState extends State<RecordPage> {
     _captureToken++;
     timer?.cancel();
     await gyroSub?.cancel();
+    await accelSub?.cancel();
     irisRec?.end(); // frames dropped with the take
     if (camReady && cam != null && cam!.value.isRecordingVideo) {
       try {
@@ -1413,6 +1438,7 @@ class _RecordPageState extends State<RecordPage> {
     }
     videoLive = false;
     gyro.clear();
+    accel.clear();
     if (!mounted) return;
     setState(() {
       recording = false;
@@ -2668,7 +2694,7 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          VideoBox(path: baseline.videoPath),
+          VideoWithHeadPose(path: baseline.videoPath, stamp: baseline.stamp),
           const SizedBox(height: 12),
           Text(
             '${baseline.dateLabel} · ${s.qcVerdict(qcLabel(s, baseline.qcCode))}',
@@ -2834,7 +2860,11 @@ class _AttackDetailState extends State<AttackDetail> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          VideoBox(path: attack.stored?.videoPath),
+          // Build19: video + synced head-pose replay when the
+          // record has gyro data; plain video box otherwise (demo
+          // records pass a null stamp and get the plain box).
+          VideoWithHeadPose(
+              path: attack.stored?.videoPath, stamp: attack.stored?.stamp),
           if (attack.stored == null) ...[
             const SizedBox(height: 8),
             // The demo banner must survive INTO the detail page

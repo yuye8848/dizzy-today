@@ -346,6 +346,16 @@
   "baselineNoneSub": "No baseline yet — record one on a well day, so attacks can be compared against it",
   "videoMissing": "No video file for this recording",
   "headMotionNone": "No head-motion data for this recording",
+  "headPoseTitle": "頭位リプレイ",
+  "headPoseBasisRelative": "開始位置からの相対表示",
+  "headPoseBasisGravity": "向きは開始時点からの相対 · 傾きは重力基準",
+  "headPoseNeutral": "開始姿勢に近い",
+  "headPoseTurnLeft": "左へ {deg}° 回転",
+  "headPoseTurnRight": "右へ {deg}° 回転",
+  "headPosePitchFwd": "前傾 {deg}°",
+  "headPosePitchBack": "後傾 {deg}°",
+  "headPoseTiltLeft": "左へ {deg}° 傾斜",
+  "headPoseTiltRight": "右へ {deg}° 傾斜",
   "headMotionStats": "Gyroscope record: average {mean} rad/s · peak {peak} rad/s",
   "@headMotionStats": {
     "placeholders": {

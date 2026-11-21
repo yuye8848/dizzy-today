@@ -837,6 +837,48 @@ class SJa extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => '頭位リプレイ';
+
+  @override
+  String get headPoseBasisRelative => '開始位置からの相対表示';
+
+  @override
+  String get headPoseBasisGravity => '向きは開始時点からの相対 · 傾きは重力基準';
+
+  @override
+  String get headPoseNeutral => '開始姿勢に近い';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return '左へ $deg° 回転';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return '右へ $deg° 回転';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return '前傾 $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return '後傾 $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return '左へ $deg° 傾斜';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return '右へ $deg° 傾斜';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

@@ -837,6 +837,49 @@ class SPt extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => 'Reprodução da posição da cabeça';
+
+  @override
+  String get headPoseBasisRelative => 'Relativo à posição inicial';
+
+  @override
+  String get headPoseBasisGravity =>
+      'A rotação é relativa ao início · a inclinação é ancorada à gravidade';
+
+  @override
+  String get headPoseNeutral => 'Perto da postura inicial';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return 'Virou à esquerda $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return 'Virou à direita $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return 'Inclinado para a frente $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return 'Inclinado para trás $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return 'Inclinado à esquerda $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return 'Inclinado à direita $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

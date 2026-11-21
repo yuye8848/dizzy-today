@@ -1614,6 +1614,66 @@ abstract class S {
   /// **'No head-motion data for this recording'**
   String get headMotionNone;
 
+  /// No description provided for @headPoseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Head-pose replay'**
+  String get headPoseTitle;
+
+  /// No description provided for @headPoseBasisRelative.
+  ///
+  /// In en, this message translates to:
+  /// **'Relative to the starting position'**
+  String get headPoseBasisRelative;
+
+  /// No description provided for @headPoseBasisGravity.
+  ///
+  /// In en, this message translates to:
+  /// **'Turning is relative to the start · pitch and tilt are anchored to gravity'**
+  String get headPoseBasisGravity;
+
+  /// No description provided for @headPoseNeutral.
+  ///
+  /// In en, this message translates to:
+  /// **'Near the starting pose'**
+  String get headPoseNeutral;
+
+  /// No description provided for @headPoseTurnLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned left {deg}°'**
+  String headPoseTurnLeft(int deg);
+
+  /// No description provided for @headPoseTurnRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned right {deg}°'**
+  String headPoseTurnRight(int deg);
+
+  /// No description provided for @headPosePitchFwd.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitched forward {deg}°'**
+  String headPosePitchFwd(int deg);
+
+  /// No description provided for @headPosePitchBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Pitched back {deg}°'**
+  String headPosePitchBack(int deg);
+
+  /// No description provided for @headPoseTiltLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilted left {deg}°'**
+  String headPoseTiltLeft(int deg);
+
+  /// No description provided for @headPoseTiltRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Tilted right {deg}°'**
+  String headPoseTiltRight(int deg);
+
   /// No description provided for @headMotionStats.
   ///
   /// In en, this message translates to:

@@ -1,0 +1,379 @@
+// 3D head-pose replay view (build19, 2026-11-22).
+//
+// A pseudo-3D head schematic (CustomPainter, no new dependencies)
+// driven by the pose track reconstructed in head_pose.dart, plus
+// the combined video+pose widget that shares ONE video controller
+// clock between the original clip and the head, so play / pause /
+// scrub move both together.
+//
+// Honesty rules carried over from head_pose.dart: the section only
+// renders when a real pose track exists (no video or no gyro -> the
+// caller gets the plain VideoBox, no placeholder head), and the
+// basis note under the title states exactly what the angles are
+// relative to (start position, or gravity for pitch/roll when the
+// record carries accelerometer data).
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
+
+import 'head_pose.dart';
+import 'l10n/app_localizations.dart';
+import 'record_store.dart';
+
+/// Head model in head-local coords (x right as seen by the viewer,
+/// y up, z out of the face toward the viewer). The outline is an
+/// ellipse sampled as a polyline; features sit on the face surface
+/// (z > 0) so a turned head fades them by their rotated depth.
+class _HeadModel {
+  static List<(double, double, double)> outlinePoints() {
+    final pts = <(double, double, double)>[];
+    for (var i = 0; i < 28; i++) {
+      final a = i / 28 * 2 * math.pi;
+      pts.add((0.80 * math.cos(a), 1.0 * math.sin(a), 0.0));
+    }
+    return pts;
+  }
+
+  // Polylines drawn as strokes (nose, mouth) and dot features
+  // (eyes, ears) with a radius in model units.
+  static const nose = <(double, double, double)>[
+    (0.0, 0.10, 0.90),
+    (0.0, -0.16, 1.02),
+    (-0.09, -0.24, 0.94),
+    (0.09, -0.24, 0.94),
+  ];
+  static const mouth = <(double, double, double)>[
+    (-0.22, -0.46, 0.80),
+    (0.0, -0.52, 0.84),
+    (0.22, -0.46, 0.80),
+  ];
+  static const eyes = <(double, double, double)>[
+    (-0.32, 0.14, 0.80),
+    (0.32, 0.14, 0.80),
+  ];
+  static const ears = <(double, double, double)>[
+    (-0.82, 0.0, 0.0),
+    (0.82, 0.0, 0.0),
+  ];
+}
+
+/// Paints the reference pose (identity in the track's world frame -
+/// the pose the angle labels are decomposed against) as a faint
+/// ghost, then the current pose solid, so the offset between the
+/// two reads at a glance.
+class HeadPosePainter extends CustomPainter {
+  final Quat quat;
+  final Color headColor;
+  final Color ghostColor;
+  HeadPosePainter({
+    required this.quat,
+    required this.headColor,
+    required this.ghostColor,
+  });
+
+  (double, double) _project(
+      (double, double, double) p, Quat q, Size size, double radius) {
+    final r = q.rotate(p.$1, p.$2, p.$3);
+    const focal = 4.0;
+    final s = focal / (focal - r.$3);
+    return (
+      size.width / 2 + r.$1 * s * radius,
+      size.height / 2 - r.$2 * s * radius
+    );
+  }
+
+  double _depth((double, double, double) p, Quat q) =>
+      q.rotate(p.$1, p.$2, p.$3).$3;
+
+  void _drawHead(Canvas canvas, Size size, double radius, Quat q, Color color,
+      {required bool ghost}) {
+    final outline = _HeadModel.outlinePoints();
+    final path = Path();
+    for (var i = 0; i <= outline.length; i++) {
+      final pt = _project(outline[i % outline.length], q, size, radius);
+      if (i == 0) {
+        path.moveTo(pt.$1, pt.$2);
+      } else {
+        path.lineTo(pt.$1, pt.$2);
+      }
+    }
+    final stroke = Paint()
+      ..color = color
+      ..strokeWidth = ghost ? 1.2 : 2.2
+      ..style = PaintingStyle.stroke;
+    canvas.drawPath(path, stroke);
+
+    void polyline(List<(double, double, double)> pts, double width) {
+      // Fade a feature out when it rotates to the back of the head.
+      final d = _depth(pts[pts.length ~/ 2], q);
+      if (!ghost && d < -0.45) return;
+      final alpha = ghost ? 0.5 : (0.35 + 0.65 * ((d + 0.45) / 1.45).clamp(0.0, 1.0));
+      final p = Paint()
+        ..color = color.withValues(alpha: ghost ? 0.5 : alpha)
+        ..strokeWidth = width
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+      final pp = Path();
+      for (var i = 0; i < pts.length; i++) {
+        final pt = _project(pts[i], q, size, radius);
+        if (i == 0) {
+          pp.moveTo(pt.$1, pt.$2);
+        } else {
+          pp.lineTo(pt.$1, pt.$2);
+        }
+      }
+      canvas.drawPath(pp, p);
+    }
+
+    void dots(List<(double, double, double)> pts, double r) {
+      for (final f in pts) {
+        final d = _depth(f, q);
+        if (!ghost && d < -0.45) continue;
+        final alpha =
+            ghost ? 0.5 : (0.35 + 0.65 * ((d + 0.45) / 1.45).clamp(0.0, 1.0));
+        final pt = _project(f, q, size, radius);
+        canvas.drawCircle(
+            Offset(pt.$1, pt.$2),
+            r * radius,
+            Paint()..color = color.withValues(alpha: ghost ? 0.5 : alpha));
+      }
+    }
+
+    polyline(_HeadModel.nose, ghost ? 1.2 : 2.4);
+    polyline(_HeadModel.mouth, ghost ? 1.0 : 1.8);
+    dots(_HeadModel.eyes, 0.055);
+    dots(_HeadModel.ears, 0.075);
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width, size.height) * 0.40;
+    _drawHead(canvas, size, radius, Quat.identity, ghostColor, ghost: true);
+    _drawHead(canvas, size, radius, quat, headColor, ghost: false);
+  }
+
+  @override
+  bool shouldRepaint(covariant HeadPosePainter old) =>
+      old.quat.w != quat.w ||
+      old.quat.x != quat.x ||
+      old.quat.y != quat.y ||
+      old.quat.z != quat.z;
+}
+
+/// Localized dominant-component label for a pose frame.
+String headPoseLabel(S s, HeadPoseFrame f) {
+  final deg = f.dominantDeg.round();
+  return switch (f.dominant) {
+    PoseDominant.neutral => s.headPoseNeutral,
+    PoseDominant.turnLeft => s.headPoseTurnLeft(deg),
+    PoseDominant.turnRight => s.headPoseTurnRight(deg),
+    PoseDominant.pitchFwd => s.headPosePitchFwd(deg),
+    PoseDominant.pitchBack => s.headPosePitchBack(deg),
+    PoseDominant.tiltLeft => s.headPoseTiltLeft(deg),
+    PoseDominant.tiltRight => s.headPoseTiltRight(deg),
+  };
+}
+
+/// Video player + synced head-pose replay for one record. Owns the
+/// video controller (same behaviour as VideoBox: tap toggles play,
+/// missing file shows the missing box) and, when the record's gyro
+/// sidecar reconstructs a pose track, adds a scrub bar and the head
+/// section under the video. When no track exists the widget is
+/// exactly the plain video box - the head section never renders as
+/// a placeholder.
+class VideoWithHeadPose extends StatefulWidget {
+  final String? path;
+  final int? stamp; // media filename stem; null for demo records
+  const VideoWithHeadPose({super.key, required this.path, required this.stamp});
+  @override
+  State<VideoWithHeadPose> createState() => _VideoWithHeadPoseState();
+}
+
+class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
+  VideoPlayerController? _ctl;
+  bool _missing = false;
+  HeadPoseTrack? _track;
+  bool _poseDone = false;
+  Timer? _ticker;
+  int _lastPosMs = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _initVideo();
+    _loadPose();
+    // The platform only pushes position updates a few times a
+    // second; a 50 ms ticker keeps the head on the ~20 Hz pose grid
+    // while playing (and costs nothing when paused: the tick
+    // compares positions and skips unchanged rebuilds).
+    _ticker = Timer.periodic(const Duration(milliseconds: 50), (_) {
+      final c = _ctl;
+      if (c == null || !c.value.isInitialized || _track == null) return;
+      final ms = c.value.position.inMilliseconds;
+      if (ms != _lastPosMs) {
+        _lastPosMs = ms;
+        if (mounted) setState(() {});
+      }
+    });
+  }
+
+  void _initVideo() {
+    final p = widget.path;
+    if (p == null || p.isEmpty) {
+      _missing = true;
+      return;
+    }
+    final f = File(p);
+    if (!f.existsSync()) {
+      _missing = true;
+      return;
+    }
+    final c = VideoPlayerController.file(f);
+    _ctl = c;
+    c.initialize().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((_) {
+      if (mounted) setState(() => _missing = true);
+    });
+  }
+
+  Future<void> _loadPose() async {
+    final stamp = widget.stamp;
+    if (stamp == null) {
+      _poseDone = true;
+      return;
+    }
+    try {
+      final dir = await mediaProtoDir();
+      final f = File('${dir.path}/$stamp.gyro.json');
+      if (await f.exists()) {
+        final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+        final imu = parseImuSidecar(j);
+        final track = reconstructHeadPose(gyro: imu.gyro, accel: imu.accel);
+        if (track.available) _track = track;
+      }
+    } catch (_) {
+      // A broken sidecar means no replay area, not a broken page.
+    }
+    if (mounted) {
+      setState(() => _poseDone = true);
+    } else {
+      _poseDone = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _ctl?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = _ctl;
+    if (_missing || c == null && widget.path == null) {
+      return Container(
+        height: 190,
+        decoration: BoxDecoration(
+            color: const Color(0xFF222831),
+            borderRadius: BorderRadius.circular(12)),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(s.videoMissing,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 16)),
+          ),
+        ),
+      );
+    }
+    if (c == null || !c.value.isInitialized) {
+      return Container(
+        height: 190,
+        decoration: BoxDecoration(
+            color: const Color(0xFF222831),
+            borderRadius: BorderRadius.circular(12)),
+        child: const Center(
+            child: CircularProgressIndicator(color: Colors.white70)),
+      );
+    }
+    final track = _track;
+    final posMs = c.value.position.inMilliseconds;
+    final frame = track?.frameAt(posMs);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: GestureDetector(
+            onTap: () =>
+                setState(() => c.value.isPlaying ? c.pause() : c.play()),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AspectRatio(
+                  aspectRatio:
+                      c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio,
+                  child: VideoPlayer(c),
+                ),
+                if (!c.value.isPlaying)
+                  const Icon(Icons.play_circle_fill,
+                      color: Colors.white70, size: 64),
+              ],
+            ),
+          ),
+        ),
+        if (track != null && frame != null) ...[
+          VideoProgressIndicator(c, allowScrubbing: true),
+          const SizedBox(height: 10),
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.headPoseTitle,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.bold, fontSize: 16)),
+                  const SizedBox(height: 2),
+                  Text(
+                      track.hasAccel
+                          ? s.headPoseBasisGravity
+                          : s.headPoseBasisRelative,
+                      style:
+                          const TextStyle(fontSize: 13, color: Colors.grey)),
+                  const SizedBox(height: 6),
+                  SizedBox(
+                    height: 190,
+                    child: CustomPaint(
+                      painter: HeadPosePainter(
+                        quat: frame.quat,
+                        headColor: const Color(0xFF3C5488),
+                        ghostColor: const Color(0xFFB0BEC5),
+                      ),
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(headPoseLabel(s, frame),
+                      style: const TextStyle(fontSize: 16)),
+                ],
+              ),
+            ),
+          ),
+        ] else if (!_poseDone)
+          // Pose still loading: reserve nothing; the section fades
+          // in only if a real track exists.
+          const SizedBox.shrink(),
+      ],
+    );
+  }
+}

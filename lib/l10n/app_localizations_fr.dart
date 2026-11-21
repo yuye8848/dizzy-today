@@ -837,6 +837,49 @@ class SFr extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => 'Relecture de la position de la tête';
+
+  @override
+  String get headPoseBasisRelative => 'Par rapport à la position de départ';
+
+  @override
+  String get headPoseBasisGravity =>
+      'Rotation relative au départ · inclinaison ancrée à la gravité';
+
+  @override
+  String get headPoseNeutral => 'Proche de la posture de départ';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return 'Tourné à gauche $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return 'Tourné à droite $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return 'Penché en avant $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return 'Penché en arrière $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return 'Incliné à gauche $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return 'Incliné à droite $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

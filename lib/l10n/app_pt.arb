@@ -346,6 +346,16 @@
   "baselineNoneSub": "No baseline yet — record one on a well day, so attacks can be compared against it",
   "videoMissing": "No video file for this recording",
   "headMotionNone": "No head-motion data for this recording",
+  "headPoseTitle": "Reprodução da posição da cabeça",
+  "headPoseBasisRelative": "Relativo à posição inicial",
+  "headPoseBasisGravity": "A rotação é relativa ao início · a inclinação é ancorada à gravidade",
+  "headPoseNeutral": "Perto da postura inicial",
+  "headPoseTurnLeft": "Virou à esquerda {deg}°",
+  "headPoseTurnRight": "Virou à direita {deg}°",
+  "headPosePitchFwd": "Inclinado para a frente {deg}°",
+  "headPosePitchBack": "Inclinado para trás {deg}°",
+  "headPoseTiltLeft": "Inclinado à esquerda {deg}°",
+  "headPoseTiltRight": "Inclinado à direita {deg}°",
   "headMotionStats": "Gyroscope record: average {mean} rad/s · peak {peak} rad/s",
   "@headMotionStats": {
     "placeholders": {

@@ -837,6 +837,49 @@ class SDe extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => 'Kopfhaltung – Wiedergabe';
+
+  @override
+  String get headPoseBasisRelative => 'Relativ zur Ausgangsposition';
+
+  @override
+  String get headPoseBasisGravity =>
+      'Drehung relativ zum Start · Neigen und Kippen an der Schwerkraft verankert';
+
+  @override
+  String get headPoseNeutral => 'Nahe der Ausgangshaltung';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return 'Links gedreht $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return 'Rechts gedreht $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return 'Nach vorn geneigt $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return 'Nach hinten geneigt $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return 'Nach links gekippt $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return 'Nach rechts gekippt $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

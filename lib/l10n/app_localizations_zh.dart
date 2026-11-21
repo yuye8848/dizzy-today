@@ -801,6 +801,48 @@ class SZh extends S {
   String get headMotionNone => '这条记录没有头位数据';
 
   @override
+  String get headPoseTitle => '头位回放';
+
+  @override
+  String get headPoseBasisRelative => '相对起始位置';
+
+  @override
+  String get headPoseBasisGravity => '转向相对起始 · 俯仰与侧倾相对重力';
+
+  @override
+  String get headPoseNeutral => '接近起始姿态';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return '向左转 $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return '向右转 $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return '前倾 $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return '后仰 $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return '向左侧倾 $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return '向右侧倾 $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return '陀螺记录：平均 $mean rad/s · 峰值 $peak rad/s';
   }
@@ -1655,6 +1697,48 @@ class SZhHant extends SZh {
 
   @override
   String get headMotionNone => '這條記錄沒有頭位數據';
+
+  @override
+  String get headPoseTitle => '頭位回放';
+
+  @override
+  String get headPoseBasisRelative => '相對起始位置';
+
+  @override
+  String get headPoseBasisGravity => '轉向相對起始 · 俯仰與側傾相對重力';
+
+  @override
+  String get headPoseNeutral => '接近起始姿態';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return '向左轉 $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return '向右轉 $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return '前傾 $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return '後仰 $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return '向左側傾 $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return '向右側傾 $deg°';
+  }
 
   @override
   String headMotionStats(String mean, String peak) {

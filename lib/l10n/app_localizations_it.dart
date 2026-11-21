@@ -837,6 +837,49 @@ class SIt extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => 'Riproduzione della posizione della testa';
+
+  @override
+  String get headPoseBasisRelative => 'Relativo alla posizione iniziale';
+
+  @override
+  String get headPoseBasisGravity =>
+      'Rotazione relativa all\'inizio · inclinazione ancorata alla gravità';
+
+  @override
+  String get headPoseNeutral => 'Vicino alla postura iniziale';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return 'Ruotato a sinistra $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return 'Ruotato a destra $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return 'Inclinato in avanti $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return 'Inclinato indietro $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return 'Piegato a sinistra $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return 'Piegato a destra $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

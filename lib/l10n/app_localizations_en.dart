@@ -837,6 +837,49 @@ class SEn extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => 'Head-pose replay';
+
+  @override
+  String get headPoseBasisRelative => 'Relative to the starting position';
+
+  @override
+  String get headPoseBasisGravity =>
+      'Turning is relative to the start · pitch and tilt are anchored to gravity';
+
+  @override
+  String get headPoseNeutral => 'Near the starting pose';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return 'Turned left $deg°';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return 'Turned right $deg°';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return 'Pitched forward $deg°';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return 'Pitched back $deg°';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return 'Tilted left $deg°';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return 'Tilted right $deg°';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

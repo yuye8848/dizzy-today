@@ -837,6 +837,48 @@ class SKo extends S {
   String get headMotionNone => 'No head-motion data for this recording';
 
   @override
+  String get headPoseTitle => '머리 위치 재생';
+
+  @override
+  String get headPoseBasisRelative => '시작 위치 기준 상대값';
+
+  @override
+  String get headPoseBasisGravity => '회전은 시작 기준 상대값 · 기울기는 중력 기준';
+
+  @override
+  String get headPoseNeutral => '시작 자세에 가까움';
+
+  @override
+  String headPoseTurnLeft(int deg) {
+    return '왼쪽으로 $deg° 회전';
+  }
+
+  @override
+  String headPoseTurnRight(int deg) {
+    return '오른쪽으로 $deg° 회전';
+  }
+
+  @override
+  String headPosePitchFwd(int deg) {
+    return '앞으로 $deg° 기울어짐';
+  }
+
+  @override
+  String headPosePitchBack(int deg) {
+    return '뒤로 $deg° 기울어짐';
+  }
+
+  @override
+  String headPoseTiltLeft(int deg) {
+    return '왼쪽으로 $deg° 기울어짐';
+  }
+
+  @override
+  String headPoseTiltRight(int deg) {
+    return '오른쪽으로 $deg° 기울어짐';
+  }
+
+  @override
   String headMotionStats(String mean, String peak) {
     return 'Gyroscope record: average $mean rad/s · peak $peak rad/s';
   }

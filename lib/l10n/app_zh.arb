@@ -273,6 +273,16 @@
   "baselineNoneSub": "还没有基线记录——在不晕的时候录一条，之后发作时可以和它对比",
   "videoMissing": "这条记录没有视频文件",
   "headMotionNone": "这条记录没有头位数据",
+  "headPoseTitle": "头位回放",
+  "headPoseBasisRelative": "相对起始位置",
+  "headPoseBasisGravity": "转向相对起始 · 俯仰与侧倾相对重力",
+  "headPoseNeutral": "接近起始姿态",
+  "headPoseTurnLeft": "向左转 {deg}°",
+  "headPoseTurnRight": "向右转 {deg}°",
+  "headPosePitchFwd": "前倾 {deg}°",
+  "headPosePitchBack": "后仰 {deg}°",
+  "headPoseTiltLeft": "向左侧倾 {deg}°",
+  "headPoseTiltRight": "向右侧倾 {deg}°",
   "headMotionStats": "陀螺记录：平均 {mean} rad/s · 峰值 {peak} rad/s",
   "@headMotionStats": {
     "placeholders": {
