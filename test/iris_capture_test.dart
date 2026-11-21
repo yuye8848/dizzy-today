@@ -130,7 +130,12 @@ void main() {
     final frames = <FrameLandmarks>[
       for (int i = 0; i < 300; i++)
         i % 10 == 0
-            ? frameAt(i * 40, 0)
+            // Distinct geometry per usable frame (audit 2026-11-21:
+            // bit-identical frames are duplicates by definition and
+            // validFps now deduplicates them; the old fixture's
+            // identical frames modelled a case that cannot occur
+            // with real landmark output).
+            ? frameAt(i * 40, i * 0.0001)
             : FrameLandmarks(tMs: i * 40),
     ];
     expect(captureFps(frames), closeTo(25.0, 0.5));
