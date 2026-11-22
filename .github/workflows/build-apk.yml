@@ -120,10 +120,40 @@ jobs:
           retention-days: 90
 
       # Print the signing certificate fingerprint into the run log
-      # so every build's signer is auditable against the recorded
-      # baseline (build24 baseline: SHA-256 2E:03:40:8C:...:7F:A2).
+      # and step summary so every build's signer is auditable
+      # against the recorded baseline (build24 baseline:
+      # SHA-256 2e03408c...7fa2). Reporting only, never a gate:
+      # continue-on-error keeps a tooling hiccup from failing an
+      # otherwise good build.
+      #
+      # Root cause of the build24/build25 failures in this step:
+      # the APK is signed with APK Signature Scheme v2 only (no
+      # v1/JAR signature block under META-INF), and `keytool
+      # -printcert -jarfile` reads only the v1 block — it printed
+      # nothing, grep found no "SHA256:" and exited 1, failing
+      # the run after the artifact had already uploaded.
+      # apksigner reads v2 signatures, so use it instead.
       - name: Report signing certificate
+        continue-on-error: true
         run: |
-          keytool -printcert -jarfile \
-            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk \
-            | grep -i "SHA256:"
+          APK=build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+          APKSIGNER=""
+          for d in "$ANDROID_HOME" "$ANDROID_SDK_ROOT" /usr/local/lib/android/sdk; do
+            [ -n "$d" ] || continue
+            for c in "$d"/build-tools/*/apksigner; do
+              [ -x "$c" ] && APKSIGNER="$c"
+            done
+          done
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --print-certs "$APK" | tee certs.txt || true
+          else
+            echo "apksigner not found on this runner; certificate not reported"
+            : > certs.txt
+          fi
+          {
+            echo "### Signing certificate"
+            echo ""
+            echo '```'
+            cat certs.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
