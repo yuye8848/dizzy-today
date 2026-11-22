@@ -586,7 +586,13 @@ class SEs extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'No se encontró el rostro';
+
+  @override
+  String get qcTooClose => 'Aleje un poco el teléfono';
+
+  @override
+  String get qcEyesClosed => 'Abra los ojos y mire a la cámara';
 
   @override
   String qcVerdict(String label) {

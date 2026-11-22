@@ -586,7 +586,13 @@ class SIt extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'Nessun volto trovato';
+
+  @override
+  String get qcTooClose => 'Allontani un po\' il telefono';
+
+  @override
+  String get qcEyesClosed => 'Apra gli occhi e guardi la fotocamera';
 
   @override
   String qcVerdict(String label) {

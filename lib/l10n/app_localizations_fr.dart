@@ -586,7 +586,13 @@ class SFr extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'Aucun visage détecté';
+
+  @override
+  String get qcTooClose => 'Éloignez un peu le téléphone';
+
+  @override
+  String get qcEyesClosed => 'Ouvrez les yeux et regardez l\'objectif';
 
   @override
   String qcVerdict(String label) {

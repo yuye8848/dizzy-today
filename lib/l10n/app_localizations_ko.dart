@@ -586,7 +586,13 @@ class SKo extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => '얼굴을 찾지 못했어요';
+
+  @override
+  String get qcTooClose => '휴대폰을 조금 더 멀리 들어 주세요';
+
+  @override
+  String get qcEyesClosed => '눈을 뜨고 카메라를 봐 주세요';
 
   @override
   String qcVerdict(String label) {

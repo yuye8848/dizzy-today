@@ -586,7 +586,13 @@ class SJa extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => '顔が見つかりません';
+
+  @override
+  String get qcTooClose => 'スマートフォンをもう少し離してください';
+
+  @override
+  String get qcEyesClosed => '目を開けてカメラを見てください';
 
   @override
   String qcVerdict(String label) {

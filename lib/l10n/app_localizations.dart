@@ -1173,8 +1173,20 @@ abstract class S {
   /// No description provided for @qcNoFace.
   ///
   /// In en, this message translates to:
-  /// **'Eyes not found'**
+  /// **'No face found'**
   String get qcNoFace;
+
+  /// No description provided for @qcTooClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the phone a little farther away'**
+  String get qcTooClose;
+
+  /// No description provided for @qcEyesClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Open your eyes and look at the camera'**
+  String get qcEyesClosed;
 
   /// No description provided for @qcVerdict.
   ///

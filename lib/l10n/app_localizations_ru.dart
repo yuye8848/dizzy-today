@@ -586,7 +586,13 @@ class SRu extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'Лицо не найдено';
+
+  @override
+  String get qcTooClose => 'Отодвиньте телефон немного дальше';
+
+  @override
+  String get qcEyesClosed => 'Откройте глаза и посмотрите в камеру';
 
   @override
   String qcVerdict(String label) {

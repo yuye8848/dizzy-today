@@ -586,7 +586,13 @@ class SEn extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'No face found';
+
+  @override
+  String get qcTooClose => 'Move the phone a little farther away';
+
+  @override
+  String get qcEyesClosed => 'Open your eyes and look at the camera';
 
   @override
   String qcVerdict(String label) {

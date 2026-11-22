@@ -586,7 +586,13 @@ class SPt extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'Rosto não encontrado';
+
+  @override
+  String get qcTooClose => 'Afaste um pouco o telefone';
+
+  @override
+  String get qcEyesClosed => 'Abra os olhos e olhe para a câmera';
 
   @override
   String qcVerdict(String label) {

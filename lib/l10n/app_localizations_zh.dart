@@ -559,7 +559,13 @@ class SZh extends S {
   String get qcShaky => '请拿稳一点';
 
   @override
-  String get qcNoFace => '没找到眼睛';
+  String get qcNoFace => '没找到脸';
+
+  @override
+  String get qcTooClose => '请把手机拿远一点';
+
+  @override
+  String get qcEyesClosed => '请睁开眼睛，看向镜头';
 
   @override
   String qcVerdict(String label) {
@@ -1463,7 +1469,13 @@ class SZhHant extends SZh {
   String get qcShaky => '請拿穩一點';
 
   @override
-  String get qcNoFace => '沒找到眼睛';
+  String get qcNoFace => '沒找到臉';
+
+  @override
+  String get qcTooClose => '請把手機拿遠一點';
+
+  @override
+  String get qcEyesClosed => '請睜開眼睛，看向鏡頭';
 
   @override
   String qcVerdict(String label) {

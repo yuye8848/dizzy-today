@@ -33,6 +33,7 @@ import 'video_frames.dart';
 import 'iris_waveform.dart';
 import 'head_pose_view.dart';
 import 'nv21.dart';
+import 'qc_logic.dart';
 import 'record_store.dart';
 
 /// First-launch language: follow the device system language when it is one
@@ -804,12 +805,43 @@ class _RecordPageState extends State<RecordPage> {
   DateTime? recStart;
 
   // --- L0 quality control state (roadmap step 5) ---
-  bool dark = false;      // mean luminance too low
+  bool dark = false;      // scene too dark (hysteresis state, build23)
   bool blurry = false;    // Laplacian variance too low
   bool shaky = false;     // gyroscope RMS above steadiness threshold
-  bool faceSeen = true;   // ML Kit face present in latest checked frame
+  // Build23: the face chip is graded, not binary. Pre-build23 it
+  // showed ML Kit's faces.isNotEmpty under the label "eyes not
+  // found", so an over-close face cropped by the frame edges - the
+  // actual blocker - was misreported. gradeFace (qc_logic.dart)
+  // names the real blocker: noFace / tooClose / eyesNotVisible / ok.
+  FaceGrade faceGrade = FaceGrade.ok;
   bool qcActive = false;  // frame analysis running (mobile only)
-  int nFrames = 0, nDark = 0, nBlur = 0, nNoFace = 0;
+  int nFrames = 0, nDark = 0, nBlur = 0, nNoFace = 0, nFaceChecks = 0;
+  // Build23 QC plumbing: one sampled stream frame produces ALL
+  // verdicts (luma + blur synchronously, face grade asynchronously
+  // on the same frame) and they are published together under a
+  // sequence number, so the chips can no longer show a collage of
+  // different instants. The dark state runs through hysteresis so
+  // the fill light it drives cannot oscillate at the sampler rate.
+  final DarkHysteresis _darkHyst = DarkHysteresis();
+  int _qcSeq = 0;
+  // Build23 exposure stabilisation: during preview the sampled
+  // means feed an ExposureStabilizer; once auto-exposure has
+  // converged it is LOCKED (with focus) so the preview stops
+  // hunting and the record tap inherits a stable lock instead of
+  // whatever transient the hunting AE held at that instant. The
+  // stabiliser is never fed while recording, and the fill state is
+  // frozen for the whole clip: a recording's illumination and
+  // exposure must not change mid-take (both would be baked into
+  // the mp4 the offline chain analyses).
+  final ExposureStabilizer _exposure = ExposureStabilizer();
+  bool exposureLocked = false;
+  bool focusLocked = false;
+  // Lock/fill state captured at THIS recording's start, written to
+  // the gyro sidecar at stop so a clip's capture conditions stay
+  // auditable after the fact.
+  bool _recExposureLocked = false;
+  bool _recFocusLocked = false;
+  bool _recFillOn = false;
   DateTime lastFrameCheck = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
   FaceDetector? faceDetector;
@@ -922,13 +954,20 @@ class _RecordPageState extends State<RecordPage> {
       } catch (_) {}
       faceRotation = _computedFaceRotation();
       if (mounted) setState(() => camReady = true);
-      // Focus/exposure are NOT locked here any more: locking at page
-      // init metered the unlit scene in the dark (build9). The lock
-      // now happens at capture start, after the fill light is on and
-      // auto-exposure has adapted to the lit face (see _startCapture).
+      // Focus/exposure are NOT locked at page init: locking here
+      // metered the unlit scene in the dark (build9). Since build23
+      // the lock happens in preview once auto-exposure has CONVERGED
+      // on the lit face (the QC sampler feeds an ExposureStabilizer,
+      // see _publishQc), with the capture-start lock in _startCapture
+      // kept as the backstop for a fast record tap.
       if (!kIsWeb) {
         faceDetector = FaceDetector(
-            options: FaceDetectorOptions(performanceMode: FaceDetectorMode.fast));
+            options: FaceDetectorOptions(
+                performanceMode: FaceDetectorMode.fast,
+                // Build23: eye-open probabilities feed the graded
+                // face verdict (eyesNotVisible); without
+                // classification ML Kit reports neither probability.
+                enableClassification: true));
         try {
           await cam!.startImageStream(_onStreamFrame);
           qcActive = true;
@@ -951,7 +990,12 @@ class _RecordPageState extends State<RecordPage> {
     _onFrame(img);
   }
 
-  // Sampled frame analysis at ~2 Hz: luminance + blur from the Y plane (Android YUV).
+  // Sampled frame analysis at ~2 Hz: luminance + blur from the Y
+  // plane (Android YUV), face grade from ML Kit - all from the SAME
+  // sampled frame, published together by _publishQc (build23; before
+  // that the luma verdict landed synchronously while the face
+  // verdict arrived whenever ML Kit returned, so the chips routinely
+  // described different instants).
   void _onFrame(CameraImage img) {
     final now = DateTime.now();
     if (now.difference(lastFrameCheck).inMilliseconds < 500) return;
@@ -959,49 +1003,84 @@ class _RecordPageState extends State<RecordPage> {
     try {
       if (img.format.group != ImageFormatGroup.yuv420) return;
       final y = img.planes[0];
-      final w = img.width, h = img.height, stride = y.bytesPerRow;
-      final bytes = y.bytes;
-      // mean luminance on a strided grid
-      double sum = 0;
-      int cnt = 0;
-      for (int r = 0; r < h; r += 8) {
-        for (int c = 0; c < w; c += 8) {
-          sum += bytes[r * stride + c];
-          cnt++;
-        }
-      }
-      final mean = sum / cnt;
-      // Laplacian variance on the same grid (sharpness proxy; threshold provisional)
-      double lsum = 0, lsum2 = 0;
-      int lcnt = 0;
-      for (int r = 8; r < h - 8; r += 8) {
-        for (int c = 8; c < w - 8; c += 8) {
-          final lap = 4 * bytes[r * stride + c] -
-              bytes[(r - 8) * stride + c] -
-              bytes[(r + 8) * stride + c] -
-              bytes[r * stride + c - 8] -
-              bytes[r * stride + c + 8];
-          lsum += lap;
-          lsum2 += lap * lap;
-          lcnt++;
-        }
-      }
-      final lmean = lsum / lcnt;
-      final lvar = lsum2 / lcnt - lmean * lmean;
-      final isDark = mean < 40;
-      final isBlur = lvar < 60;
-      nFrames++;
-      if (isDark) nDark++;
-      if (isBlur) nBlur++;
-      if (mounted && (isDark != dark || isBlur != blurry)) {
-        setState(() {
-          dark = isDark;
-          blurry = isBlur;
-        });
-      }
-      _applyFillLight(isDark);
-      _checkFace(img);
+      final stats = lumaStatsFromYPlane(y.bytes, img.width, img.height, y.bytesPerRow);
+      final seq = ++_qcSeq;
+      _gradeFaceFrame(img).then((grade) {
+        if (!mounted || seq != _qcSeq) return; // a newer sample owns the chips
+        _publishQc(stats, grade);
+      });
     } catch (_) {}
+  }
+
+  // Publish one sampled frame's verdicts atomically: counters, chip
+  // states, fill light and the exposure stabiliser all consume the
+  // same frame's numbers. [grade] is null when face detection itself
+  // failed - the previous grade then stands (best-effort QC) and the
+  // face counters do not move.
+  void _publishQc(LumaStats stats, FaceGrade? grade) {
+    final frameDark = isDarkFrame(stats.mean, stats.blackFraction);
+    final newDark = _darkHyst.update(
+        frameDark: frameDark,
+        mean: stats.mean,
+        blackFraction: stats.blackFraction);
+    final isBlur = stats.laplacianVariance < 60;
+    nFrames++;
+    if (newDark) nDark++;
+    if (isBlur) nBlur++;
+    if (grade != null) {
+      nFaceChecks++;
+      if (grade != FaceGrade.ok) nNoFace++;
+    }
+    if (mounted &&
+        (newDark != dark || isBlur != blurry || (grade != null && grade != faceGrade))) {
+      setState(() {
+        dark = newDark;
+        blurry = isBlur;
+        if (grade != null) faceGrade = grade;
+      });
+    } else if (grade != null) {
+      faceGrade = grade;
+    }
+    if (recording) {
+      // Mid-clip freeze: the fill state and the exposure lock taken
+      // at record start hold for the whole take. The sampler keeps
+      // publishing chip states and counters, but nothing it sees may
+      // change the illumination or the camera's exposure now - both
+      // would be baked into the mp4.
+      return;
+    }
+    _applyFillLight(newDark);
+    final action = _exposure.onSample(stats.mean);
+    if (action == ExposureAction.lock) {
+      _applyExposureLock(true);
+    } else if (action == ExposureAction.unlock) {
+      _applyExposureLock(false);
+    }
+  }
+
+  // Apply (or release) the preview exposure+focus lock and remember
+  // the outcome. Order matters with the CameraX plugin: exposure
+  // first when locking (its setFocusMode(locked) re-applies the
+  // CURRENT exposure mode when that mode is auto - locking focus
+  // first would silently clear a just-set AE lock).
+  Future<void> _applyExposureLock(bool on) async {
+    if (cam == null || !camReady) return;
+    try {
+      if (on) {
+        await cam!.setExposureMode(ExposureMode.locked);
+        exposureLocked = true;
+        await cam!.setFocusMode(FocusMode.locked);
+        focusLocked = true;
+      } else {
+        await cam!.setExposureMode(ExposureMode.auto);
+        exposureLocked = false;
+        await cam!.setFocusMode(FocusMode.auto);
+        focusLocked = false;
+      }
+    } catch (_) {
+      // Best-effort: the flags keep whatever the last successful
+      // call set, and the sidecar reports those flags.
+    }
   }
 
   InputImageRotation _computedFaceRotation() {
@@ -1017,8 +1096,13 @@ class _RecordPageState extends State<RecordPage> {
     };
   }
 
-  Future<void> _checkFace(CameraImage img) async {
-    if (faceDetector == null || faceCheckBusy) return;
+  // Grade the face in THIS frame (build23): presence, framing and
+  // eye visibility as separate verdicts via gradeFace. Returns null
+  // when detection itself could not run (busy / detector error) -
+  // the caller then keeps the previous grade. The rotation
+  // self-calibration is unchanged from the binary era.
+  Future<FaceGrade?> _gradeFaceFrame(CameraImage img) async {
+    if (faceDetector == null || faceCheckBusy) return null;
     faceCheckBusy = true;
     try {
       final nv21 = nv21FromYuv420(img);
@@ -1032,12 +1116,7 @@ class _RecordPageState extends State<RecordPage> {
         ),
       );
       final faces = await faceDetector!.processImage(input);
-      final seen = faces.isNotEmpty;
-      if (seen) {
-        faceEverSeen = true;
-        emptyFaceStreak = 0;
-      } else {
-        nNoFace++;
+      if (faces.isEmpty) {
         emptyFaceStreak++;
         // Self-calibration: if no face has EVER been seen and this rotation
         // keeps coming back empty, the compensation is wrong for this
@@ -1058,10 +1137,26 @@ class _RecordPageState extends State<RecordPage> {
           }
           emptyFaceStreak = 0;
         }
+        return FaceGrade.noFace;
       }
-      if (mounted && seen != faceSeen) setState(() => faceSeen = seen);
+      faceEverSeen = true;
+      emptyFaceStreak = 0;
+      final f = faces.first;
+      final bb = f.boundingBox;
+      return gradeFace(
+        facePresent: true,
+        left: bb.left,
+        top: bb.top,
+        right: bb.right,
+        bottom: bb.bottom,
+        frameWidth: img.width.toDouble(),
+        frameHeight: img.height.toDouble(),
+        leftEyeOpen: f.leftEyeOpenProbability,
+        rightEyeOpen: f.rightEyeOpenProbability,
+      );
     } catch (_) {
       // Face QC is best-effort; failures leave the last known state.
+      return null;
     } finally {
       faceCheckBusy = false;
     }
@@ -1092,7 +1187,10 @@ class _RecordPageState extends State<RecordPage> {
   // localized text is derived at display time.
   String _qcCode() {
     if (nFrames == 0) return 'marginal';
-    final fDark = nDark / nFrames, fBlur = nBlur / nFrames, fFace = nNoFace / math.max(1, nFrames ~/ 2);
+    // Build23: the face fraction's denominator is the number of
+    // face checks that actually completed (pre-build23 it guessed
+    // nFrames ~/ 2 from the old async busy-guard drop rate).
+    final fDark = nDark / nFrames, fBlur = nBlur / nFrames, fFace = nNoFace / math.max(1, nFaceChecks);
     if (fDark > 0.5 || fBlur > 0.5 || fFace > 0.5) return 'poor';
     if (fDark > 0.2 || fBlur > 0.2 || fFace > 0.2) return 'marginal';
     return 'good';
@@ -1118,6 +1216,16 @@ class _RecordPageState extends State<RecordPage> {
             .catchError((_) {});
       } catch (_) {}
     }
+    if (exposureLocked || focusLocked) {
+      // Best-effort: never leave the shared camera locked for the
+      // next page/session (the controller is disposed right after,
+      // so this is belt-and-braces for plugin implementations that
+      // keep the lock at camera level).
+      try {
+        cam?.setExposureMode(ExposureMode.auto).catchError((_) {});
+        cam?.setFocusMode(FocusMode.auto).catchError((_) {});
+      } catch (_) {}
+    }
     try {
       cam?.stopImageStream();
     } catch (_) {}
@@ -1131,7 +1239,7 @@ class _RecordPageState extends State<RecordPage> {
     final token = ++_captureToken;
     gyro.clear();
     accel.clear();
-    nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
+    nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0; nFaceChecks = 0;
     waveAnalysis = null;
     lastDraft = null;
     // Never inherit the previous clip's path (audit 3-3): it is set
@@ -1166,15 +1274,25 @@ class _RecordPageState extends State<RecordPage> {
         }
       }, onError: (_) {});
     } catch (_) {}
-    // Lock focus/exposure only now: if the fill light is on, give
-    // auto-exposure a beat to adapt to the lit face first.
-    if (camReady && cam != null) {
+    // Lock focus/exposure for the take. Build23: the preview
+    // stabiliser has normally locked both already, on a CONVERGED
+    // exposure; only a record tap that beat the convergence still
+    // needs the old settle-and-lock here (if the fill light is on,
+    // give auto-exposure a beat to adapt to the lit face first).
+    // Either way the state that actually holds at video start is
+    // captured into _rec* for the sidecar.
+    if (camReady && cam != null && !(exposureLocked && focusLocked)) {
       try {
         await Future.delayed(Duration(milliseconds: dark ? 700 : 200));
         await cam!.setExposureMode(ExposureMode.locked);
+        exposureLocked = true;
         await cam!.setFocusMode(FocusMode.locked);
+        focusLocked = true;
       } catch (_) {}
     }
+    _recExposureLocked = exposureLocked;
+    _recFocusLocked = focusLocked;
+    _recFillOn = _fillOn;
     if (token != _captureToken) return; // stopped during settle/lock
     if (camReady && cam != null) {
       try {
@@ -1233,8 +1351,11 @@ class _RecordPageState extends State<RecordPage> {
       // page meters the scene afresh.
       try {
         await cam!.setExposureMode(ExposureMode.auto);
+        exposureLocked = false;
         await cam!.setFocusMode(FocusMode.auto);
+        focusLocked = false;
       } catch (_) {}
+      _exposure.reset();
     }
     // --- Build17: the RECORD lands before the offline analysis.
     // The video file was copied into mediaDir above; index the
@@ -1267,6 +1388,12 @@ class _RecordPageState extends State<RecordPage> {
           // Build19: accel series rides in the same sidecar. Old
           // readers only look at 'samples' and are unaffected.
           'accel': accel.map((g) => g.toJson()).toList(),
+          // Build23: capture conditions at record start - whether
+          // exposure/focus were locked for the take and whether the
+          // fill light was on. Old readers ignore the extra keys.
+          'exposure_locked': _recExposureLocked,
+          'focus_locked': _recFocusLocked,
+          'fill_on': _recFillOn,
         }));
       } catch (_) {}
     }
@@ -1451,8 +1578,11 @@ class _RecordPageState extends State<RecordPage> {
       } catch (_) {}
       try {
         await cam!.setExposureMode(ExposureMode.auto);
+        exposureLocked = false;
         await cam!.setFocusMode(FocusMode.auto);
+        focusLocked = false;
       } catch (_) {}
+      _exposure.reset();
     }
     videoLive = false;
     gyro.clear();
@@ -1461,7 +1591,7 @@ class _RecordPageState extends State<RecordPage> {
     setState(() {
       recording = false;
       seconds = 0;
-      nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0;
+      nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0; nFaceChecks = 0;
     });
     ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(S.of(context).retakeDone)));
@@ -1543,7 +1673,18 @@ class _RecordPageState extends State<RecordPage> {
               alignment: WrapAlignment.center,
               spacing: 8,
               children: [
-                _qcChip(s, s.qcEyes, s.qcNoFace, qcActive && !faceSeen),
+                // Build23: graded face chip - the bad label names
+                // the actual blocker (no face / too close / eyes
+                // not visible), never a blanket "eyes not found".
+                _qcChip(
+                    s,
+                    s.qcEyes,
+                    switch (faceGrade) {
+                      FaceGrade.tooClose => s.qcTooClose,
+                      FaceGrade.eyesNotVisible => s.qcEyesClosed,
+                      _ => s.qcNoFace,
+                    },
+                    qcActive && faceGrade != FaceGrade.ok),
                 _qcChip(s, s.qcLight, s.qcDark, qcActive && dark),
                 _qcChip(s, s.qcSteady, s.qcShaky, shaky),
                 if (qcActive && blurry) _qcChip(s, '', s.qcBlurry, true),

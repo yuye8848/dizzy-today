@@ -586,7 +586,14 @@ class SDe extends S {
   String get qcShaky => 'Hold steadier';
 
   @override
-  String get qcNoFace => 'Eyes not found';
+  String get qcNoFace => 'Kein Gesicht gefunden';
+
+  @override
+  String get qcTooClose => 'Halten Sie das Telefon etwas weiter weg';
+
+  @override
+  String get qcEyesClosed =>
+      'Öffnen Sie die Augen und schauen Sie in die Kamera';
 
   @override
   String qcVerdict(String label) {
