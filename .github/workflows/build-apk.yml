@@ -25,6 +25,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Run 1 (2026-11-22) died with "No space left on device":
+      # GitHub-hosted runners carry ~14 GB free under dozens of
+      # preinstalled toolchains this build never touches. Reclaim
+      # the big ones before building. The Android SDK itself is
+      # kept (android: false) — Flutter installs the NDK it needs.
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: true
+          swap-storage: false
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -66,8 +82,10 @@ jobs:
       - name: flutter pub get
         run: flutter pub get
 
+      # arm64-only target: run 1 also showed the default three-ABI
+      # split triples native build outputs for two APKs we discard.
       - name: Build APKs (split per ABI)
-        run: flutter build apk --debug --split-per-abi
+        run: flutter build apk --debug --split-per-abi --target-platform android-arm64
 
       # Delivery scope is the arm64-v8a split only, same as the
       # VPS3 hand builds; the other two splits are discarded.
