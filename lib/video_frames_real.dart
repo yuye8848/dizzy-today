@@ -29,6 +29,16 @@
 // it returns a timeout FAILURE VALUE (the video itself is already
 // saved by the caller before analysis starts), never a spinner.
 //
+// Build22 (2026-11-22): the native side now extracts through a
+// sequential MediaCodec decoder (the retriever's per-frame seek
+// measured ~460 ms/frame on the user's phone and ate the whole
+// budget: 390/643 frames, inference never started). Each chunk
+// response reports which implementation served the pass
+// ('mediacodec_seq' / 'retriever_fallback' / 'retriever'); the
+// reports are folded by combineExtractImpl into the result's
+// extractImpl and from there into the sidecar, so the serving
+// implementation is auditable from the record.
+//
 // Failures are VALUES, not silence: any stage that fails returns an
 // OfflineIrisResult with an empty frame list and `error` set; the
 // caller writes the reason into the sidecar and the card shows
@@ -77,7 +87,8 @@ OfflineIrisResult _fail(String error,
         {int extracted = 0,
         int durationMs = 0,
         int extractMs = 0,
-        int inferMs = 0}) =>
+        int inferMs = 0,
+        String? extractImpl}) =>
     OfflineIrisResult(
       frames: const [],
       extractedCount: extracted,
@@ -86,6 +97,7 @@ OfflineIrisResult _fail(String error,
       error: error,
       extractMs: extractMs,
       inferMs: inferMs,
+      extractImpl: extractImpl,
     );
 
 void _report(AnalysisProgressCallback? cb, AnalysisStage stage, int done,
@@ -131,6 +143,10 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
   // spinning forever. The per-call timeout is a backstop for a
   // native call that never returns at all.
   final extracted = <({String file, int tMs})>[];
+  // Build22: the implementation label the native session reports
+  // per chunk, folded across the pass (a reported fallback is
+  // sticky - see combineExtractImpl).
+  String? passImpl;
   swExtract.start();
   try {
     final chunks = chunkTimes(plan.timesMs, _extractChunkSize);
@@ -144,12 +160,13 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
           extracted: extracted.length,
           durationMs: durationMs,
           extractMs: swExtract.elapsedMilliseconds,
+          extractImpl: passImpl,
         );
       }
-      List<dynamic>? rawFrames;
+      dynamic response;
       try {
-        rawFrames = await _channel
-            .invokeListMethod<dynamic>('extractFrames', {
+        response = await _channel
+            .invokeMethod<dynamic>('extractFrames', {
               'path': videoPath,
               'timesMs': chunks[c],
               'maxWidth': _maxFrameWidth,
@@ -165,17 +182,12 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
           extracted: extracted.length,
           durationMs: durationMs,
           extractMs: swExtract.elapsedMilliseconds,
+          extractImpl: passImpl,
         );
       }
-      for (final item in rawFrames ?? const []) {
-        if (item is Map) {
-          final f = item['file'];
-          final t = item['tMs'];
-          if (f is String && t is num) {
-            extracted.add((file: f, tMs: t.toInt()));
-          }
-        }
-      }
+      final parsed = parseExtractFramesResponse(response);
+      passImpl = combineExtractImpl(passImpl, parsed.impl);
+      extracted.addAll(parsed.frames);
       startIndex += chunks[c].length;
       _report(onProgress, AnalysisStage.extracting, extracted.length, total);
     }
@@ -184,14 +196,16 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
     return _fail('extract_failed: $e',
         extracted: extracted.length,
         durationMs: durationMs,
-        extractMs: swExtract.elapsedMilliseconds);
+        extractMs: swExtract.elapsedMilliseconds,
+        extractImpl: passImpl);
   }
   swExtract.stop();
   if (extracted.length < _minExtractedFrames) {
     return _fail('too_few_frames: ${extracted.length}',
         extracted: extracted.length,
         durationMs: durationMs,
-        extractMs: swExtract.elapsedMilliseconds);
+        extractMs: swExtract.elapsedMilliseconds,
+        extractImpl: passImpl);
   }
 
   // 4) Run the shared pipeline over the extracted frames, with a
@@ -213,6 +227,7 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
           durationMs: durationMs,
           extractMs: swExtract.elapsedMilliseconds,
           inferMs: swInfer.elapsedMilliseconds,
+          extractImpl: passImpl,
         );
       }
       final f = await _processOne(pipe, extracted[i].file, extracted[i].tMs);
@@ -228,6 +243,7 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
       sampleFps: extracted.length / (durationMs / 1000.0),
       extractMs: swExtract.elapsedMilliseconds,
       inferMs: swInfer.elapsedMilliseconds,
+      extractImpl: passImpl,
     );
   } catch (e) {
     swInfer.stop();
@@ -235,7 +251,8 @@ Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
         extracted: extracted.length,
         durationMs: durationMs,
         extractMs: swExtract.elapsedMilliseconds,
-        inferMs: swInfer.elapsedMilliseconds);
+        inferMs: swInfer.elapsedMilliseconds,
+        extractImpl: passImpl);
   } finally {
     try {
       pipe?.close();

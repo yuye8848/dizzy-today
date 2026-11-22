@@ -1311,6 +1311,10 @@ class _RecordPageState extends State<RecordPage> {
           'extracted_count': off.extractedCount,
           'extract_ms': off.extractMs,
           'infer_ms': off.inferMs,
+          // Build22: which native implementation served the pass
+          // (sequential codec / fell back / retriever only), so a
+          // slow or failed pass is auditable from the record.
+          'extract_impl': ?off.extractImpl,
           'duration_ms': off.durationMs,
           'sample_fps': off.sampleFps,
           'frames_used': off.frames.length,
@@ -2147,6 +2151,8 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
     'extracted_count': off.extractedCount,
     'extract_ms': off.extractMs,
     'infer_ms': off.inferMs,
+    // Build22: serving extraction implementation (see record flow).
+    'extract_impl': ?off.extractImpl,
     'duration_ms': off.durationMs,
     'sample_fps': off.sampleFps,
     'frames_used': off.frames.length,

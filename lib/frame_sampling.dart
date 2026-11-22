@@ -164,6 +164,15 @@ class OfflineIrisResult {
   final int extractMs;
   final int inferMs;
 
+  /// Which native extraction implementation served this pass
+  /// (build22): 'mediacodec_seq' (sequential MediaCodec decode),
+  /// 'retriever_fallback' (codec started, then the pass switched
+  /// to the retriever mid-way), or 'retriever' (retriever only).
+  /// Null when extraction never ran (probe failure, unsupported
+  /// platform). Written to the sidecar's extract block so a pass
+  /// can be audited from the record, never guessed afterwards.
+  final String? extractImpl;
+
   const OfflineIrisResult({
     required this.frames,
     required this.extractedCount,
@@ -172,7 +181,53 @@ class OfflineIrisResult {
     this.error,
     this.extractMs = 0,
     this.inferMs = 0,
+    this.extractImpl,
   });
 
   bool get ok => error == null;
+}
+
+/// Parse one native `extractFrames` response (build22). The native
+/// side now answers a map {frames: [{file, tMs, ...}], impl: label};
+/// the pre-build22 bare list answer is still accepted, with a null
+/// impl (nothing was reported, so nothing is claimed). Malformed
+/// entries are skipped, exactly as the inline parsing did before.
+({List<({String file, int tMs})> frames, String? impl})
+    parseExtractFramesResponse(dynamic response) {
+  List<dynamic> rawList = const [];
+  String? impl;
+  if (response is Map) {
+    final f = response['frames'];
+    if (f is List) rawList = f;
+    final i = response['impl'];
+    if (i is String) impl = i;
+  } else if (response is List) {
+    rawList = response;
+  }
+  final frames = <({String file, int tMs})>[];
+  for (final item in rawList) {
+    if (item is Map) {
+      final f = item['file'];
+      final t = item['tMs'];
+      if (f is String && t is num) {
+        frames.add((file: f, tMs: t.toInt()));
+      }
+    }
+  }
+  return (frames: frames, impl: impl);
+}
+
+/// Fold one chunk's reported implementation into the pass-level
+/// label (build22). A fallback, once reported, is sticky: the pass
+/// DID switch implementations mid-way even if a later chunk were
+/// to claim otherwise. Otherwise the latest report wins (within a
+/// pass the native session's label only ever moves
+/// mediacodec_seq -> retriever_fallback, or stays retriever).
+String? combineExtractImpl(String? current, String? next) {
+  if (next == null) return current;
+  if (current == null) return next;
+  if (current == 'retriever_fallback' || next == 'retriever_fallback') {
+    return 'retriever_fallback';
+  }
+  return next;
 }

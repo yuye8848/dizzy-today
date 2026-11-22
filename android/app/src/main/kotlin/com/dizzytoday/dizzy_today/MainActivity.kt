@@ -1,13 +1,18 @@
 package com.dizzytoday.dizzy_today
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageFormat
 import android.graphics.Matrix
+import android.graphics.Rect
+import android.graphics.YuvImage
 import android.media.MediaMetadataRetriever
 import android.os.Handler
 import android.os.Looper
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
@@ -16,14 +21,17 @@ import java.util.concurrent.Executors
 //
 // The camera image stream starves while video recording runs, so
 // the Dart side analyses the recorded mp4 itself. This channel is
-// the only native piece: MediaMetadataRetriever frame grabs.
+// the only native piece:
 //   probe(path) -> {durationMs, rotation, width, height}
 //   extractFrames(path, timesMs, maxWidth, startIndex, reset)
-//     -> [{file, tMs, width, height}]
+//     -> {frames: [{file, tMs, width, height}], impl: <label>}
 //     (JPEG files in cacheDir/video_frames, named f_<global index>
 //     .jpg where the global index is startIndex + position within
 //     timesMs; rotation metadata applied and frames downscaled so
-//     Dart receives upright bitmaps of width <= maxWidth)
+//     Dart receives upright bitmaps of width <= maxWidth. [impl]
+//     names the extraction implementation that served the pass so
+//     far - 'mediacodec_seq', 'retriever_fallback' or 'retriever' -
+//     and the Dart side writes it into the sidecar.)
 // Build17 (2026-11-13): the Dart side drives extraction in chunks
 // of <=30 timestamps per call so it can report progress and enforce
 // its 180 s budget between calls - build16 made ONE call for all
@@ -34,21 +42,55 @@ import java.util.concurrent.Executors
 // so the returned list can be shorter than timesMs - the Dart side
 // treats <10 frames as an extraction failure and says so.
 //
-// Decode paths (output caliber identical on all of them: upright,
-// width <= maxWidth):
-//   API 30+ : getScaledFrameAtTime - the decoder itself produces
-//             the <=maxWidth-wide bitmap, skipping the full-size
-//             decode + software scale the legacy path pays per
-//             frame. (getFramesAtIndex, API 28+, was considered
-//             and rejected: it is addressed by frame INDEX, while
-//             the Dart sampling plan is in timestamps, and the
-//             metadata frame rate needed to map between them is
-//             not reliably present.)
-//   API <30 : legacy getFrameAtTime(OPTION_CLOSEST) at full size,
-//             then rotate + downscale in software, as in build16.
+// Build22 (2026-11-22): the retriever's per-frame random-access
+// seek measured ~460 ms/frame on the user's phone (build21:
+// 390/643 frames inside the 180 s budget), so extraction now runs
+// through a per-pass session whose primary implementation is a
+// sequential MediaCodec decoder (SeqFrameExtractor) that decodes
+// every source frame exactly once. If the codec cannot start, the
+// whole pass is served by the retriever (impl 'retriever'); if it
+// fails mid-pass, the remaining timestamps switch to the retriever
+// and the pass is labelled 'retriever_fallback'. Both failing
+// still surfaces as the extract_failed error it always was. The
+// delivered caliber is identical on every path: upright JPEG,
+// width <= maxWidth, same file naming.
 class MainActivity : FlutterActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    // The live extraction session (build22). Extraction calls run
+    // on the single executor thread, so no synchronisation is
+    // needed; a session is created by the first chunk of a pass
+    // (reset) and reused by its later chunks.
+    private var session: ExtractSession? = null
+
+    private class ExtractSession(val path: String) {
+        var retriever: MediaMetadataRetriever? = null
+        var rotation = 0
+        var codedW = 0
+        var codedH = 0
+        var seq: SeqFrameExtractor? = null
+        var fellBack = false
+
+        // 'mediacodec_seq' while the sequential decoder serves,
+        // 'retriever_fallback' once a codec-started pass had to
+        // switch, 'retriever' when the codec never started.
+        fun implLabel(): String = when {
+            fellBack -> "retriever_fallback"
+            seq != null -> "mediacodec_seq"
+            else -> "retriever"
+        }
+
+        fun close() {
+            seq?.close()
+            seq = null
+            try {
+                retriever?.release()
+            } catch (_: Exception) {
+            }
+            retriever = null
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -89,6 +131,12 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun probe(path: String, result: MethodChannel.Result) {
+        // A probe starts a new analysis pass; drop any session a
+        // previous pass left holding a hardware codec.
+        if (session != null && session!!.path != path) {
+            session!!.close()
+            session = null
+        }
         try {
             val r = MediaMetadataRetriever()
             r.setDataSource(path)
@@ -111,71 +159,169 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // The session for this pass: reused across chunks (reset=false,
+    // same path), rebuilt on a first chunk or a path change. The
+    // metadata (rotation, coded size) is read once here - the same
+    // retriever then serves the fallback grabs.
+    private fun obtainSession(path: String, reset: Boolean): ExtractSession {
+        val cur = session
+        if (cur != null && cur.path == path && !reset) return cur
+        cur?.close()
+        val s = ExtractSession(path)
+        val r = MediaMetadataRetriever()
+        r.setDataSource(path)
+        s.retriever = r
+        s.rotation = r.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+        s.codedW = r.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+        s.codedH = r.extractMetadata(
+            MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+        try {
+            val q = SeqFrameExtractor()
+            q.open(path)
+            s.seq = q
+        } catch (e: Exception) {
+            // No sequential decoder for this file/device: the whole
+            // pass is retriever-served and says so via implLabel().
+            s.seq = null
+        }
+        session = s
+        return s
+    }
+
     private fun extract(path: String, timesMs: List<Long>, maxWidth: Int,
                         startIndex: Int, reset: Boolean,
                         result: MethodChannel.Result) {
         try {
-            val r = MediaMetadataRetriever()
-            r.setDataSource(path)
-            val rotation = r.extractMetadata(
-                MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
-            // Coded (pre-rotation) frame size, for the decode-time
-            // scaling target on the API 30+ path.
-            val codedW = r.extractMetadata(
-                MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
-            val codedH = r.extractMetadata(
-                MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val s = obtainSession(path, reset)
             val dir = File(cacheDir, "video_frames")
             if (reset) dir.deleteRecursively()
             dir.mkdirs()
             val out = ArrayList<Map<String, Any>>()
             for ((i, tMs) in timesMs.withIndex()) {
-                var bmp = grabFrame(r, tMs * 1000L, maxWidth, codedW, codedH)
-                    ?: continue
-                if (rotation != 0) {
-                    val m = Matrix()
-                    m.postRotate(rotation.toFloat())
-                    val rotated = Bitmap.createBitmap(
-                        bmp, 0, 0, bmp.width, bmp.height, m, true)
-                    if (rotated !== bmp) {
-                        bmp.recycle()
-                        bmp = rotated
-                    }
-                }
-                // Final caliber guard: after rotation the upright
-                // width can still exceed maxWidth (portrait video on
-                // the scaled path), so downscale here exactly as the
-                // legacy path always did after rotating.
-                if (bmp.width > maxWidth) {
-                    val nh = (bmp.height.toDouble() * maxWidth / bmp.width)
-                        .toInt().coerceAtLeast(2)
-                    val scaled = Bitmap.createScaledBitmap(bmp, maxWidth, nh, true)
-                    if (scaled !== bmp) {
-                        bmp.recycle()
-                        bmp = scaled
-                    }
-                }
                 val f = File(dir, "f_${startIndex + i}.jpg")
-                FileOutputStream(f).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                val dims = serveOne(s, tMs, maxWidth, f) ?: continue
                 out.add(mapOf(
                     "file" to f.absolutePath, "tMs" to tMs,
-                    "width" to bmp.width, "height" to bmp.height))
-                bmp.recycle()
+                    "width" to dims.first, "height" to dims.second))
             }
-            r.release()
-            mainHandler.post { result.success(out) }
+            val impl = s.implLabel()
+            mainHandler.post {
+                result.success(mapOf("frames" to out, "impl" to impl))
+            }
         } catch (e: Exception) {
             mainHandler.post { result.error("extract_failed", e.message, null) }
         }
     }
 
-    // One frame at [timeUs], OPTION_CLOSEST on every path.
-    // API 30+: getScaledFrameAtTime lets the decoder emit the
-    // downscaled bitmap directly (target = maxWidth-wide in coded
-    // orientation; the caller rotates and applies the final width
-    // guard, so the delivered caliber is unchanged). Below API 30,
-    // or if the scaled call returns null, the legacy full-size
-    // getFrameAtTime runs and the caller downscales in software.
+    // One delivered frame (upright JPEG at [file], returned dims),
+    // or null when this timestamp produced no frame on either path.
+    // Sequential first; any sequential failure marks the session
+    // fallen back and this same timestamp is retried on the
+    // retriever, so a mid-pass codec death costs one frame's detour,
+    // not the pass.
+    private fun serveOne(s: ExtractSession, tMs: Long, maxWidth: Int,
+                         file: File): Pair<Int, Int>? {
+        val seq = s.seq
+        if (seq != null) {
+            try {
+                val frame = seq.frameAt(tMs * 1000L)
+                if (frame != null) {
+                    val dims = deliverNv21(frame, s.rotation, maxWidth, file)
+                    if (dims != null) return dims
+                    // A frame that cannot be encoded is a decode-side
+                    // failure, not a missing frame: fall back below.
+                }
+                // frame == null: the stream produced no frames at
+                // all - the retriever gets its chance at this file.
+            } catch (e: Exception) {
+                // Decode failure mid-pass: fall through to the
+                // retriever with the fallback on the record.
+            }
+            s.seq = null
+            seq.close()
+            s.fellBack = true
+        }
+        val r = s.retriever ?: return null
+        val bmp = grabFrame(r, tMs * 1000L, maxWidth, s.codedW, s.codedH)
+            ?: return null
+        return finishBitmap(bmp, s.rotation, maxWidth, file)
+    }
+
+    // Deliver one sequentially decoded frame as an upright JPEG of
+    // width <= maxWidth. When the coded frame already meets the
+    // caliber (no rotation, narrow enough) the NV21 is encoded
+    // directly at the standard quality - one encode, the same as
+    // the retriever path. Otherwise the frame detours through a
+    // high-quality intermediate JPEG into a Bitmap so the shared
+    // rotate + downscale code below finishes it; the intermediate
+    // generation is q95 so the delivered q85 file stays within the
+    // caliber the retriever path has always produced.
+    private fun deliverNv21(frame: SeqFrameExtractor.Frame, rotation: Int,
+                            maxWidth: Int, file: File): Pair<Int, Int>? {
+        val yuv = YuvImage(frame.nv21, ImageFormat.NV21,
+            frame.width, frame.height, null)
+        val rect = Rect(0, 0, frame.width, frame.height)
+        if (rotation == 0 && frame.width <= maxWidth) {
+            val ok = FileOutputStream(file).use {
+                yuv.compressToJpeg(rect, 85, it)
+            }
+            if (ok) return frame.width to frame.height
+        }
+        val baos = ByteArrayOutputStream()
+        if (!yuv.compressToJpeg(rect, 95, baos)) return null
+        val bytes = baos.toByteArray()
+        val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            ?: return null
+        return finishBitmap(bmp, rotation, maxWidth, file)
+    }
+
+    // Rotate + width-guard + write a decoded bitmap, exactly the
+    // finishing the retriever path has applied since build16.
+    // Returns the delivered dimensions and recycles the bitmap.
+    private fun finishBitmap(src: Bitmap, rotation: Int, maxWidth: Int,
+                             file: File): Pair<Int, Int> {
+        var bmp = src
+        if (rotation != 0) {
+            val m = Matrix()
+            m.postRotate(rotation.toFloat())
+            val rotated = Bitmap.createBitmap(
+                bmp, 0, 0, bmp.width, bmp.height, m, true)
+            if (rotated !== bmp) {
+                bmp.recycle()
+                bmp = rotated
+            }
+        }
+        // Final caliber guard: after rotation the upright width can
+        // still exceed maxWidth (portrait video on the scaled path),
+        // so downscale here exactly as the legacy path always did.
+        if (bmp.width > maxWidth) {
+            val nh = (bmp.height.toDouble() * maxWidth / bmp.width)
+                .toInt().coerceAtLeast(2)
+            val scaled = Bitmap.createScaledBitmap(bmp, maxWidth, nh, true)
+            if (scaled !== bmp) {
+                bmp.recycle()
+                bmp = scaled
+            }
+        }
+        FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+        val dims = bmp.width to bmp.height
+        bmp.recycle()
+        return dims
+    }
+
+    // One frame at [timeUs] from the retriever, OPTION_CLOSEST on
+    // every path. API 30+: getScaledFrameAtTime lets the decoder
+    // emit the downscaled bitmap directly (target = maxWidth-wide
+    // in coded orientation; the caller rotates and applies the
+    // final width guard, so the delivered caliber is unchanged).
+    // Below API 30, or if the scaled call returns null, the legacy
+    // full-size getFrameAtTime runs and the caller downscales in
+    // software. (getFramesAtIndex, API 28+, was considered and
+    // rejected: it is addressed by frame INDEX, while the Dart
+    // sampling plan is in timestamps, and the metadata frame rate
+    // needed to map between them is not reliably present.)
     private fun grabFrame(r: MediaMetadataRetriever, timeUs: Long,
                           maxWidth: Int, codedW: Int, codedH: Int): Bitmap? {
         if (android.os.Build.VERSION.SDK_INT >= 30 && codedW > 0 && codedH > 0) {

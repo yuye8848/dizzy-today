@@ -395,11 +395,18 @@ class WaveExtractInfo {
   /// Frames that produced a usable mesh and fed the analysis.
   final int framesUsed;
 
+  /// Which native extraction implementation served the pass
+  /// (build22 sidecars store 'extract_impl': 'mediacodec_seq',
+  /// 'retriever_fallback' or 'retriever'). Null on sidecars written
+  /// before build22 - the record then simply predates the label.
+  final String? extractImpl;
+
   const WaveExtractInfo({
     required this.ok,
     this.error,
     this.extractedCount = 0,
     this.framesUsed = 0,
+    this.extractImpl,
   });
 
   /// The analysis itself failed: the card must say so, with the
@@ -423,5 +430,6 @@ WaveExtractInfo? parseWaveExtract(Map<String, dynamic> sidecar) {
     error: e['error'] as String?,
     extractedCount: asInt(e['extracted_count'] ?? e['extracted']),
     framesUsed: asInt(e['frames_used']),
+    extractImpl: e['extract_impl'] as String?,
   );
 }
