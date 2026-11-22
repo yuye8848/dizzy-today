@@ -351,6 +351,9 @@ class SKo extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => '베이스라인 다시 녹화';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,10 @@ class SKo extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps => '파형만 표시: 프레임 속도가 판정에 필요한 수준에 도달하지 못했습니다';
+
+  @override
+  String get waveGatedNoise => '파형만 표시: 화면 흔들림(노이즈)이 판정에 필요한 수준을 초과했습니다';
 
   @override
   String get waveAnalysisFailed =>

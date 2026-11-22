@@ -328,6 +328,9 @@ class SZh extends S {
   String get recordBaseline => '录一段我现在的眼睛 — 基线（30 秒）';
 
   @override
+  String get rerecordBaseline => '重新录制基线';
+
+  @override
   String get recordingCaregiver => '录制中 — 照护者模式';
 
   @override
@@ -700,7 +703,10 @@ class SZh extends S {
   String get waveInsufficient => '录制质量不足，未做判定';
 
   @override
-  String get waveGated => '仅展示波形：光线或帧率未达到判定条件';
+  String get waveGatedFps => '仅展示波形：帧率未达到判定条件';
+
+  @override
+  String get waveGatedNoise => '仅展示波形：画面抖动（噪声）过大，未达到判定条件';
 
   @override
   String get waveAnalysisFailed => '分析失败，未做判定。原因：';
@@ -1226,6 +1232,9 @@ class SZhHant extends SZh {
   String get recordBaseline => '錄一段我現在的眼睛 — 基線（30 秒）';
 
   @override
+  String get rerecordBaseline => '重新錄製基線';
+
+  @override
   String get recordingCaregiver => '錄製中 — 照護者模式';
 
   @override
@@ -1598,7 +1607,10 @@ class SZhHant extends SZh {
   String get waveInsufficient => '錄製質量不足，未做判定';
 
   @override
-  String get waveGated => '僅展示波形：光線或幀率未達到判定條件';
+  String get waveGatedFps => '僅展示波形：幀率未達到判定條件';
+
+  @override
+  String get waveGatedNoise => '僅展示波形：畫面抖動（噪聲）過大，未達到判定條件';
 
   @override
   String get waveAnalysisFailed => '分析失敗，未做判定。原因：';

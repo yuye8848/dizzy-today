@@ -351,6 +351,9 @@ class SIt extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'Registra di nuovo la baseline';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,12 @@ class SIt extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps =>
+      'Solo forma d\'onda: la frequenza dei fotogrammi non ha raggiunto il livello necessario per una lettura';
+
+  @override
+  String get waveGatedNoise =>
+      'Solo forma d\'onda: il tremolio dell\'immagine (rumore) superava il livello necessario per una lettura';
 
   @override
   String get waveAnalysisFailed =>

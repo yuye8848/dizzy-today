@@ -732,6 +732,12 @@ abstract class S {
   /// **'Record my eyes now — baseline (30 s)'**
   String get recordBaseline;
 
+  /// No description provided for @rerecordBaseline.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-record baseline'**
+  String get rerecordBaseline;
+
   /// No description provided for @recordingCaregiver.
   ///
   /// In en, this message translates to:
@@ -1440,11 +1446,17 @@ abstract class S {
   /// **'Recording quality too low to judge'**
   String get waveInsufficient;
 
-  /// No description provided for @waveGated.
+  /// No description provided for @waveGatedFps.
   ///
   /// In en, this message translates to:
-  /// **'Waveform only: the light or frame rate was below the level needed for a reading'**
-  String get waveGated;
+  /// **'Waveform only: the frame rate did not reach the level needed for a reading'**
+  String get waveGatedFps;
+
+  /// No description provided for @waveGatedNoise.
+  ///
+  /// In en, this message translates to:
+  /// **'Waveform only: the image jitter (noise) was above the level needed for a reading'**
+  String get waveGatedNoise;
 
   /// No description provided for @waveAnalysisFailed.
   ///

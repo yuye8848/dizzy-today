@@ -351,6 +351,9 @@ class SEn extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'Re-record baseline';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,12 @@ class SEn extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps =>
+      'Waveform only: the frame rate did not reach the level needed for a reading';
+
+  @override
+  String get waveGatedNoise =>
+      'Waveform only: the image jitter (noise) was above the level needed for a reading';
 
   @override
   String get waveAnalysisFailed =>

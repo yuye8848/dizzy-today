@@ -351,6 +351,9 @@ class SDe extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'Baseline erneut aufzeichnen';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,12 @@ class SDe extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps =>
+      'Nur Wellenform: die Bildrate lag unter dem für eine Auswertung nötigen Wert';
+
+  @override
+  String get waveGatedNoise =>
+      'Nur Wellenform: das Bildzittern (Rauschen) lag über dem für eine Auswertung nötigen Wert';
 
   @override
   String get waveAnalysisFailed =>

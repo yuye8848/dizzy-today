@@ -351,6 +351,9 @@ class SJa extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'ベースラインを再録画する';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,10 @@ class SJa extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps => '波形のみ表示：フレームレートが判定に必要な水準に達しませんでした';
+
+  @override
+  String get waveGatedNoise => '波形のみ表示：映像の揺れ（ノイズ）が判定に必要な水準を超えていました';
 
   @override
   String get waveAnalysisFailed =>

@@ -505,11 +505,23 @@ class _HomePageState extends State<HomePage> {
       // to the viewport (so the Spacer still pins SOS to the
       // bottom when everything fits) and grows past it when it
       // does not, instead of overflowing.
+      // Build20: ConstrainedBox(minHeight:) alone passes an
+      // UNBOUNDED maxHeight through to the column, and a Column
+      // holding a Spacer (flex child) cannot lay out in unbounded
+      // height - debug builds throw "RenderFlex children have
+      // non-zero flex but incoming height constraints are
+      // unbounded", release builds paint nothing at all (user
+      // report 2026-11-22: home body completely blank). The
+      // IntrinsicHeight gives the column a finite height - the
+      // larger of the viewport minimum and its intrinsic content
+      // height - so the Spacer takes only the real leftover and
+      // collapses to zero when the content outgrows the viewport.
       body: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: Padding(
+            child: IntrinsicHeight(
+              child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -633,6 +645,7 @@ class _HomePageState extends State<HomePage> {
               label: Text(s.sosHint, style: const TextStyle(fontSize: 17, color: Color(0xFFE64B35))),
             ),
                 ],
+              ),
               ),
             ),
           ),
@@ -2028,9 +2041,22 @@ class WaveCard extends StatelessWidget {
               else
                 Text(s.waveInsufficient,
                     style: const TextStyle(fontSize: 16, color: Colors.grey)),
+              // The sub-line names the gate that ACTUALLY failed
+              // (build20). Through build19 one fixed sentence -
+              // "light or frame rate" - covered every gated card,
+              // so a highNoise abstention (e.g. sigma 0.1195 over
+              // the 0.09 line at a passing 20.0 fps) blamed the
+              // frame rate and sent the user to fix the wrong
+              // thing. gateReason here can only be lowFps or
+              // highNoise: 'ok' sets triAllowed, and
+              // insufficientData keeps the headline alone.
               if (!wave.triAllowed && wave.gateReason != 'insufficientData') ...[
                 const SizedBox(height: 4),
-                Text(s.waveGated, style: const TextStyle(fontSize: 13, color: Colors.grey)),
+                Text(
+                    wave.gateReason == 'highNoise'
+                        ? s.waveGatedNoise
+                        : s.waveGatedFps,
+                    style: const TextStyle(fontSize: 13, color: Colors.grey)),
               ],
               const SizedBox(height: 6),
               Text(
@@ -2661,6 +2687,14 @@ class BaselineDetailPage extends StatefulWidget {
 }
 
 class _BaselineDetailPageState extends State<BaselineDetailPage> {
+  // The baseline this page currently shows. Starts as the record
+  // the user tapped; a re-record from this page swaps it to the
+  // newest stored baseline (build20 - through build19 this page
+  // had no way back into recording at all, and the home page's
+  // record-baseline button only renders on a 'none'/'mild'
+  // check-in day, so a user who had just recorded a baseline had
+  // NO re-record entry anywhere).
+  late StoredAttack _baseline = widget.baseline;
   late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture = _loadWave();
 
   // Waveform re-derived from the stored sidecar, plus its extract
@@ -2669,7 +2703,7 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
   Future<(CaptureAnalysis?, WaveExtractInfo?)> _loadWave() async {
     try {
       final dir = await mediaProtoDir();
-      final f = File('${dir.path}/${widget.baseline.stamp}.wave.json');
+      final f = File('${dir.path}/${_baseline.stamp}.wave.json');
       if (!await f.exists()) return (null, null);
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
       final frames = [
@@ -2685,10 +2719,27 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
     }
   }
 
+  /// Push the recorder for a fresh baseline; when it reports a
+  /// saved recording (RecordPage pops true after its done page),
+  /// reload the store and show the NEWEST baseline - the one just
+  /// recorded. Older baselines stay on disk and in the archive
+  /// (loadBaselines is newest-first and nothing deletes them).
+  Future<void> _rerecord() async {
+    final saved = await Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => const RecordPage(mode: 'baseline')));
+    if (saved != true || !mounted) return;
+    final all = await loadBaselines();
+    if (!mounted || all.isEmpty) return;
+    setState(() {
+      _baseline = all.first;
+      _waveFuture = _loadWave();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final baseline = widget.baseline;
+    final baseline = _baseline;
     return Scaffold(
       appBar: AppBar(title: Text(s.baselineDetailTitle)),
       body: ListView(
@@ -2727,6 +2778,17 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
           ReanalyzeSection(
             record: baseline,
             onDone: (_) => setState(() => _waveFuture = _loadWave()),
+          ),
+          const SizedBox(height: 10),
+          // Re-record entry (build20): the only route back into a
+          // fresh baseline when today's check-in does not offer
+          // the home-page button. The new recording becomes the
+          // comparison baseline; this one stays in the archive.
+          OutlinedButton.icon(
+            onPressed: _rerecord,
+            icon: const Icon(Icons.videocam),
+            label: Text(s.rerecordBaseline,
+                style: const TextStyle(fontSize: 17)),
           ),
         ],
       ),

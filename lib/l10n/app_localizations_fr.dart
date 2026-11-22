@@ -351,6 +351,9 @@ class SFr extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'Réenregistrer la baseline';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,12 @@ class SFr extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps =>
+      'Forme d\'onde uniquement : la fréquence d\'images n\'a pas atteint le niveau requis pour une lecture';
+
+  @override
+  String get waveGatedNoise =>
+      'Forme d\'onde uniquement : le tremblement de l\'image (bruit) dépassait le niveau requis pour une lecture';
 
   @override
   String get waveAnalysisFailed =>

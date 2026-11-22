@@ -351,6 +351,9 @@ class SPt extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'Regravar a baseline';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,12 @@ class SPt extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps =>
+      'Apenas forma de onda: a taxa de fotogramas não atingiu o nível necessário para uma leitura';
+
+  @override
+  String get waveGatedNoise =>
+      'Apenas forma de onda: a vibração da imagem (ruído) ficou acima do nível necessário para uma leitura';
 
   @override
   String get waveAnalysisFailed =>

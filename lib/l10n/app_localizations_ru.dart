@@ -351,6 +351,9 @@ class SRu extends S {
   String get recordBaseline => 'Record my eyes now — baseline (30 s)';
 
   @override
+  String get rerecordBaseline => 'Перезаписать baseline';
+
+  @override
   String get recordingCaregiver => 'Recording — caregiver mode';
 
   @override
@@ -732,8 +735,12 @@ class SRu extends S {
   String get waveInsufficient => 'Recording quality too low to judge';
 
   @override
-  String get waveGated =>
-      'Waveform only: the light or frame rate was below the level needed for a reading';
+  String get waveGatedFps =>
+      'Только форма волны: частота кадров не достигла уровня, необходимого для оценки';
+
+  @override
+  String get waveGatedNoise =>
+      'Только форма волны: дрожание изображения (шум) превысило уровень, необходимый для оценки';
 
   @override
   String get waveAnalysisFailed =>
