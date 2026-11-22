@@ -1,0 +1,80 @@
+name: Build APK (arm64-v8a)
+
+# Clean-room APK build on GitHub-hosted runners, replacing the
+# 952 MB VPS3 build host. Every run starts from a fresh VM, so the
+# incremental-packaging ZIP holes that hit local builds twice
+# (build21/build22) cannot occur here.
+#
+# Triggers: every push to main, plus manual dispatch from the
+# Actions tab (or `gh workflow run build-apk.yml`).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: flutter build apk --debug --split-per-abi
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Pinned to the exact Flutter version the VPS3 builds used
+      # (framework revision c197ca5199, Dart 3.13.7) so CI artifacts
+      # stay comparable with the hand-built ones.
+      - name: Set up Flutter 3.47.9 (stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.47.9"
+          cache: true
+
+      - name: Cache pub packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: ${{ runner.os }}-pub-${{ hashFiles('**/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-pub-
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Short SHA
+        id: vars
+        run: echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: flutter pub get
+        run: flutter pub get
+
+      - name: Build APKs (split per ABI)
+        run: flutter build apk --debug --split-per-abi
+
+      # Delivery scope is the arm64-v8a split only, same as the
+      # VPS3 hand builds; the other two splits are discarded.
+      - name: Upload arm64-v8a APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: dizzy-today-arm64-v8a-${{ steps.vars.outputs.short }}
+          path: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
+          if-no-files-found: error
+          retention-days: 90
