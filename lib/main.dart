@@ -141,7 +141,18 @@ final homeTabRequest = ValueNotifier<int?>(null);
 
 void goToArchiveTab(BuildContext context) {
   homeTabRequest.value = 1;
-  Navigator.of(context).popUntil((r) => r.isFirst);
+  // Pop ONLY the completion page and let the record chain unwind
+  // itself: each parent pops itself when its pushed child
+  // completes (RecordPage after BaselineDonePage / BackfillPage,
+  // BackfillPage after SavedPage). build24 used
+  // popUntil((r) => r.isFirst) here, which raced those deferred
+  // self-pops: the sweep removed the parents first, then their
+  // pending .then/await continuations popped AGAIN and ate the
+  // HomeShell root route - empty navigator, black screen (hit on
+  // a real device 2026-11-22, minutes after the build24 install).
+  // The parents' self-pops are canPop-guarded since build25, so
+  // no future sweep-style pop can re-open this hole either.
+  Navigator.of(context).pop();
 }
 
 class DizzyApp extends StatelessWidget {
@@ -1632,9 +1643,19 @@ class _RecordPageState extends State<RecordPage> {
                       saved: res.saved,
                       onRetrySave: _retrySaveDraft)))
               .then((_) {
-            // The user may have left via "view in archive", which
-            // popped this page too - only pop what is still ours.
-            if (mounted) Navigator.of(context).pop(true);
+            // The completion page closed, so this page pops itself
+            // to finish the chain - but only while it is still on
+            // the stack above the shell. If a sweep already
+            // removed this route, canPop() is false by the time
+            // this continuation runs, and one more pop would eat
+            // the shell's root route (build24 black screen: its
+            // popUntil removed this page first, then this very
+            // callback popped the root). The mounted check alone
+            // cannot see that - the state is disposed a frame
+            // later than the continuation runs.
+            if (mounted && Navigator.of(context).canPop()) {
+              Navigator.of(context).pop(true);
+            }
           });
         } else {
           Navigator.of(context)
@@ -1651,7 +1672,11 @@ class _RecordPageState extends State<RecordPage> {
                               mode: widget.mode,
                               recorderKey: 'self'))))
               .then((saved) {
-            if (mounted) Navigator.of(context).pop(saved);
+            // Same canPop guard as the baseline branch above:
+            // never pop a stack this page no longer sits on.
+            if (mounted && Navigator.of(context).canPop()) {
+              Navigator.of(context).pop(saved);
+            }
           });
         }
       });
@@ -2098,7 +2123,14 @@ class _BackfillPageState extends State<BackfillPage> {
                       videoPath: widget.videoPath,
                       wave: widget.wave,
                       record: record)));
-              if (context.mounted) Navigator.of(context).pop(true);
+              // SavedPage closed: pop this page to finish the
+              // chain - canPop-guarded like the other deferred
+              // self-pops (see _RecordPageState._toggle): if a
+              // sweep already removed this route, popping again
+              // would eat the shell's root route.
+              if (context.mounted && Navigator.of(context).canPop()) {
+                Navigator.of(context).pop(true);
+              }
             },
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
