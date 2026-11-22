@@ -88,6 +88,25 @@ class StoredAttack {
     return '${_months[t.month - 1]} ${t.day}, $hh:$mm';
   }
 
+  /// Lifecycle state of the offline analysis, from the wave
+  /// summary: 'recording' (draft written at capture start, build24
+  /// item F), 'pending' (saved, analysis still running), 'done'
+  /// (final summary written - also the default for pre-build17
+  /// records that carry no state field).
+  String get analysisState =>
+      waveSummary?['analysis_state'] as String? ?? 'done';
+
+  /// Saved but the offline pass has not finished: the archive must
+  /// show this as "analysing", never as a quality verdict (build24
+  /// item A - a pending record rendered as "insufficient quality"
+  /// is what made a saved baseline look lost on 2026-11-22).
+  bool get isAnalyzing => analysisState == 'pending';
+
+  /// Draft left by a recording that never reached the stop/save
+  /// sequence (page left, app killed). Visible in the archive as
+  /// "unfinished" instead of leaving no trace at all (item F).
+  bool get isUnfinished => analysisState == 'recording';
+
   /// Tri-state key consumed by triLabel(): suspected | noneSeen |
   /// insufficientQuality. Driven by the gated display verdict stored
   /// in the wave sidecar summary, never by the raw detector output.
@@ -365,6 +384,41 @@ Future<bool> saveMeta(StoredAttack r) async {
 Future<void> saveMetaTo(Directory dir, StoredAttack r) async {
   await File('${dir.path}/${r.stamp}.meta.json')
       .writeAsString(jsonEncode(r.toJson()));
+}
+
+/// Delete one record's meta by stamp. This exists ONLY for the
+/// record page's retake path (build24 item F): a take the user
+/// explicitly discards must take its 'recording' draft with it.
+/// Nothing else calls this - the archive has no delete affordance
+/// and user records are never removed programmatically.
+Future<bool> deleteMetaByStamp(int stamp) async {
+  try {
+    final dir = await mediaProtoDir();
+    return await deleteMetaFrom(dir, stamp);
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> deleteMetaFrom(Directory dir, int stamp) async {
+  try {
+    final f = File('${dir.path}/$stamp.meta.json');
+    if (await f.exists()) await f.delete();
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Count of record metas (attacks + baselines, drafts included) -
+/// the archive guard's census unit (build24 items C/D).
+Future<int> countRecordMetasIn(Directory dir) async {
+  if (!await dir.exists()) return 0;
+  var n = 0;
+  await for (final e in dir.list()) {
+    if (e is File && e.path.endsWith('.meta.json')) n++;
+  }
+  return n;
 }
 
 /// All attack-mode records, newest first. Reads every *.meta.json

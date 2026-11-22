@@ -54,18 +54,18 @@ class SFr extends S {
 
   @override
   String get baselineSavedBody =>
-      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+      'Lorsqu\'une vidéo de crise existe, sa courbe peut être affichée à côté de cette référence dans l\'archive et dans la vue médecin.';
 
   @override
   String get baselineSavedTitle => 'This is now your comparison baseline.';
 
   @override
   String get baselineTraceNote =>
-      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+      'La courbe de référence n\'est pas dessinée ici — ouvrez la référence depuis l\'archive pour la voir.';
 
   @override
   String get cameraMock =>
-      '(camera preview — mock)\nKeep both eyes in the frame';
+      '(pas d\'aperçu caméra)\nGardez les deux yeux dans le cadre';
 
   @override
   String get checkedInNotDizzy => 'Checked in: not dizzy today.';
@@ -140,10 +140,6 @@ class SFr extends S {
 
   @override
   String get exportPdf => 'Export visit report (PDF)';
-
-  @override
-  String get flatTrace =>
-      'Flat trace — no nystagmus pattern (prototype drawing)';
 
   @override
   String get guidanceNote =>
@@ -279,7 +275,7 @@ class SFr extends S {
       'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
 
   @override
-  String get noteSaved => 'Note saved (prototype).';
+  String get noteSaved => 'Note enregistrée.';
 
   @override
   String get noteTitle => 'Note';
@@ -419,25 +415,6 @@ class SFr extends S {
   String get settingsTitle => 'Settings';
 
   @override
-  String get setupContacts => 'Emergency contacts';
-
-  @override
-  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
-
-  @override
-  String get setupReminder => 'Daily reminder';
-
-  @override
-  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
-
-  @override
-  String get setupTrigger => 'Quick trigger';
-
-  @override
-  String get setupTriggerSub =>
-      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }
@@ -446,7 +423,7 @@ class SFr extends S {
   String get shareReport => 'Share report';
 
   @override
-  String get shareSnack => 'Prototype: share sheet would open here.';
+  String get shareSnack => 'Le partage n\'est pas disponible pour le moment.';
 
   @override
   String get showDoctor => 'Show to my doctor';
@@ -569,7 +546,7 @@ class SFr extends S {
       'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
 
   @override
-  String get cameraOff => 'Camera unavailable — showing mock preview';
+  String get cameraOff => 'Caméra indisponible';
 
   @override
   String recSummary(int sec, int n) {
@@ -702,9 +679,6 @@ class SFr extends S {
 
   @override
   String get redoOnboarding => 'Replay the welcome guide';
-
-  @override
-  String get irisTestTitle => 'Iris jitter test (internal)';
 
   @override
   String get irisTestIntro =>
@@ -954,4 +928,37 @@ class SFr extends S {
   String analyzingEta(int sec) {
     return 'about $sec s left';
   }
+
+  @override
+  String get stateAnalyzing => 'Analyse en cours';
+
+  @override
+  String get stateUnfinished => 'Non terminé';
+
+  @override
+  String get saveFailedTitle => 'Échec de l\'enregistrement';
+
+  @override
+  String get saveFailedBody =>
+      'Cet enregistrement n\'a pas pu être écrit dans l\'archive. La vidéo est toujours sur cet appareil : touchez « Réessayer ». Si l\'échec persiste, exportez vos enregistrements depuis la page d\'archive.';
+
+  @override
+  String get retrySave => 'Réessayer';
+
+  @override
+  String get viewInArchive => 'Voir dans l\'archive';
+
+  @override
+  String get plungeTitle => 'Des enregistrements manquent';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return 'À la dernière ouverture de l\'app, l\'archive contenait $oldCount enregistrements ; elle en contient maintenant $newCount. Si vous ne les avez pas supprimés vous-même, exportez une copie tout de suite pour protéger ceux qui restent.';
+  }
+
+  @override
+  String get exportNow => 'Exporter maintenant';
+
+  @override
+  String get gotIt => 'J\'ai compris';
 }

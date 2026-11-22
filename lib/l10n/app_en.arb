@@ -86,10 +86,10 @@
   "baselineIntro": "A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.",
   "baselineRecording": "Baseline recording",
   "baselineSaved": "Baseline saved",
-  "baselineSavedBody": "When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).",
+  "baselineSavedBody": "When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view.",
   "baselineSavedTitle": "This is now your comparison baseline.",
-  "baselineTraceNote": "Baseline trace — flat, no nystagmus pattern (prototype drawing)",
-  "cameraMock": "(camera preview — mock)\nKeep both eyes in the frame",
+  "baselineTraceNote": "The baseline waveform isn't drawn here — open the baseline from the archive to see it.",
+  "cameraMock": "(no camera preview)\nKeep both eyes in the frame",
   "checkedInNotDizzy": "Checked in: not dizzy today.",
   "chooseLanguage": "Choose your language",
   "compareBaseline": "Compare with my baseline",
@@ -112,7 +112,6 @@
   "durHour": "About an hour",
   "durJustStarted": "Just started",
   "exportPdf": "Export visit report (PDF)",
-  "flatTrace": "Flat trace — no nystagmus pattern (prototype drawing)",
   "guidanceNote": "Voice guidance will talk you through the gaze steps.",
   "guideC1Sub": "Face the patient, keep both eyes in the frame.",
   "guideC1Title": "Hold the phone steady",
@@ -154,7 +153,7 @@
   "noteCardSub": "Felt pressure in the left ear after the flight. Slept badly two nights.",
   "noteCardTitle": "Note — Nov 6",
   "noteLinkNote": "Linked to: today's check-in (automatic, can be removed). Stored on this phone only.",
-  "noteSaved": "Note saved (prototype).",
+  "noteSaved": "Note saved.",
   "noteTitle": "Note",
   "noteTitleField": "Title (optional)",
   "notebook": "Notebook",
@@ -197,15 +196,9 @@
   "setStorage": "Storage",
   "setStorageSub": "All data on this device only",
   "settingsTitle": "Settings",
-  "setupContacts": "Emergency contacts",
-  "setupContactsSub": "Add 1–3 family members (prototype: skipped)",
-  "setupReminder": "Daily reminder",
-  "setupReminderSub": "Default 20:00, deadline 21:00 with 2 h grace",
-  "setupTrigger": "Quick trigger",
-  "setupTriggerSub": "Triple back-tap / lock-screen shortcut (prototype: skipped)",
   "severityOf": "Severity {sev}/5 · {trigger} · Recorded by: {who}\n{tri}",
   "shareReport": "Share report",
-  "shareSnack": "Prototype: share sheet would open here.",
+  "shareSnack": "Sharing isn't available right now.",
   "showDoctor": "Show to my doctor",
   "sosBody": "Stay seated and rest. If you have not tapped “I am OK now” before the countdown ends, this page will alert you with strong vibration and offer a help message you can send to family through the share sheet. This app does not call emergency services for you — if it is an emergency, call your local emergency number first.",
   "sosHint": "SOS — long press if this attack is severe",
@@ -254,7 +247,7 @@
       }
     }
   },
-  "cameraOff": "Camera unavailable — showing mock preview",
+  "cameraOff": "Camera unavailable",
   "recSummary": "Recording saved · video {sec}s · gyroscope {n} samples · stored on this device",
   "@qcVerdict": {
     "placeholders": {
@@ -315,7 +308,6 @@
     }
   },
   "redoOnboarding": "Replay the welcome guide",
-  "irisTestTitle": "Iris jitter test (internal)",
   "irisTestIntro": "Hold the phone still, face it and look at the centre dot for 30 seconds. Test once in bright light and once in dim light, then share the results back.",
   "irisTestStart": "Start 30 s test",
   "irisTestStop": "Stop",
@@ -545,5 +537,25 @@
       }
     }
   },
-  "analyzingEta": "about {sec} s left"
+  "analyzingEta": "about {sec} s left",
+  "stateAnalyzing": "Analysing",
+  "stateUnfinished": "Unfinished",
+  "saveFailedTitle": "Couldn't save",
+  "saveFailedBody": "This recording could not be written to the archive. The video is still on this device — tap “Retry save”. If it keeps failing, export your records from the archive page.",
+  "retrySave": "Retry save",
+  "viewInArchive": "View in archive",
+  "plungeTitle": "Some records are missing",
+  "plungeBody": "The archive held {oldCount} records last time the app was opened; now it holds {newCount}. If you did not delete them yourself, export a copy right away to keep what is left safe.",
+  "@plungeBody": {
+    "placeholders": {
+      "oldCount": {
+        "type": "int"
+      },
+      "newCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exportNow": "Export now",
+  "gotIt": "Got it"
 }

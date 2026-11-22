@@ -54,18 +54,17 @@ class SKo extends S {
 
   @override
   String get baselineSavedBody =>
-      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+      '발작 영상이 있으면 그 파형을 보관함과 의사 보기에서 이 기준선 옆에 나란히 표시할 수 있습니다.';
 
   @override
   String get baselineSavedTitle => 'This is now your comparison baseline.';
 
   @override
   String get baselineTraceNote =>
-      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+      '여기에는 기준선 파형이 그려지지 않습니다. 보관함에서 기준선을 열어 확인하세요.';
 
   @override
-  String get cameraMock =>
-      '(camera preview — mock)\nKeep both eyes in the frame';
+  String get cameraMock => '(카메라 미리보기 없음)\n두 눈이 화면 안에 들어오게 하세요';
 
   @override
   String get checkedInNotDizzy => 'Checked in: not dizzy today.';
@@ -140,10 +139,6 @@ class SKo extends S {
 
   @override
   String get exportPdf => 'Export visit report (PDF)';
-
-  @override
-  String get flatTrace =>
-      'Flat trace — no nystagmus pattern (prototype drawing)';
 
   @override
   String get guidanceNote =>
@@ -279,7 +274,7 @@ class SKo extends S {
       'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
 
   @override
-  String get noteSaved => 'Note saved (prototype).';
+  String get noteSaved => '메모가 저장되었습니다.';
 
   @override
   String get noteTitle => 'Note';
@@ -419,25 +414,6 @@ class SKo extends S {
   String get settingsTitle => 'Settings';
 
   @override
-  String get setupContacts => 'Emergency contacts';
-
-  @override
-  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
-
-  @override
-  String get setupReminder => 'Daily reminder';
-
-  @override
-  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
-
-  @override
-  String get setupTrigger => 'Quick trigger';
-
-  @override
-  String get setupTriggerSub =>
-      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }
@@ -446,7 +422,7 @@ class SKo extends S {
   String get shareReport => 'Share report';
 
   @override
-  String get shareSnack => 'Prototype: share sheet would open here.';
+  String get shareSnack => '지금은 공유를 사용할 수 없습니다.';
 
   @override
   String get showDoctor => 'Show to my doctor';
@@ -569,7 +545,7 @@ class SKo extends S {
       'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
 
   @override
-  String get cameraOff => 'Camera unavailable — showing mock preview';
+  String get cameraOff => '카메라를 사용할 수 없음';
 
   @override
   String recSummary(int sec, int n) {
@@ -702,9 +678,6 @@ class SKo extends S {
 
   @override
   String get redoOnboarding => 'Replay the welcome guide';
-
-  @override
-  String get irisTestTitle => 'Iris jitter test (internal)';
 
   @override
   String get irisTestIntro =>
@@ -951,4 +924,37 @@ class SKo extends S {
   String analyzingEta(int sec) {
     return 'about $sec s left';
   }
+
+  @override
+  String get stateAnalyzing => '분석 중';
+
+  @override
+  String get stateUnfinished => '미완료';
+
+  @override
+  String get saveFailedTitle => '저장하지 못했습니다';
+
+  @override
+  String get saveFailedBody =>
+      '이 기록을 보관함에 저장하지 못했습니다. 영상은 이 기기에 남아 있으니 «다시 저장»을 눌러 주세요. 계속 실패하면 보관함 페이지에서 기록을 내보내 주세요.';
+
+  @override
+  String get retrySave => '다시 저장';
+
+  @override
+  String get viewInArchive => '보관함에서 보기';
+
+  @override
+  String get plungeTitle => '기록이 줄었습니다';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return '지난번 앱을 열었을 때 보관함에 $oldCount개의 기록이 있었지만 지금은 $newCount개만 있습니다. 직접 삭제한 것이 아니라면, 남은 기록을 지키기 위해 지금 바로 사본을 내보내 주세요.';
+  }
+
+  @override
+  String get exportNow => '지금 내보내기';
+
+  @override
+  String get gotIt => '확인';
 }

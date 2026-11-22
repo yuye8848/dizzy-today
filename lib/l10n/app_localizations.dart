@@ -195,7 +195,7 @@ abstract class S {
   /// No description provided for @baselineSavedBody.
   ///
   /// In en, this message translates to:
-  /// **'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).'**
+  /// **'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view.'**
   String get baselineSavedBody;
 
   /// No description provided for @baselineSavedTitle.
@@ -207,13 +207,13 @@ abstract class S {
   /// No description provided for @baselineTraceNote.
   ///
   /// In en, this message translates to:
-  /// **'Baseline trace — flat, no nystagmus pattern (prototype drawing)'**
+  /// **'The baseline waveform isn\'t drawn here — open the baseline from the archive to see it.'**
   String get baselineTraceNote;
 
   /// No description provided for @cameraMock.
   ///
   /// In en, this message translates to:
-  /// **'(camera preview — mock)\nKeep both eyes in the frame'**
+  /// **'(no camera preview)\nKeep both eyes in the frame'**
   String get cameraMock;
 
   /// No description provided for @checkedInNotDizzy.
@@ -347,12 +347,6 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Export visit report (PDF)'**
   String get exportPdf;
-
-  /// No description provided for @flatTrace.
-  ///
-  /// In en, this message translates to:
-  /// **'Flat trace — no nystagmus pattern (prototype drawing)'**
-  String get flatTrace;
 
   /// No description provided for @guidanceNote.
   ///
@@ -603,7 +597,7 @@ abstract class S {
   /// No description provided for @noteSaved.
   ///
   /// In en, this message translates to:
-  /// **'Note saved (prototype).'**
+  /// **'Note saved.'**
   String get noteSaved;
 
   /// No description provided for @noteTitle.
@@ -858,42 +852,6 @@ abstract class S {
   /// **'Settings'**
   String get settingsTitle;
 
-  /// No description provided for @setupContacts.
-  ///
-  /// In en, this message translates to:
-  /// **'Emergency contacts'**
-  String get setupContacts;
-
-  /// No description provided for @setupContactsSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Add 1–3 family members (prototype: skipped)'**
-  String get setupContactsSub;
-
-  /// No description provided for @setupReminder.
-  ///
-  /// In en, this message translates to:
-  /// **'Daily reminder'**
-  String get setupReminder;
-
-  /// No description provided for @setupReminderSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Default 20:00, deadline 21:00 with 2 h grace'**
-  String get setupReminderSub;
-
-  /// No description provided for @setupTrigger.
-  ///
-  /// In en, this message translates to:
-  /// **'Quick trigger'**
-  String get setupTrigger;
-
-  /// No description provided for @setupTriggerSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Triple back-tap / lock-screen shortcut (prototype: skipped)'**
-  String get setupTriggerSub;
-
   /// No description provided for @severityOf.
   ///
   /// In en, this message translates to:
@@ -909,7 +867,7 @@ abstract class S {
   /// No description provided for @shareSnack.
   ///
   /// In en, this message translates to:
-  /// **'Prototype: share sheet would open here.'**
+  /// **'Sharing isn\'t available right now.'**
   String get shareSnack;
 
   /// No description provided for @showDoctor.
@@ -1143,7 +1101,7 @@ abstract class S {
   /// No description provided for @cameraOff.
   ///
   /// In en, this message translates to:
-  /// **'Camera unavailable — showing mock preview'**
+  /// **'Camera unavailable'**
   String get cameraOff;
 
   /// No description provided for @recSummary.
@@ -1385,12 +1343,6 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Replay the welcome guide'**
   String get redoOnboarding;
-
-  /// No description provided for @irisTestTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Iris jitter test (internal)'**
-  String get irisTestTitle;
 
   /// No description provided for @irisTestIntro.
   ///
@@ -1793,6 +1745,66 @@ abstract class S {
   /// In en, this message translates to:
   /// **'about {sec} s left'**
   String analyzingEta(int sec);
+
+  /// No description provided for @stateAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysing'**
+  String get stateAnalyzing;
+
+  /// No description provided for @stateUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfinished'**
+  String get stateUnfinished;
+
+  /// No description provided for @saveFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save'**
+  String get saveFailedTitle;
+
+  /// No description provided for @saveFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This recording could not be written to the archive. The video is still on this device — tap “Retry save”. If it keeps failing, export your records from the archive page.'**
+  String get saveFailedBody;
+
+  /// No description provided for @retrySave.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry save'**
+  String get retrySave;
+
+  /// No description provided for @viewInArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'View in archive'**
+  String get viewInArchive;
+
+  /// No description provided for @plungeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Some records are missing'**
+  String get plungeTitle;
+
+  /// No description provided for @plungeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The archive held {oldCount} records last time the app was opened; now it holds {newCount}. If you did not delete them yourself, export a copy right away to keep what is left safe.'**
+  String plungeBody(int oldCount, int newCount);
+
+  /// No description provided for @exportNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Export now'**
+  String get exportNow;
+
+  /// No description provided for @gotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get gotIt;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

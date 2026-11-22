@@ -54,18 +54,18 @@ class SRu extends S {
 
   @override
   String get baselineSavedBody =>
-      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+      'Когда появится видео приступа, его кривую можно будет показать рядом с этой базовой записью в архиве и в режиме врача.';
 
   @override
   String get baselineSavedTitle => 'This is now your comparison baseline.';
 
   @override
   String get baselineTraceNote =>
-      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+      'Кривая базовой записи здесь не рисуется — откройте базовую запись из архива, чтобы увидеть её.';
 
   @override
   String get cameraMock =>
-      '(camera preview — mock)\nKeep both eyes in the frame';
+      '(нет предпросмотра камеры)\nДержите оба глаза в кадре';
 
   @override
   String get checkedInNotDizzy => 'Checked in: not dizzy today.';
@@ -140,10 +140,6 @@ class SRu extends S {
 
   @override
   String get exportPdf => 'Export visit report (PDF)';
-
-  @override
-  String get flatTrace =>
-      'Flat trace — no nystagmus pattern (prototype drawing)';
 
   @override
   String get guidanceNote =>
@@ -279,7 +275,7 @@ class SRu extends S {
       'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
 
   @override
-  String get noteSaved => 'Note saved (prototype).';
+  String get noteSaved => 'Заметка сохранена.';
 
   @override
   String get noteTitle => 'Note';
@@ -419,25 +415,6 @@ class SRu extends S {
   String get settingsTitle => 'Settings';
 
   @override
-  String get setupContacts => 'Emergency contacts';
-
-  @override
-  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
-
-  @override
-  String get setupReminder => 'Daily reminder';
-
-  @override
-  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
-
-  @override
-  String get setupTrigger => 'Quick trigger';
-
-  @override
-  String get setupTriggerSub =>
-      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }
@@ -446,7 +423,7 @@ class SRu extends S {
   String get shareReport => 'Share report';
 
   @override
-  String get shareSnack => 'Prototype: share sheet would open here.';
+  String get shareSnack => 'Поделиться сейчас недоступно.';
 
   @override
   String get showDoctor => 'Show to my doctor';
@@ -569,7 +546,7 @@ class SRu extends S {
       'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
 
   @override
-  String get cameraOff => 'Camera unavailable — showing mock preview';
+  String get cameraOff => 'Камера недоступна';
 
   @override
   String recSummary(int sec, int n) {
@@ -702,9 +679,6 @@ class SRu extends S {
 
   @override
   String get redoOnboarding => 'Replay the welcome guide';
-
-  @override
-  String get irisTestTitle => 'Iris jitter test (internal)';
 
   @override
   String get irisTestIntro =>
@@ -954,4 +928,37 @@ class SRu extends S {
   String analyzingEta(int sec) {
     return 'about $sec s left';
   }
+
+  @override
+  String get stateAnalyzing => 'Идёт анализ';
+
+  @override
+  String get stateUnfinished => 'Не завершено';
+
+  @override
+  String get saveFailedTitle => 'Не удалось сохранить';
+
+  @override
+  String get saveFailedBody =>
+      'Эту запись не удалось сохранить в архив. Видео осталось на этом устройстве — нажмите «Повторить сохранение». Если ошибка повторяется, экспортируйте записи со страницы архива.';
+
+  @override
+  String get retrySave => 'Повторить сохранение';
+
+  @override
+  String get viewInArchive => 'Открыть в архиве';
+
+  @override
+  String get plungeTitle => 'Часть записей пропала';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return 'Когда вы в прошлый раз открывали приложение, в архиве было записей: $oldCount; сейчас их $newCount. Если вы не удаляли их сами, немедленно экспортируйте копию, чтобы сохранить оставшиеся.';
+  }
+
+  @override
+  String get exportNow => 'Экспортировать сейчас';
+
+  @override
+  String get gotIt => 'Понятно';
 }

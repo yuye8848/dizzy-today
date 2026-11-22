@@ -79,6 +79,28 @@ jobs:
         id: vars
         run: echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
 
+      # Build24: sign with the project's dedicated keystore,
+      # restored from repository secrets. Without this every run
+      # would sign with a fresh runner-generated debug certificate
+      # and the APK could not be installed over the previous build
+      # (Android refuses, the user must uninstall - which erases
+      # the app's local archive; that exact wipe cost the user
+      # every record on 2026-11-22 under the old ad-hoc flow).
+      # The keystore and key.properties live only in the runner's
+      # temp dir / working tree for this job and are never committed.
+      - name: Restore dedicated signing keystore
+        env:
+          KS_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          KS_PW: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/dizzy-debug.keystore"
+          cat > android/key.properties <<EOF
+          storePassword=$KS_PW
+          keyPassword=$KS_PW
+          keyAlias=androiddebugkey
+          storeFile=$RUNNER_TEMP/dizzy-debug.keystore
+          EOF
+
       - name: flutter pub get
         run: flutter pub get
 
@@ -96,3 +118,12 @@ jobs:
           path: build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk
           if-no-files-found: error
           retention-days: 90
+
+      # Print the signing certificate fingerprint into the run log
+      # so every build's signer is auditable against the recorded
+      # baseline (build24 baseline: SHA-256 2E:03:40:8C:...:7F:A2).
+      - name: Report signing certificate
+        run: |
+          keytool -printcert -jarfile \
+            build/app/outputs/flutter-apk/app-arm64-v8a-debug.apk \
+            | grep -i "SHA256:"

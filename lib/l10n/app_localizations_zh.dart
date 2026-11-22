@@ -50,17 +50,16 @@ class SZh extends S {
   String get baselineSaved => '基线已保存';
 
   @override
-  String get baselineSavedBody =>
-      '有了发作视频后，它的波形可以在档案和医生查看模式中与这条基线并排显示。质量标签：好（原型）。';
+  String get baselineSavedBody => '有了发作视频后，它的波形可以在档案和医生查看模式中与这条基线并排显示。';
 
   @override
   String get baselineSavedTitle => '这现在是您的对照基线。';
 
   @override
-  String get baselineTraceNote => '基线波形 — 平坦，未见眼震图形（原型绘图）';
+  String get baselineTraceNote => '这里不绘制基线波形——请到档案中打开基线查看。';
 
   @override
-  String get cameraMock => '（摄像头预览 — 模拟）\n请让双眼保持在取景框内';
+  String get cameraMock => '（无摄像头预览）\n请让双眼保持在取景框内';
 
   @override
   String get checkedInNotDizzy => '已打卡：今天不晕。';
@@ -133,9 +132,6 @@ class SZh extends S {
 
   @override
   String get exportPdf => '导出就诊报告（PDF）';
-
-  @override
-  String get flatTrace => '平坦波形 — 未见眼震图形（原型绘图）';
 
   @override
   String get guidanceNote => '语音引导会带您完成注视步骤。';
@@ -261,7 +257,7 @@ class SZh extends S {
   String get noteLinkNote => '已关联：今天的打卡（自动，可移除）。仅存于本机。';
 
   @override
-  String get noteSaved => '笔记已保存（原型）。';
+  String get noteSaved => '笔记已保存。';
 
   @override
   String get noteTitle => '笔记';
@@ -395,24 +391,6 @@ class SZh extends S {
   String get settingsTitle => '设置';
 
   @override
-  String get setupContacts => '紧急联系人';
-
-  @override
-  String get setupContactsSub => '添加 1–3 位家人（原型：已跳过）';
-
-  @override
-  String get setupReminder => '每日提醒';
-
-  @override
-  String get setupReminderSub => '默认 20:00，截止 21:00、宽限 2 小时';
-
-  @override
-  String get setupTrigger => '快捷触发';
-
-  @override
-  String get setupTriggerSub => '轻点背面三下 / 锁屏快捷方式（原型：已跳过）';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return '严重程度 $sev/5 · $trigger · 记录人：$who\n$tri';
   }
@@ -421,7 +399,7 @@ class SZh extends S {
   String get shareReport => '分享报告';
 
   @override
-  String get shareSnack => '原型：此处会打开系统分享面板。';
+  String get shareSnack => '分享暂时不可用。';
 
   @override
   String get showDoctor => '给医生看';
@@ -542,7 +520,7 @@ class SZh extends S {
       '基本静止 · 0:12 有一次转头 · 与所报诱因吻合。判读波形前，先把头动从眼动中分离出去。';
 
   @override
-  String get cameraOff => '摄像头不可用 — 显示模拟预览';
+  String get cameraOff => '摄像头不可用';
 
   @override
   String recSummary(int sec, int n) {
@@ -670,9 +648,6 @@ class SZh extends S {
 
   @override
   String get redoOnboarding => '重看新手引导';
-
-  @override
-  String get irisTestTitle => '虹膜抖动测量（内部测试）';
 
   @override
   String get irisTestIntro =>
@@ -913,6 +888,38 @@ class SZh extends S {
   String analyzingEta(int sec) {
     return '预计还需约 $sec 秒';
   }
+
+  @override
+  String get stateAnalyzing => '分析中';
+
+  @override
+  String get stateUnfinished => '未完成';
+
+  @override
+  String get saveFailedTitle => '保存失败';
+
+  @override
+  String get saveFailedBody => '这条记录没能存进档案。录像还在本机，请点「重试保存」。如果反复失败，请到档案页导出记录备份。';
+
+  @override
+  String get retrySave => '重试保存';
+
+  @override
+  String get viewInArchive => '去档案查看';
+
+  @override
+  String get plungeTitle => '记录数量异常减少';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return '上次打开应用时档案里有 $oldCount 条记录，现在只有 $newCount 条。如果不是你自己删的，请立即导出一份，把剩下的记录先保住。';
+  }
+
+  @override
+  String get exportNow => '立即导出';
+
+  @override
+  String get gotIt => '我知道了';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -960,17 +967,16 @@ class SZhHant extends SZh {
   String get baselineSaved => '基線已保存';
 
   @override
-  String get baselineSavedBody =>
-      '有了發作視頻後，它的波形可以在檔案和醫生查看模式中與這條基線並排顯示。質量標籤：好（原型）。';
+  String get baselineSavedBody => '有了發作影片後，它的波形可以在檔案和醫生查看模式中與這條基線並排顯示。';
 
   @override
   String get baselineSavedTitle => '這現在是您的對照基線。';
 
   @override
-  String get baselineTraceNote => '基線波形 — 平坦，未見眼震圖形（原型繪圖）';
+  String get baselineTraceNote => '這裡不繪製基線波形——請到檔案中開啟基線查看。';
 
   @override
-  String get cameraMock => '（攝像頭預覽 — 模擬）\n請讓雙眼保持在取景框內';
+  String get cameraMock => '（無攝影機預覽）\n請讓雙眼保持在取景框內';
 
   @override
   String get checkedInNotDizzy => '已打卡：今天不暈。';
@@ -1043,9 +1049,6 @@ class SZhHant extends SZh {
 
   @override
   String get exportPdf => '導出就診報告（PDF）';
-
-  @override
-  String get flatTrace => '平坦波形 — 未見眼震圖形（原型繪圖）';
 
   @override
   String get guidanceNote => '語音引導會帶您完成注視步驟。';
@@ -1171,7 +1174,7 @@ class SZhHant extends SZh {
   String get noteLinkNote => '已關聯：今天的打卡（自動，可移除）。僅存於本機。';
 
   @override
-  String get noteSaved => '筆記已保存（原型）。';
+  String get noteSaved => '筆記已儲存。';
 
   @override
   String get noteTitle => '筆記';
@@ -1305,24 +1308,6 @@ class SZhHant extends SZh {
   String get settingsTitle => '設置';
 
   @override
-  String get setupContacts => '緊急聯繫人';
-
-  @override
-  String get setupContactsSub => '添加 1–3 位家人（原型：已跳過）';
-
-  @override
-  String get setupReminder => '每日提醒';
-
-  @override
-  String get setupReminderSub => '默認 20:00，截止 21:00、寬限 2 小時';
-
-  @override
-  String get setupTrigger => '快捷觸發';
-
-  @override
-  String get setupTriggerSub => '輕點背面三下 / 鎖屏快捷方式（原型：已跳過）';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return '嚴重程度 $sev/5 · $trigger · 記錄人：$who\n$tri';
   }
@@ -1331,7 +1316,7 @@ class SZhHant extends SZh {
   String get shareReport => '分享報告';
 
   @override
-  String get shareSnack => '原型：此處會打開系統分享面板。';
+  String get shareSnack => '分享暫時不可用。';
 
   @override
   String get showDoctor => '給醫生看';
@@ -1452,7 +1437,7 @@ class SZhHant extends SZh {
       '基本靜止 · 0:12 有一次轉頭 · 與所報誘因吻合。判讀波形前，先把頭動從眼動中分離出去。';
 
   @override
-  String get cameraOff => '攝像頭不可用 — 顯示模擬預覽';
+  String get cameraOff => '攝影機不可用';
 
   @override
   String recSummary(int sec, int n) {
@@ -1580,9 +1565,6 @@ class SZhHant extends SZh {
 
   @override
   String get redoOnboarding => '重看新手引導';
-
-  @override
-  String get irisTestTitle => '虹膜抖動測量（內部測試）';
 
   @override
   String get irisTestIntro =>
@@ -1823,4 +1805,36 @@ class SZhHant extends SZh {
   String analyzingEta(int sec) {
     return '預計還需約 $sec 秒';
   }
+
+  @override
+  String get stateAnalyzing => '分析中';
+
+  @override
+  String get stateUnfinished => '未完成';
+
+  @override
+  String get saveFailedTitle => '儲存失敗';
+
+  @override
+  String get saveFailedBody => '這條記錄未能存入檔案。錄影還在本機，請點「重試儲存」。若反覆失敗，請到檔案頁匯出記錄備份。';
+
+  @override
+  String get retrySave => '重試儲存';
+
+  @override
+  String get viewInArchive => '去檔案查看';
+
+  @override
+  String get plungeTitle => '記錄數量異常減少';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return '上次開啟應用程式時檔案裡有 $oldCount 條記錄，現在只有 $newCount 條。如果不是你自己刪的，請立即匯出一份，把剩下的記錄先保住。';
+  }
+
+  @override
+  String get exportNow => '立即匯出';
+
+  @override
+  String get gotIt => '我知道了';
 }

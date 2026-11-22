@@ -54,18 +54,18 @@ class SPt extends S {
 
   @override
   String get baselineSavedBody =>
-      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+      'Quando houver um vídeo de uma crise, sua forma de onda poderá ser exibida ao lado desta linha de base no arquivo e na vista do médico.';
 
   @override
   String get baselineSavedTitle => 'This is now your comparison baseline.';
 
   @override
   String get baselineTraceNote =>
-      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+      'A forma de onda de referência não é desenhada aqui — abra a linha de base no arquivo para vê-la.';
 
   @override
   String get cameraMock =>
-      '(camera preview — mock)\nKeep both eyes in the frame';
+      '(sem prévia da câmera)\nMantenha os dois olhos dentro do enquadramento';
 
   @override
   String get checkedInNotDizzy => 'Checked in: not dizzy today.';
@@ -140,10 +140,6 @@ class SPt extends S {
 
   @override
   String get exportPdf => 'Export visit report (PDF)';
-
-  @override
-  String get flatTrace =>
-      'Flat trace — no nystagmus pattern (prototype drawing)';
 
   @override
   String get guidanceNote =>
@@ -279,7 +275,7 @@ class SPt extends S {
       'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
 
   @override
-  String get noteSaved => 'Note saved (prototype).';
+  String get noteSaved => 'Nota salva.';
 
   @override
   String get noteTitle => 'Note';
@@ -419,25 +415,6 @@ class SPt extends S {
   String get settingsTitle => 'Settings';
 
   @override
-  String get setupContacts => 'Emergency contacts';
-
-  @override
-  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
-
-  @override
-  String get setupReminder => 'Daily reminder';
-
-  @override
-  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
-
-  @override
-  String get setupTrigger => 'Quick trigger';
-
-  @override
-  String get setupTriggerSub =>
-      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }
@@ -446,7 +423,7 @@ class SPt extends S {
   String get shareReport => 'Share report';
 
   @override
-  String get shareSnack => 'Prototype: share sheet would open here.';
+  String get shareSnack => 'O compartilhamento não está disponível no momento.';
 
   @override
   String get showDoctor => 'Show to my doctor';
@@ -569,7 +546,7 @@ class SPt extends S {
       'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
 
   @override
-  String get cameraOff => 'Camera unavailable — showing mock preview';
+  String get cameraOff => 'Câmera indisponível';
 
   @override
   String recSummary(int sec, int n) {
@@ -702,9 +679,6 @@ class SPt extends S {
 
   @override
   String get redoOnboarding => 'Replay the welcome guide';
-
-  @override
-  String get irisTestTitle => 'Iris jitter test (internal)';
 
   @override
   String get irisTestIntro =>
@@ -954,4 +928,37 @@ class SPt extends S {
   String analyzingEta(int sec) {
     return 'about $sec s left';
   }
+
+  @override
+  String get stateAnalyzing => 'Analisando';
+
+  @override
+  String get stateUnfinished => 'Não concluído';
+
+  @override
+  String get saveFailedTitle => 'Não foi possível salvar';
+
+  @override
+  String get saveFailedBody =>
+      'Esta gravação não pôde ser salva no arquivo. O vídeo ainda está neste dispositivo — toque em «Tentar salvar de novo». Se continuar falhando, exporte seus registros na página do arquivo.';
+
+  @override
+  String get retrySave => 'Tentar salvar de novo';
+
+  @override
+  String get viewInArchive => 'Ver no arquivo';
+
+  @override
+  String get plungeTitle => 'Registros desaparecidos';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return 'Na última vez que você abriu o app, o arquivo tinha $oldCount registros; agora tem $newCount. Se não foi você que os apagou, exporte uma cópia agora para proteger os que restam.';
+  }
+
+  @override
+  String get exportNow => 'Exportar agora';
+
+  @override
+  String get gotIt => 'Entendi';
 }

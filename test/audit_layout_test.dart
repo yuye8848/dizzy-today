@@ -283,14 +283,20 @@ void main() {
     });
   });
 
-  testWidgets('audit archive (empty -> demo)', (tester) async {
-    await _auditPage(tester, 'archive', '空存储→演示数据回退（kAttacks 4条）',
+  testWidgets('audit archive (empty)', (tester) async {
+    // Build24 (item G): the demo-list fallback is gone - an empty
+    // store renders the honest empty archive.
+    await _auditPage(tester, 'archive', '空存储→空档案（build24 起无演示回退）',
         const ArchivePage());
   });
 
   testWidgets('audit attack detail (demo)', (tester) async {
-    await _auditPage(tester, 'attack_detail_demo', '演示数据（kAttacks.first，stored=null）',
-        AttackDetail(attack: kAttacks.first));
+    // The demo Attack is constructed inline now (kAttacks was
+    // deleted with the fallback in build24); stored=null exercises
+    // the detail page's labelled defensive branches.
+    await _auditPage(tester, 'attack_detail_demo', '构造演示 Attack（stored=null）',
+        AttackDetail(
+            attack: const Attack('Oct 28, 09:12', 4, 'gettingUp', 'family', 'suspected')));
   });
 
   testWidgets('audit attack detail (stored, constructed)', (tester) async {
@@ -299,8 +305,8 @@ void main() {
         AttackDetail(attack: attackFromStored(_stored())));
   });
 
-  testWidgets('audit doctor view (empty -> demo)', (tester) async {
-    await _auditPage(tester, 'doctor_view', '空存储→演示数据回退（kAttacks 4条）',
+  testWidgets('audit doctor view (empty)', (tester) async {
+    await _auditPage(tester, 'doctor_view', '空存储→真实计数 0、无列表（build24 起无演示回退）',
         const DoctorView());
   });
 
@@ -404,6 +410,15 @@ void main() {
   testWidgets('audit baseline done page', (tester) async {
     await _auditPage(tester, 'baseline_done', '空（summary为一段长文案）',
         const BaselineDonePage(summary: '已录制 30 秒 · 120 个陀螺仪样本 · 质量一般'));
+  });
+
+  testWidgets('audit baseline done page (save failed, build24)', (tester) async {
+    await _auditPage(tester, 'baseline_done_failed',
+        '保存失败阻断态（saved=false，重试回调恒失败）',
+        BaselineDonePage(
+            summary: '已录制 30 秒 · 120 个陀螺仪样本',
+            saved: false,
+            onRetrySave: () async => false));
   });
 
   testWidgets('audit baseline detail page', (tester) async {

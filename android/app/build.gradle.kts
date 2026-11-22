@@ -1,13 +1,41 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Build24: dedicated project signing key. CI writes
+// android/key.properties (gitignored) pointing at the keystore
+// restored from the DEBUG_KEYSTORE_B64 repository secret, so every
+// CI build carries the SAME certificate - a runner-generated debug
+// key changes on every fresh VM and would make each new build
+// uninstallable over the previous one. Local builds without
+// key.properties keep the default debug signing, unchanged.
+val keystoreProperties = Properties()
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
+}
+val hasCiKey = keystorePropertiesFile.exists()
+
 android {
     namespace = "com.dizzytoday.dizzy_today"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
+
+    signingConfigs {
+        if (hasCiKey) {
+            create("ci") {
+                keyAlias = keystoreProperties["keyAlias"] as String
+                keyPassword = keystoreProperties["keyPassword"] as String
+                storeFile = file(keystoreProperties["storeFile"] as String)
+                storePassword = keystoreProperties["storePassword"] as String
+            }
+        }
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -30,10 +58,21 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (hasCiKey) {
+                signingConfig = signingConfigs.getByName("ci")
+            }
+        }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Signing with the debug-class key for now, so
+            // `flutter run --release` works: the dedicated CI key
+            // when key.properties is present, else the local debug
+            // key, exactly as before build24.
+            signingConfig = if (hasCiKey) {
+                signingConfigs.getByName("ci")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

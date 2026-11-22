@@ -1,5 +1,6 @@
 // Dizzy Today? — vertigo attack archive (real local data since
-// build10; demo records appear ONLY as labelled empty states).
+// build10; the demo record list was removed in build24 - empty
+// surfaces show real zero counts, never invented records).
 // All UI strings come from ARB tables (lib/l10n) via gen-l10n — no hardcoded copy.
 // Flow: onboarding -> three-state check-in -> recording (attack / baseline) ->
 // back-fill -> archive -> notebook -> doctor view -> real PDF report -> SOS.
@@ -23,10 +24,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:printing/printing.dart';
 import 'package:video_player/video_player.dart';
 import 'l10n/app_localizations.dart';
+import 'archive_guard.dart';
 import 'content.dart';
 import 'report.dart';
 import 'iris_capture.dart';
-import 'iris_measure.dart';
 import 'frame_sampling.dart';
 import 'iris_recorder.dart';
 import 'video_frames.dart';
@@ -103,6 +104,13 @@ Future<void> main() async {
     final savedLang = p.getString('locale_code');
     if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
   } catch (_) {}
+  // Build24 archive guard (items C/D): version-change backup +
+  // record-count plunge latch, before any page can render the
+  // archive. Internally failure-proof; the extra try here is a
+  // belt over its braces - startup must never depend on it.
+  try {
+    await runArchiveGuard();
+  } catch (_) {}
   runApp(const DizzyApp());
 }
 
@@ -121,6 +129,21 @@ Future<void> persistPref(String key, Object value) async {
   } catch (_) {}
 }
 
+/// Route observer for the archive page's reload-on-return
+/// (build24 item B): ArchivePage subscribes to the root route and
+/// re-reads the store whenever a page pushed above it pops.
+final archiveRouteObserver = RouteObserver<PageRoute<dynamic>>();
+
+/// Cross-page tab request (build24 item F): completion pages ask
+/// the shell to land on the archive tab ("view in archive") without
+/// holding a reference to it. HomeShell consumes and clears it.
+final homeTabRequest = ValueNotifier<int?>(null);
+
+void goToArchiveTab(BuildContext context) {
+  homeTabRequest.value = 1;
+  Navigator.of(context).popUntil((r) => r.isFirst);
+}
+
 class DizzyApp extends StatelessWidget {
   const DizzyApp({super.key});
   @override
@@ -130,6 +153,7 @@ class DizzyApp extends StatelessWidget {
       builder: (context, locale, _) => MaterialApp(
         onGenerateTitle: (c) => S.of(c).appTitle,
         debugShowCheckedModeBanner: false,
+        navigatorObservers: [archiveRouteObserver],
         locale: locale,
         localizationsDelegates: S.localizationsDelegates,
         supportedLocales: S.supportedLocales,
@@ -166,12 +190,12 @@ Attack attackFromStored(StoredAttack r) => Attack(
       stored: r,
     );
 
-const List<Attack> kAttacks = [
-  Attack('Oct 28, 09:12', 4, 'gettingUp', 'family', 'suspected'),
-  Attack('Oct 19, 21:40', 3, 'headTurn', 'self', 'suspected'),
-  Attack('Oct 03, 07:25', 5, 'poorSleep', 'family', 'suspected'),
-  Attack('Sep 21, 14:03', 2, 'stress', 'self', 'noneSeen'),
-];
+// The hardcoded demo attack list (kAttacks) was deleted in
+// build24 (item G): through build23 it was the archive's and the
+// doctor view's empty-state fallback, i.e. invented records were
+// the first thing a new user saw. Empty surfaces now show their
+// real (zero) counts. AttackDetail's stored==null branches remain
+// as labelled defensive rendering, unreachable from the UI.
 
 String triggerLabel(S s, String k) => switch (k) {
       'gettingUp' => s.trigGettingUp,
@@ -403,6 +427,26 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    homeTabRequest.addListener(_onTabRequest);
+  }
+
+  @override
+  void dispose() {
+    homeTabRequest.removeListener(_onTabRequest);
+    super.dispose();
+  }
+
+  void _onTabRequest() {
+    final t = homeTabRequest.value;
+    if (t == null) return;
+    homeTabRequest.value = null;
+    if (mounted) setState(() => tab = t);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -869,6 +913,10 @@ class _RecordPageState extends State<RecordPage> {
   IrisRecorder? irisRec;
   CaptureAnalysis? waveAnalysis;
   StoredAttack? lastDraft; // real record built at stop, indexed via record_store
+  // Build24 (item F): the stamp is minted at capture START, not at
+  // stop, so the draft meta written when recording begins and the
+  // pending/final metas written at stop are one and the same file.
+  int? _recStamp;
   // Route A: while the saved mp4 is being frame-extracted and run
   // through the iris pipeline, the page shows an "analysing" state
   // instead of sitting silent (extraction can take seconds to tens
@@ -1242,6 +1290,25 @@ class _RecordPageState extends State<RecordPage> {
     nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0; nFaceChecks = 0;
     waveAnalysis = null;
     lastDraft = null;
+    // Build24 (item F): write the 'recording'-state draft meta NOW.
+    // Through build23 a record existed only once the stop sequence
+    // ran - leaving the page mid-take, or the app being killed,
+    // left no trace the take had ever happened (the 2026-11-22
+    // "baseline didn't save" incident's most likely mechanism).
+    // The draft makes the take visible in the archive as
+    // "unfinished" from its first second; the stop sequence
+    // overwrites the same file with pending, then final, state.
+    _recStamp = DateTime.now().millisecondsSinceEpoch;
+    await saveMeta(StoredAttack(
+      stamp: _recStamp!,
+      startedAt: DateTime.now(),
+      recordedSeconds: 0,
+      mode: widget.mode,
+      recorderKey: 'self',
+      qcCode: 'marginal',
+      waveSummary: const {'analysis_state': 'recording'},
+    ));
+    if (token != _captureToken) return; // stopped during the write
     // Never inherit the previous clip's path (audit 3-3): it is set
     // only after THIS recording's file has been copied into place.
     savedVideoPath = null;
@@ -1310,7 +1377,13 @@ class _RecordPageState extends State<RecordPage> {
     }
   }
 
-  Future<String> _stopCapture() async {
+  /// Runs the stop sequence. Returns the user-facing summary AND
+  /// whether the final meta actually reached disk (build24 item
+  /// E): through build23 the save outcome travelled inside the
+  /// summary string as a trailing clause under a green "saved"
+  /// title, where it was effectively invisible. Callers now branch
+  /// on [saved] structurally.
+  Future<({String summary, bool saved})> _stopCapture() async {
     await gyroSub?.cancel();
     await accelSub?.cancel();
     // Live-stream frames: through build15 these were the analysis
@@ -1324,7 +1397,10 @@ class _RecordPageState extends State<RecordPage> {
     final liveStats = irisRec?.stats;
     final s = S.of(context);
     String videoNote = '';
-    final stamp = DateTime.now().millisecondsSinceEpoch;
+    // Same stamp as the start-of-take draft (item F): the pending
+    // meta below overwrites the draft file, it does not add a
+    // second record.
+    final stamp = _recStamp ?? DateTime.now().millisecondsSinceEpoch;
     Directory? mediaDir;
     if (!kIsWeb) {
       try {
@@ -1494,7 +1570,19 @@ class _RecordPageState extends State<RecordPage> {
     final metaOk = await saveMeta(lastDraft!);
     final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
     final withQc = qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
-    return metaOk ? withQc : '$withQc · ${s.saveFailed}';
+    // The summary no longer carries a save-failure tail (item E):
+    // failure is reported by the completion page's blocking state,
+    // driven by the structural flag, not by fine print.
+    return (summary: withQc, saved: metaOk);
+  }
+
+  /// Retry for the completion page's blocking failure state
+  /// (item E): the final draft is still in memory, so a transient
+  /// write failure can be retried without re-recording.
+  Future<bool> _retrySaveDraft() async {
+    final d = lastDraft;
+    if (d == null) return false;
+    return saveMeta(d);
   }
 
   void _toggle() {
@@ -1529,7 +1617,7 @@ class _RecordPageState extends State<RecordPage> {
       _analysisTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (mounted) setState(() => analysisElapsedSec++);
       });
-      _stopCapture().then((sum) {
+      _stopCapture().then((res) {
         _analysisTimer?.cancel();
         if (!mounted) return;
         setState(() {
@@ -1538,13 +1626,21 @@ class _RecordPageState extends State<RecordPage> {
         });
         if (widget.mode == 'baseline') {
           Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => BaselineDonePage(summary: sum)))
-              .then((_) => Navigator.of(context).pop(true));
+              .push(MaterialPageRoute(
+                  builder: (_) => BaselineDonePage(
+                      summary: res.summary,
+                      saved: res.saved,
+                      onRetrySave: _retrySaveDraft)))
+              .then((_) {
+            // The user may have left via "view in archive", which
+            // popped this page too - only pop what is still ours.
+            if (mounted) Navigator.of(context).pop(true);
+          });
         } else {
           Navigator.of(context)
               .push(MaterialPageRoute(
                   builder: (_) => BackfillPage(
-                      summary: sum,
+                      summary: res.summary,
                       videoPath: savedVideoPath,
                       wave: waveAnalysis,
                       draft: lastDraft ??
@@ -1554,7 +1650,9 @@ class _RecordPageState extends State<RecordPage> {
                               recordedSeconds: seconds,
                               mode: widget.mode,
                               recorderKey: 'self'))))
-              .then((saved) => Navigator.of(context).pop(saved));
+              .then((saved) {
+            if (mounted) Navigator.of(context).pop(saved);
+          });
         }
       });
     }
@@ -1587,6 +1685,12 @@ class _RecordPageState extends State<RecordPage> {
     videoLive = false;
     gyro.clear();
     accel.clear();
+    // Item F: an explicit retake discards the take, so its
+    // start-of-take draft goes with it - the "unfinished" trace is
+    // only for takes the user did NOT deliberately throw away.
+    final draftStamp = _recStamp;
+    _recStamp = null;
+    if (draftStamp != null) await deleteMetaByStamp(draftStamp);
     if (!mounted) return;
     setState(() {
       recording = false;
@@ -1747,12 +1851,92 @@ class _RecordPageState extends State<RecordPage> {
   }
 }
 
-class BaselineDonePage extends StatelessWidget {
+/// Baseline completion page. Build24 (items E + F): when the
+/// final meta did not reach disk this page is a BLOCKING failure
+/// state - error icon, failure title, retry button - and the green
+/// "saved" presentation is unreachable. Through build23 a failed
+/// save still landed here under the green check with the failure
+/// demoted to a trailing clause in the summary fine print (the
+/// audit's one unconditional defect). On success the page also
+/// offers a straight jump to the archive entry.
+class BaselineDonePage extends StatefulWidget {
   final String? summary;
-  const BaselineDonePage({super.key, this.summary});
+  final bool saved;
+  final Future<bool> Function()? onRetrySave;
+  const BaselineDonePage(
+      {super.key, this.summary, this.saved = true, this.onRetrySave});
+  @override
+  State<BaselineDonePage> createState() => _BaselineDonePageState();
+}
+
+class _BaselineDonePageState extends State<BaselineDonePage> {
+  late bool saved = widget.saved;
+  bool retrying = false;
+
+  Future<void> _retry() async {
+    if (retrying) return;
+    setState(() => retrying = true);
+    var ok = false;
+    try {
+      ok = await widget.onRetrySave?.call() ?? false;
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      retrying = false;
+      saved = ok;
+    });
+    if (!ok) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.of(context).saveFailed)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
+    if (!saved) {
+      return Scaffold(
+        appBar: AppBar(title: Text(s.saveFailedTitle)),
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(Icons.error, color: Color(0xFFE64B35), size: 72),
+              const SizedBox(height: 16),
+              Text(s.saveFailedTitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 21, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 8),
+              Text(s.saveFailedBody, textAlign: TextAlign.center),
+              if (widget.summary != null) ...[
+                const SizedBox(height: 10),
+                Text(widget.summary!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.grey, fontSize: 14)),
+              ],
+              const Spacer(),
+              FilledButton(
+                onPressed: retrying ? null : _retry,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(s.retrySave, style: const TextStyle(fontSize: 20)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(s.done, style: const TextStyle(fontSize: 19)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: AppBar(title: Text(s.baselineSaved)),
       body: Padding(
@@ -1767,11 +1951,19 @@ class BaselineDonePage extends StatelessWidget {
                 style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(s.baselineSavedBody, textAlign: TextAlign.center),
-            if (summary != null) ...[
+            if (widget.summary != null) ...[
               const SizedBox(height: 10),
-              Text(summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+              Text(widget.summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
             ],
             const Spacer(),
+            OutlinedButton(
+              onPressed: () => goToArchiveTab(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(s.viewInArchive, style: const TextStyle(fontSize: 19)),
+              ),
+            ),
+            const SizedBox(height: 10),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Padding(
@@ -1992,12 +2184,22 @@ Widget attackCard(BuildContext context, S s, Attack a,
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: a.triKey == 'suspected' ? const Color(0xFFFDECEA) : const Color(0xFFEEF1F7),
+                          color: (a.triKey == 'suspected' && a.stored?.analysisState == 'done') ? const Color(0xFFFDECEA) : const Color(0xFFEEF1F7),
                           borderRadius: BorderRadius.circular(20),
                         ),
-                        child: Text(triLabel(s, a.triKey),
+                        // Build24 (item A): a record whose analysis
+                        // is still running - or whose take never
+                        // finished - says so, instead of wearing the
+                        // "insufficient quality" verdict its empty
+                        // wave summary would otherwise map to.
+                        child: Text(
+                            (a.stored?.isAnalyzing ?? false)
+                                ? s.stateAnalyzing
+                                : (a.stored?.isUnfinished ?? false)
+                                    ? s.stateUnfinished
+                                    : triLabel(s, a.triKey),
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(fontSize: 13, color: a.triKey == 'suspected' ? const Color(0xFFB3261E) : Colors.black54)),
+                            style: TextStyle(fontSize: 13, color: (a.triKey == 'suspected' && a.stored?.analysisState == 'done') ? const Color(0xFFB3261E) : Colors.black54)),
                       ),
                     ),
                     if (newest) ...[
@@ -2094,6 +2296,14 @@ class SavedPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(s.viewRecord, style: const TextStyle(fontSize: 20)),
+            ),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton(
+            onPressed: () => goToArchiveTab(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(s.viewInArchive, style: const TextStyle(fontSize: 19)),
             ),
           ),
           const SizedBox(height: 10),
@@ -2636,13 +2846,19 @@ class ArchivePage extends StatefulWidget {
   State<ArchivePage> createState() => _ArchivePageState();
 }
 
-class _ArchivePageState extends State<ArchivePage> {
-  // Real records from the meta index (record_store). The demo list is
-  // shown ONLY when no real recording exists yet, under a demo banner
-  // - through build9 the demo list was all this page ever showed.
+class _ArchivePageState extends State<ArchivePage>
+    with RouteAware, WidgetsBindingObserver {
+  // Real records from the meta index (record_store). Through
+  // build23 an empty store fell back to a hardcoded demo list;
+  // build24 (item G) removes that fallback - an empty archive is
+  // shown as empty, never dressed in invented records.
   late Future<
       (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>,
           List<StoredNote>)> _future = _load();
+
+  // Build24 (item C): a latched record-count plunge alarm, rendered
+  // as a banner until the user exports or dismisses it.
+  PlungeAlarm? _alarm;
 
   Future<
       (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>,
@@ -2655,7 +2871,75 @@ class _ArchivePageState extends State<ArchivePage> {
   }
 
   void _reload() {
-    if (mounted) setState(() => _future = _load());
+    _loadAlarm();
+    if (mounted) {
+      setState(() {
+        _future = _load();
+      });
+    }
+  }
+
+  Future<void> _loadAlarm() async {
+    final a = await loadPlungeAlarm();
+    if (mounted) setState(() => _alarm = a);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _loadAlarm();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of(context);
+    if (route is PageRoute) archiveRouteObserver.subscribe(this, route);
+  }
+
+  @override
+  void dispose() {
+    archiveRouteObserver.unsubscribe(this);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Build24 (item B): returning to this page - from a pushed route
+  // (didPopNext) or from the background (resumed) - re-reads the
+  // store. Tab switches already rebuilt the page, and pushes made
+  // from this page reload via their .then hooks; these two hooks
+  // close the remaining paths (a record saved from a flow launched
+  // elsewhere, an analysis that finished while the user waited on
+  // another tab, a backgrounded app).
+  @override
+  void didPopNext() => _reload();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _reload();
+  }
+
+  Future<void> _exportAll() async {
+    final s = S.of(context);
+    try {
+      final files = await collectExportFiles();
+      if (files.isEmpty) throw StateError('nothing to export');
+      await SharePlus.instance.share(ShareParams(
+        text: s.plungeTitle,
+        files: [for (final f in files) XFile(f.path)],
+      ));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.shareSnack)));
+      }
+    }
+  }
+
+  Future<void> _dismissAlarm() async {
+    await dismissPlungeAlarm();
+    if (mounted) setState(() => _alarm = null);
   }
 
   @override
@@ -2677,10 +2961,9 @@ class _ArchivePageState extends State<ArchivePage> {
           final latestNote = notes.isEmpty
               ? null
               : notes.reduce((a, b) => a.ts >= b.ts ? a : b);
-          final demo = records.isEmpty;
           // Monthly card: computed from the real records + check-ins
           // whenever either exists (the static text has invented
-          // counts and is kept only for the empty demo state).
+          // counts and is kept only for the empty state).
           final now = DateTime.now();
           bool inMonth(DateTime t) => t.year == now.year && t.month == now.month;
           final monthRecords = records.where((r) => inMonth(r.startedAt)).toList();
@@ -2707,12 +2990,52 @@ class _ArchivePageState extends State<ArchivePage> {
               ? s.monthSummaryEmpty
               : s.monthSummaryReal(
                   monthRecords.length, dizzyDays, ciCount, topTriggers());
-          final attacks = demo
-              ? kAttacks
-              : [for (final r in records) attackFromStored(r)];
+          final attacks = [for (final r in records) attackFromStored(r)];
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // Build24 (item C): the plunge banner outranks every
+              // other card - a shrunken archive is never presented
+              // as a merely empty one.
+              if (_alarm != null) ...[
+                Card(
+                  color: const Color(0xFFFDECEA),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [
+                          const Icon(Icons.warning_amber,
+                              color: Color(0xFFE64B35), size: 28),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(s.plungeTitle,
+                                style: const TextStyle(
+                                    fontSize: 19, fontWeight: FontWeight.bold)),
+                          ),
+                        ]),
+                        const SizedBox(height: 8),
+                        Text(
+                            s.plungeBody(_alarm!.oldCount, _alarm!.newCount),
+                            style: const TextStyle(fontSize: 16, height: 1.45)),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          onPressed: _exportAll,
+                          icon: const Icon(Icons.ios_share),
+                          label: Text(s.exportNow,
+                              style: const TextStyle(fontSize: 18)),
+                        ),
+                        TextButton(
+                          onPressed: _dismissAlarm,
+                          child: Text(s.gotIt),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Card(
                 color: const Color(0xFF3C5488),
                 child: Padding(
@@ -2739,7 +3062,15 @@ class _ArchivePageState extends State<ArchivePage> {
                   title: Text(s.baselineTitlePlain, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
                   subtitle: Text(baselines.isEmpty
                       ? s.baselineNoneSub
-                      : '${baselines.first.dateLabel} · ${s.qcVerdict(qcLabel(s, baselines.first.qcCode))}'),
+                      // Item A: a baseline that is still analysing -
+                      // or whose take never finished - is labelled
+                      // with its state, not with a QC verdict over
+                      // an empty wave summary.
+                      : baselines.first.isAnalyzing
+                          ? '${baselines.first.dateLabel} · ${s.stateAnalyzing}'
+                          : baselines.first.isUnfinished
+                              ? '${baselines.first.dateLabel} · ${s.stateUnfinished}'
+                              : '${baselines.first.dateLabel} · ${s.qcVerdict(qcLabel(s, baselines.first.qcCode))}'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
                     if (baselines.isEmpty) {
@@ -2787,12 +3118,6 @@ class _ArchivePageState extends State<ArchivePage> {
                                 NoteEditorPage(existing: latestNote)))
                         .then((_) => _reload()),
                   ),
-                ),
-              if (demo)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12, left: 4),
-                  child: Text('· ${s.demoDataNote}',
-                      style: const TextStyle(fontSize: 13, color: Colors.grey)),
                 ),
               for (final g in monthGroupsOf(attacks)) ...[
                 Padding(
@@ -3364,31 +3689,18 @@ class _DoctorViewState extends State<DoctorView> {
         future: _future,
         builder: (context, snap) {
           final records = snap.data ?? const <StoredAttack>[];
-          final demo = records.isEmpty;
-          final attacks = demo
-              ? kAttacks
-              : [for (final r in records) attackFromStored(r)];
+          // Build24 (item G): the demo-list fallback is gone here
+          // too - with no real records the doctor view states the
+          // real count (zero) and lists nothing.
+          final attacks = [for (final r in records) attackFromStored(r)];
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
-              if (demo) ...[
-                // No invented window/adherence figures (audit 1-5:
-                // the old header claimed "9 attacks · adherence
-                // 92%" over a 4-row demo list). Demo mode states the
-                // real count - zero - and labels itself up top.
-                Text(s.doctorSummaryReal(0),
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-              ] else
-                // Real records: the header states only what the list
-                // below actually contains (the demo header claims a
-                // 3-month window and an adherence rate we do not have).
-                Text(s.doctorSummaryReal(attacks.length),
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
-              if (demo) ...[
-                const SizedBox(height: 8),
-                Text('· ${s.demoDataNote}',
-                    style: const TextStyle(fontSize: 13, color: Colors.grey)),
-              ],
+              // The header states only what the list below actually
+              // contains (the pre-build15 header claimed a 3-month
+              // window and an adherence rate we do not have).
+              Text(s.doctorSummaryReal(attacks.length),
+                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
               const Divider(height: 32),
               ...attacks.map((a) => ListTile(
                     contentPadding: EdgeInsets.zero,
@@ -4412,12 +4724,10 @@ class _SettingsPageState extends State<SettingsPage> {
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const StoragePage())),
           ),
-          ListTile(
-            leading: const Icon(Icons.science),
-            title: Text(s.irisTestTitle),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const IrisMeasurePage())),
-          ),
+          // Build24 (item G): the settings row into the internal
+          // iris-jitter measurement page is removed, and the page
+          // with it - it was a development instrument (live-stream
+          // sigma measurement), never a product feature.
           ListTile(
             leading: const Icon(Icons.replay),
             title: Text(s.redoOnboarding),

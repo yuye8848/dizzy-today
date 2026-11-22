@@ -54,18 +54,17 @@ class SEn extends S {
 
   @override
   String get baselineSavedBody =>
-      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view.';
 
   @override
   String get baselineSavedTitle => 'This is now your comparison baseline.';
 
   @override
   String get baselineTraceNote =>
-      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+      'The baseline waveform isn\'t drawn here — open the baseline from the archive to see it.';
 
   @override
-  String get cameraMock =>
-      '(camera preview — mock)\nKeep both eyes in the frame';
+  String get cameraMock => '(no camera preview)\nKeep both eyes in the frame';
 
   @override
   String get checkedInNotDizzy => 'Checked in: not dizzy today.';
@@ -140,10 +139,6 @@ class SEn extends S {
 
   @override
   String get exportPdf => 'Export visit report (PDF)';
-
-  @override
-  String get flatTrace =>
-      'Flat trace — no nystagmus pattern (prototype drawing)';
 
   @override
   String get guidanceNote =>
@@ -279,7 +274,7 @@ class SEn extends S {
       'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
 
   @override
-  String get noteSaved => 'Note saved (prototype).';
+  String get noteSaved => 'Note saved.';
 
   @override
   String get noteTitle => 'Note';
@@ -419,25 +414,6 @@ class SEn extends S {
   String get settingsTitle => 'Settings';
 
   @override
-  String get setupContacts => 'Emergency contacts';
-
-  @override
-  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
-
-  @override
-  String get setupReminder => 'Daily reminder';
-
-  @override
-  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
-
-  @override
-  String get setupTrigger => 'Quick trigger';
-
-  @override
-  String get setupTriggerSub =>
-      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }
@@ -446,7 +422,7 @@ class SEn extends S {
   String get shareReport => 'Share report';
 
   @override
-  String get shareSnack => 'Prototype: share sheet would open here.';
+  String get shareSnack => 'Sharing isn\'t available right now.';
 
   @override
   String get showDoctor => 'Show to my doctor';
@@ -569,7 +545,7 @@ class SEn extends S {
       'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
 
   @override
-  String get cameraOff => 'Camera unavailable — showing mock preview';
+  String get cameraOff => 'Camera unavailable';
 
   @override
   String recSummary(int sec, int n) {
@@ -702,9 +678,6 @@ class SEn extends S {
 
   @override
   String get redoOnboarding => 'Replay the welcome guide';
-
-  @override
-  String get irisTestTitle => 'Iris jitter test (internal)';
 
   @override
   String get irisTestIntro =>
@@ -954,4 +927,37 @@ class SEn extends S {
   String analyzingEta(int sec) {
     return 'about $sec s left';
   }
+
+  @override
+  String get stateAnalyzing => 'Analysing';
+
+  @override
+  String get stateUnfinished => 'Unfinished';
+
+  @override
+  String get saveFailedTitle => 'Couldn\'t save';
+
+  @override
+  String get saveFailedBody =>
+      'This recording could not be written to the archive. The video is still on this device — tap “Retry save”. If it keeps failing, export your records from the archive page.';
+
+  @override
+  String get retrySave => 'Retry save';
+
+  @override
+  String get viewInArchive => 'View in archive';
+
+  @override
+  String get plungeTitle => 'Some records are missing';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return 'The archive held $oldCount records last time the app was opened; now it holds $newCount. If you did not delete them yourself, export a copy right away to keep what is left safe.';
+  }
+
+  @override
+  String get exportNow => 'Export now';
+
+  @override
+  String get gotIt => 'Got it';
 }

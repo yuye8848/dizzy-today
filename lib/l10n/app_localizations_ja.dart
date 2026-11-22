@@ -54,18 +54,17 @@ class SJa extends S {
 
   @override
   String get baselineSavedBody =>
-      'When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).';
+      '発作の動画がある場合、その波形をアーカイブと医師ビューでこのベースラインの横に表示できます。';
 
   @override
   String get baselineSavedTitle => 'This is now your comparison baseline.';
 
   @override
   String get baselineTraceNote =>
-      'Baseline trace — flat, no nystagmus pattern (prototype drawing)';
+      'ここにはベースラインの波形は描画されません。アーカイブからベースラインを開いて確認してください。';
 
   @override
-  String get cameraMock =>
-      '(camera preview — mock)\nKeep both eyes in the frame';
+  String get cameraMock => '（カメラプレビューなし）\n両目をフレーム内に保ってください';
 
   @override
   String get checkedInNotDizzy => 'Checked in: not dizzy today.';
@@ -140,10 +139,6 @@ class SJa extends S {
 
   @override
   String get exportPdf => 'Export visit report (PDF)';
-
-  @override
-  String get flatTrace =>
-      'Flat trace — no nystagmus pattern (prototype drawing)';
 
   @override
   String get guidanceNote =>
@@ -279,7 +274,7 @@ class SJa extends S {
       'Linked to: today\'s check-in (automatic, can be removed). Stored on this phone only.';
 
   @override
-  String get noteSaved => 'Note saved (prototype).';
+  String get noteSaved => 'メモを保存しました。';
 
   @override
   String get noteTitle => 'Note';
@@ -419,25 +414,6 @@ class SJa extends S {
   String get settingsTitle => 'Settings';
 
   @override
-  String get setupContacts => 'Emergency contacts';
-
-  @override
-  String get setupContactsSub => 'Add 1–3 family members (prototype: skipped)';
-
-  @override
-  String get setupReminder => 'Daily reminder';
-
-  @override
-  String get setupReminderSub => 'Default 20:00, deadline 21:00 with 2 h grace';
-
-  @override
-  String get setupTrigger => 'Quick trigger';
-
-  @override
-  String get setupTriggerSub =>
-      'Triple back-tap / lock-screen shortcut (prototype: skipped)';
-
-  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }
@@ -446,7 +422,7 @@ class SJa extends S {
   String get shareReport => 'Share report';
 
   @override
-  String get shareSnack => 'Prototype: share sheet would open here.';
+  String get shareSnack => '現在、共有を利用できません。';
 
   @override
   String get showDoctor => 'Show to my doctor';
@@ -569,7 +545,7 @@ class SJa extends S {
       'Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.';
 
   @override
-  String get cameraOff => 'Camera unavailable — showing mock preview';
+  String get cameraOff => 'カメラを利用できません';
 
   @override
   String recSummary(int sec, int n) {
@@ -702,9 +678,6 @@ class SJa extends S {
 
   @override
   String get redoOnboarding => 'Replay the welcome guide';
-
-  @override
-  String get irisTestTitle => 'Iris jitter test (internal)';
 
   @override
   String get irisTestIntro =>
@@ -951,4 +924,37 @@ class SJa extends S {
   String analyzingEta(int sec) {
     return 'about $sec s left';
   }
+
+  @override
+  String get stateAnalyzing => '分析中';
+
+  @override
+  String get stateUnfinished => '未完了';
+
+  @override
+  String get saveFailedTitle => '保存できませんでした';
+
+  @override
+  String get saveFailedBody =>
+      'この記録をアーカイブに保存できませんでした。動画はこの端末に残っています。「保存を再試行」をタップしてください。繰り返し失敗する場合は、アーカイブページから記録をエクスポートしてください。';
+
+  @override
+  String get retrySave => '保存を再試行';
+
+  @override
+  String get viewInArchive => 'アーカイブで見る';
+
+  @override
+  String get plungeTitle => '記録が減っています';
+
+  @override
+  String plungeBody(int oldCount, int newCount) {
+    return '前回アプリを開いたとき、アーカイブには $oldCount 件の記録がありました。現在は $newCount 件です。自分で削除したのでなければ、残っている記録を守るため、すぐにコピーをエクスポートしてください。';
+  }
+
+  @override
+  String get exportNow => '今すぐエクスポート';
+
+  @override
+  String get gotIt => 'わかりました';
 }

@@ -86,10 +86,10 @@
   "baselineIntro": "A short recording of your eyes on a normal day. It becomes the comparison reference for attack videos.",
   "baselineRecording": "Baseline recording",
   "baselineSaved": "Baseline saved",
-  "baselineSavedBody": "When an attack video exists, its waveform can be shown next to this baseline in the archive and in the doctor view. Quality label: good (prototype).",
+  "baselineSavedBody": "Quando esiste un video di una crisi, la sua forma d'onda può essere mostrata accanto a questa baseline nell'archivio e nella vista del medico.",
   "baselineSavedTitle": "This is now your comparison baseline.",
-  "baselineTraceNote": "Baseline trace — flat, no nystagmus pattern (prototype drawing)",
-  "cameraMock": "(camera preview — mock)\nKeep both eyes in the frame",
+  "baselineTraceNote": "La forma d'onda di base non è disegnata qui: apri la baseline dall'archivio per vederla.",
+  "cameraMock": "(nessuna anteprima fotocamera)\nTieni entrambi gli occhi nell'inquadratura",
   "checkedInNotDizzy": "Checked in: not dizzy today.",
   "chooseLanguage": "Choose your language",
   "compareBaseline": "Compare with my baseline",
@@ -112,7 +112,6 @@
   "durHour": "About an hour",
   "durJustStarted": "Just started",
   "exportPdf": "Export visit report (PDF)",
-  "flatTrace": "Flat trace — no nystagmus pattern (prototype drawing)",
   "guidanceNote": "Voice guidance will talk you through the gaze steps.",
   "guideC1Sub": "Face the patient, keep both eyes in the frame.",
   "guideC1Title": "Hold the phone steady",
@@ -154,7 +153,7 @@
   "noteCardSub": "Felt pressure in the left ear after the flight. Slept badly two nights.",
   "noteCardTitle": "Note — Nov 6",
   "noteLinkNote": "Linked to: today's check-in (automatic, can be removed). Stored on this phone only.",
-  "noteSaved": "Note saved (prototype).",
+  "noteSaved": "Nota salvata.",
   "noteTitle": "Note",
   "noteTitleField": "Title (optional)",
   "notebook": "Notebook",
@@ -197,15 +196,9 @@
   "setStorage": "Storage",
   "setStorageSub": "All data on this device only",
   "settingsTitle": "Settings",
-  "setupContacts": "Emergency contacts",
-  "setupContactsSub": "Add 1–3 family members (prototype: skipped)",
-  "setupReminder": "Daily reminder",
-  "setupReminderSub": "Default 20:00, deadline 21:00 with 2 h grace",
-  "setupTrigger": "Quick trigger",
-  "setupTriggerSub": "Triple back-tap / lock-screen shortcut (prototype: skipped)",
   "severityOf": "Severity {sev}/5 · {trigger} · Recorded by: {who}\n{tri}",
   "shareReport": "Share report",
-  "shareSnack": "Prototype: share sheet would open here.",
+  "shareSnack": "La condivisione non è disponibile al momento.",
   "showDoctor": "Show to my doctor",
   "sosBody": "Stay seated and rest. If you have not tapped “I am OK now” before the countdown ends, this page will alert you with strong vibration and offer a help message you can send to family through the share sheet. This app does not call emergency services for you — if it is an emergency, call your local emergency number first.",
   "sosHint": "SOS — long press if this attack is severe",
@@ -244,7 +237,7 @@
   "writeNote": "Write a notebook note",
   "headMotionLabel": "Head motion (gyroscope)",
   "headMotionBody": "Mostly still · one head turn at 0:12 · the turn matches the reported trigger. Head movement is separated from eye movement before the waveform is read.",
-  "cameraOff": "Camera unavailable — showing mock preview",
+  "cameraOff": "Fotocamera non disponibile",
   "recSummary": "Recording saved · video {sec}s · gyroscope {n} samples · stored on this device",
   "qcDark": "Too dark",
   "qcBlurry": "Blurry",
@@ -285,7 +278,6 @@
   "sendToDoctor": "Send to my doctor",
   "shareMsg": "Dizzy Today? attack record - {date}\nSeverity: {sev}/5 - Trigger: {trigger}\nRecorded with the Dizzy Today? app (video attached if available).",
   "redoOnboarding": "Replay the welcome guide",
-  "irisTestTitle": "Iris jitter test (internal)",
   "irisTestIntro": "Hold the phone still, face it and look at the centre dot for 30 seconds. Test once in bright light and once in dim light, then share the results back.",
   "irisTestStart": "Start 30 s test",
   "irisTestStop": "Stop",
@@ -392,5 +384,25 @@
   "analyzingExtract": "Extracting frames {done}/{total}…",
   "analyzingFrames": "Analyzing frames {done}/{total}…",
   "analyzingElapsed": "Elapsed: {sec} s",
-  "analyzingEta": "about {sec} s left"
+  "analyzingEta": "about {sec} s left",
+  "stateAnalyzing": "Analisi in corso",
+  "stateUnfinished": "Non completato",
+  "saveFailedTitle": "Salvataggio non riuscito",
+  "saveFailedBody": "Questa registrazione non è stata salvata nell'archivio. Il video è ancora su questo dispositivo: tocca «Riprova a salvare». Se continua a fallire, esporta le registrazioni dalla pagina dell'archivio.",
+  "retrySave": "Riprova a salvare",
+  "viewInArchive": "Vedi nell'archivio",
+  "plungeTitle": "Mancano delle registrazioni",
+  "plungeBody": "L'ultima volta che hai aperto l'app, l'archivio conteneva {oldCount} registrazioni; ora ne contiene {newCount}. Se non le hai eliminate tu, esporta subito una copia per proteggere quelle rimaste.",
+  "@plungeBody": {
+    "placeholders": {
+      "oldCount": {
+        "type": "int"
+      },
+      "newCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exportNow": "Esporta ora",
+  "gotIt": "Ho capito"
 }

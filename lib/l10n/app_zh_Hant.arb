@@ -13,10 +13,10 @@
   "baselineIntro": "在平常日子錄一小段您的眼睛，它將成為發作視頻的對照基線。",
   "baselineRecording": "基線錄製",
   "baselineSaved": "基線已保存",
-  "baselineSavedBody": "有了發作視頻後，它的波形可以在檔案和醫生查看模式中與這條基線並排顯示。質量標籤：好（原型）。",
+  "baselineSavedBody": "有了發作影片後，它的波形可以在檔案和醫生查看模式中與這條基線並排顯示。",
   "baselineSavedTitle": "這現在是您的對照基線。",
-  "baselineTraceNote": "基線波形 — 平坦，未見眼震圖形（原型繪圖）",
-  "cameraMock": "（攝像頭預覽 — 模擬）\n請讓雙眼保持在取景框內",
+  "baselineTraceNote": "這裡不繪製基線波形——請到檔案中開啟基線查看。",
+  "cameraMock": "（無攝影機預覽）\n請讓雙眼保持在取景框內",
   "checkedInNotDizzy": "已打卡：今天不暈。",
   "chooseLanguage": "選擇語言",
   "compareBaseline": "與我的基線對比",
@@ -39,7 +39,6 @@
   "durHour": "約一小時",
   "durJustStarted": "剛開始",
   "exportPdf": "導出就診報告（PDF）",
-  "flatTrace": "平坦波形 — 未見眼震圖形（原型繪圖）",
   "guidanceNote": "語音引導會帶您完成注視步驟。",
   "guideC1Sub": "正對患者，讓雙眼保持在取景框內。",
   "guideC1Title": "把手機拿穩",
@@ -81,7 +80,7 @@
   "noteCardSub": "坐完飛機後左耳發悶，連著兩晚沒睡好。",
   "noteCardTitle": "筆記 — 11 月 6 日",
   "noteLinkNote": "已關聯：今天的打卡（自動，可移除）。僅存於本機。",
-  "noteSaved": "筆記已保存（原型）。",
+  "noteSaved": "筆記已儲存。",
   "noteTitle": "筆記",
   "noteTitleField": "標題（可選）",
   "notebook": "筆記本",
@@ -124,15 +123,9 @@
   "setStorage": "存儲",
   "setStorageSub": "全部數據僅存於本機",
   "settingsTitle": "設置",
-  "setupContacts": "緊急聯繫人",
-  "setupContactsSub": "添加 1–3 位家人（原型：已跳過）",
-  "setupReminder": "每日提醒",
-  "setupReminderSub": "默認 20:00，截止 21:00、寬限 2 小時",
-  "setupTrigger": "快捷觸發",
-  "setupTriggerSub": "輕點背面三下 / 鎖屏快捷方式（原型：已跳過）",
   "severityOf": "嚴重程度 {sev}/5 · {trigger} · 記錄人：{who}\n{tri}",
   "shareReport": "分享報告",
-  "shareSnack": "原型：此處會打開系統分享面板。",
+  "shareSnack": "分享暫時不可用。",
   "showDoctor": "給醫生看",
   "sosBody": "先坐穩休息。如果倒計時結束前你沒有點「我緩過來了」，本頁會強震提醒，並提供一條求助信息，你可以通過分享面板發給家人。本應用不會替你撥打急救電話——情況緊急時，請先撥打當地急救電話。",
   "sosHint": "SOS — 這次發作很嚴重時請長按",
@@ -171,7 +164,7 @@
   "writeNote": "寫一條筆記本筆記",
   "headMotionLabel": "頭位（陀螺儀）",
   "headMotionBody": "基本靜止 · 0:12 有一次轉頭 · 與所報誘因吻合。判讀波形前，先把頭動從眼動中分離出去。",
-  "cameraOff": "攝像頭不可用 — 顯示模擬預覽",
+  "cameraOff": "攝影機不可用",
   "recSummary": "錄製已保存 · 視頻 {sec} 秒 · 陀螺儀 {n} 個採樣 · 存於本機",
   "qcDark": "太暗了",
   "qcBlurry": "畫面模糊",
@@ -212,7 +205,6 @@
   "sendToDoctor": "發送給醫生",
   "shareMsg": "「暈了嗎」發作記錄 — {date}\n嚴重程度：{sev}/5 · 可能誘因：{trigger}\n由「暈了嗎」app 記錄（如有錄像見附件）。",
   "redoOnboarding": "重看新手引導",
-  "irisTestTitle": "虹膜抖動測量（內部測試）",
   "irisTestIntro": "拿穩手機、正對臉，注視屏幕中央的點 30 秒。先在明亮處測一次，再在昏暗處測一次，然後把結果分享回來。",
   "irisTestStart": "開始 30 秒測量",
   "irisTestStop": "停止",
@@ -319,5 +311,25 @@
   "analyzingExtract": "正在抽幀 {done}/{total}…",
   "analyzingFrames": "正在分析 {done}/{total}…",
   "analyzingElapsed": "已用時：{sec} 秒",
-  "analyzingEta": "預計還需約 {sec} 秒"
+  "analyzingEta": "預計還需約 {sec} 秒",
+  "stateAnalyzing": "分析中",
+  "stateUnfinished": "未完成",
+  "saveFailedTitle": "儲存失敗",
+  "saveFailedBody": "這條記錄未能存入檔案。錄影還在本機，請點「重試儲存」。若反覆失敗，請到檔案頁匯出記錄備份。",
+  "retrySave": "重試儲存",
+  "viewInArchive": "去檔案查看",
+  "plungeTitle": "記錄數量異常減少",
+  "plungeBody": "上次開啟應用程式時檔案裡有 {oldCount} 條記錄，現在只有 {newCount} 條。如果不是你自己刪的，請立即匯出一份，把剩下的記錄先保住。",
+  "@plungeBody": {
+    "placeholders": {
+      "oldCount": {
+        "type": "int"
+      },
+      "newCount": {
+        "type": "int"
+      }
+    }
+  },
+  "exportNow": "立即匯出",
+  "gotIt": "我知道了"
 }
