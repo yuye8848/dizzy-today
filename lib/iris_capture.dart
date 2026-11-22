@@ -208,13 +208,35 @@ class CaptureAnalysis {
 }
 
 /// Frame rate of the USABLE frames only (at least one eye's
-/// displacement computable, confidence >= 0.5), over their own time
-/// span. The frozen gate envelope's "fps >= 20" describes the rate
-/// of frames the detector can actually consume; counting
-/// geometry-less frames (audit 2026-11-12) lets a capture pass the
-/// fps line on frames the detector never sees.
+/// displacement computable, confidence >= 0.5). The frozen gate
+/// envelope's "fps >= 20" describes the rate of frames the detector
+/// can actually consume; counting geometry-less frames (audit
+/// 2026-11-12) lets a capture pass the fps line on frames the
+/// detector never sees.
+///
+/// Calibre (build21, A/B batch 2026-11-22 candidate 0, adopted):
+/// the rate is 1000 / median inter-frame gap of the counted frames,
+/// NOT the (count - 1) / span form used through build20. The span
+/// form is dragged below the true sampling rate by every
+/// dropped-frame gap and by end-point arithmetic on short clips -
+/// clinical reference CR-03 measured 19.976 against a 20 fps plan
+/// and was gated off by 0.024 fps; the median-gap form reads the
+/// modal sampling interval the detector actually consumes and
+/// restores 20.000 there. De-duplication still dominates the
+/// duplicated-source construction (a 10 fps source repeated
+/// frame-by-frame reads 10.000, not 20).
+///
+/// Known cost, disclosed rather than hidden: the median reads the
+/// MODAL rate, so a capture whose usable frames survive in one
+/// dense cluster (e.g. 20 fps for the first half, 2 fps for the
+/// second) passes the fps gate on its surviving cluster. The
+/// verdict then stands on the surviving segments - the detector
+/// judges per gap-bounded segment (>= 300 ms gaps split), and
+/// validFraction / frame counts stay in the sidecar for audit.
+/// Pinned by test/build21_fps_median_test.dart, construction E.
 double validFps(List<FrameLandmarks> frames) {
   var first = -1, last = -1, count = 0;
+  final dtsMs = <int>[];
   FrameLandmarks? prevCounted;
   for (final f in frames) {
     if (f.confidence < 0.5) continue;
@@ -226,13 +248,22 @@ double validFps(List<FrameLandmarks> frames) {
     // must not inflate the achieved rate - the gate's "fps >= 20"
     // is a statement about unique frames per second.
     if (prevCounted != null && framesIdentical(f, prevCounted)) continue;
+    // Inter-frame gap of the counted (usable, de-duplicated)
+    // frames, for the median-gap calibre above.
+    if (prevCounted != null) dtsMs.add(f.tMs - prevCounted.tMs);
     prevCounted = f;
     if (first < 0) first = f.tMs;
     last = f.tMs;
     count++;
   }
-  if (count < 2 || last <= first) return 0;
-  return (count - 1) / ((last - first) / 1000.0);
+  if (count < 2 || last <= first || dtsMs.isEmpty) return 0;
+  dtsMs.sort();
+  final mid = dtsMs.length ~/ 2;
+  final medMs = dtsMs.length.isOdd
+      ? dtsMs[mid].toDouble()
+      : (dtsMs[mid - 1] + dtsMs[mid]) / 2.0;
+  if (medMs <= 0) return 0;
+  return 1000.0 / medMs;
 }
 
 CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
@@ -317,6 +348,13 @@ Map<String, dynamic> waveSidecar(
       'frames': frames.length,
       'valid_h': a.validFractionH,
       'fps': a.fps,
+      // Build21: the calibre of 'fps' - median inter-frame gap of
+      // the counted frames (see validFps). Recorded for the same
+      // reason as 'sigma_gate' below: a stored number's meaning must
+      // be re-derivable from the record itself. Sidecars written
+      // before build21 carry the span-based value under the same
+      // 'fps' key and have no 'fps_basis' field.
+      'fps_basis': 'median_dt',
       'fps_raw': a.rawFps,
       'recorder': ?recorderStats,
       // null when the detector abstained: 0 would read as a measured

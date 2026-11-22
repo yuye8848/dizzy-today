@@ -1354,6 +1354,7 @@ class _RecordPageState extends State<RecordPage> {
       'beats_h': sidecar['beats_h'],
       'beats_v': sidecar['beats_v'],
       'fps': sidecar['fps'],
+      'fps_basis': sidecar['fps_basis'],
       'sigma_u_h': sidecar['sigma_u_h'],
       'sigma_u_v': sidecar['sigma_u_v'],
       'sigma_gate': sidecar['sigma_gate'],
@@ -2063,7 +2064,12 @@ class WaveCard extends StatelessWidget {
                 // An abstention prints "-" for sigma, never 0.0000:
                 // the placeholder zero read as a measurement sent a
                 // whole debugging round in the wrong direction
-                // (audit 5-2).
+                // (audit 5-2). The fps shown is validFps - since
+                // build21 the median inter-frame gap of the counted
+                // frames ('fps_basis': 'median_dt' in the sidecar);
+                // pre-build21 records re-derive under the same new
+                // calibre when re-analysed, so a small fps change on
+                // an old record is expected, not a regression.
                 '${s.waveBeats}: ${wave.beatCount} · ${s.irisTestFps}: ${wave.fps.toStringAsFixed(1)} · ${s.irisTestSigma}: ${wave.sigmaAbstained ? '—' : '${wave.sigmaU.toStringAsFixed(4)} u'} · ${s.waveFrames}: ${wave.frameCount} · ${s.waveValid}: ${(wave.validFractionH * 100).round()}%',
                 style: const TextStyle(fontSize: 13, color: Colors.grey),
               ),
@@ -2163,6 +2169,7 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
     'beats_h': sidecar['beats_h'],
     'beats_v': sidecar['beats_v'],
     'fps': sidecar['fps'],
+    'fps_basis': sidecar['fps_basis'],
     'sigma_u_h': sidecar['sigma_u_h'],
     'sigma_u_v': sidecar['sigma_u_v'],
     'sigma_gate': sidecar['sigma_gate'],
