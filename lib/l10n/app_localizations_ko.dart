@@ -420,6 +420,21 @@ class SKo extends S {
   String get setVoiceGuideSub => '녹화 중 음성으로 구도를 안내하고 진동으로도 알려줍니다';
 
   @override
+  String get setPromptMode => '안내 방식';
+
+  @override
+  String get promptModeEn => '영어 짧은 문구';
+
+  @override
+  String get promptModeZh => '중국어 음성';
+
+  @override
+  String get promptModeVibration => '진동만';
+
+  @override
+  String get promptModeOff => '끄기';
+
+  @override
   String get voiceAligned => '얼굴이 화면 안에 있습니다';
 
   @override

@@ -422,6 +422,21 @@ class SPt extends S {
       'Indicações faladas de enquadramento e vibração durante a gravação';
 
   @override
+  String get setPromptMode => 'Modo de avisos';
+
+  @override
+  String get promptModeEn => 'Frases curtas em inglês';
+
+  @override
+  String get promptModeZh => 'Voz em chinês';
+
+  @override
+  String get promptModeVibration => 'Só vibração';
+
+  @override
+  String get promptModeOff => 'Desligado';
+
+  @override
   String get voiceAligned => 'Rosto enquadrado';
 
   @override

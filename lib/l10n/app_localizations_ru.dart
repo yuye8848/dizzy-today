@@ -422,6 +422,21 @@ class SRu extends S {
       'Голосовые подсказки по кадрированию и вибрация во время записи';
 
   @override
+  String get setPromptMode => 'Способ подсказок';
+
+  @override
+  String get promptModeEn => 'Короткие фразы на английском';
+
+  @override
+  String get promptModeZh => 'Голос на китайском';
+
+  @override
+  String get promptModeVibration => 'Только вибрация';
+
+  @override
+  String get promptModeOff => 'Выключено';
+
+  @override
   String get voiceAligned => 'Лицо в кадре';
 
   @override

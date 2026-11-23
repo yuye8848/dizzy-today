@@ -422,6 +422,21 @@ class SIt extends S {
       'Indicazioni vocali di inquadratura e vibrazione durante la registrazione';
 
   @override
+  String get setPromptMode => 'Modalità avvisi';
+
+  @override
+  String get promptModeEn => 'Frasi brevi in inglese';
+
+  @override
+  String get promptModeZh => 'Voce in cinese';
+
+  @override
+  String get promptModeVibration => 'Solo vibrazione';
+
+  @override
+  String get promptModeOff => 'Spento';
+
+  @override
   String get voiceAligned => 'Volto inquadrato';
 
   @override

@@ -420,6 +420,21 @@ class SJa extends S {
   String get setVoiceGuideSub => '録画中に音声でフレーミングを案内し、振動でも知らせます';
 
   @override
+  String get setPromptMode => '通知方法';
+
+  @override
+  String get promptModeEn => '英語の短いフレーズ';
+
+  @override
+  String get promptModeZh => '中国語の音声';
+
+  @override
+  String get promptModeVibration => 'バイブレーションのみ';
+
+  @override
+  String get promptModeOff => 'オフ';
+
+  @override
   String get voiceAligned => '顔が枠内に入りました';
 
   @override

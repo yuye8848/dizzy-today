@@ -864,6 +864,36 @@ abstract class S {
   /// **'Spoken framing prompts and vibration cues while recording'**
   String get setVoiceGuideSub;
 
+  /// No description provided for @setPromptMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompt style'**
+  String get setPromptMode;
+
+  /// No description provided for @promptModeEn.
+  ///
+  /// In en, this message translates to:
+  /// **'English phrases'**
+  String get promptModeEn;
+
+  /// No description provided for @promptModeZh.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese voice'**
+  String get promptModeZh;
+
+  /// No description provided for @promptModeVibration.
+  ///
+  /// In en, this message translates to:
+  /// **'Vibration only'**
+  String get promptModeVibration;
+
+  /// No description provided for @promptModeOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get promptModeOff;
+
   /// No description provided for @voiceAligned.
   ///
   /// In en, this message translates to:

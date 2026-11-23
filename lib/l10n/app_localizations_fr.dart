@@ -422,6 +422,21 @@ class SFr extends S {
       'Indications vocales de cadrage et vibrations pendant l\'enregistrement';
 
   @override
+  String get setPromptMode => 'Mode d\'annonce';
+
+  @override
+  String get promptModeEn => 'Phrases courtes en anglais';
+
+  @override
+  String get promptModeZh => 'Voix chinoise';
+
+  @override
+  String get promptModeVibration => 'Vibration seule';
+
+  @override
+  String get promptModeOff => 'Désactivé';
+
+  @override
   String get voiceAligned => 'Visage cadré';
 
   @override

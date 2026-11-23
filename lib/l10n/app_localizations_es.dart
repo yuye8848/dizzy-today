@@ -422,6 +422,21 @@ class SEs extends S {
       'Indicaciones habladas de encuadre y vibración durante la grabación';
 
   @override
+  String get setPromptMode => 'Modo de avisos';
+
+  @override
+  String get promptModeEn => 'Frases cortas en inglés';
+
+  @override
+  String get promptModeZh => 'Voz en chino';
+
+  @override
+  String get promptModeVibration => 'Solo vibración';
+
+  @override
+  String get promptModeOff => 'Desactivado';
+
+  @override
   String get voiceAligned => 'Rostro en cuadro';
 
   @override

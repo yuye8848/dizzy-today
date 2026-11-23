@@ -43,7 +43,79 @@ enum VoiceCue {
   /// the face is cropped; the tier channel when the distance
   /// alone says so).
   tooFar,
+
+  /// The scene reads dark (build29, item 6): completes the
+  /// user's short-phrase set ("Too dark").
+  tooDark,
+
+  /// The phone is unsteady (build29, item 6): the gyro
+  /// steadiness verdict's cue ("Hold still").
+  unsteady,
 }
+
+/// How framing guidance is delivered (build29, item 6 - the
+/// user's ruling: short English phrases by default).
+enum PromptMode {
+  /// Short en-US phrases (kEnglishCuePhrases), each at most
+  /// three words, plus vibration.
+  english,
+
+  /// The app's own localized prompt texts, plus vibration.
+  chinese,
+
+  /// Vibration only - speech never attempted.
+  vibration,
+
+  /// No guidance at all: no speech, no vibration.
+  off,
+}
+
+/// Storage code for a prompt mode (SharedPreferences
+/// 'prompt_mode').
+String promptModeCode(PromptMode mode) => switch (mode) {
+      PromptMode.english => 'en',
+      PromptMode.chinese => 'zh',
+      PromptMode.vibration => 'vibration',
+      PromptMode.off => 'off',
+    };
+
+/// Parse a stored prompt-mode code; anything unknown lands on
+/// the default (english) rather than on silence.
+PromptMode promptModeFromCode(String? code) => switch (code) {
+      'zh' => PromptMode.chinese,
+      'vibration' => PromptMode.vibration,
+      'off' => PromptMode.off,
+      _ => PromptMode.english,
+    };
+
+/// One-time migration from the build26 boolean switch
+/// ('voice_guide_enabled') to the prompt mode (build29,
+/// item 6): a stored mode code always wins; a legacy OFF was a
+/// deliberate opt-out and maps to off; a legacy ON (or no
+/// stored value at all - the switch defaulted on) maps to the
+/// new default, english phrases.
+PromptMode migratePromptMode(
+    {String? storedCode, bool? legacyVoiceEnabled}) {
+  if (storedCode != null) return promptModeFromCode(storedCode);
+  if (legacyVoiceEnabled == false) return PromptMode.off;
+  return PromptMode.english;
+}
+
+/// The English short-phrase table (build29, item 6): one phrase
+/// per cue, each at most three words, spoken with an en-US
+/// voice in PromptMode.english. Short is the point - the cue
+/// must land while the user is still holding the phone up.
+const Map<VoiceCue, String> kEnglishCuePhrases = {
+  VoiceCue.noFace: 'No face',
+  VoiceCue.tooFar: 'Closer',
+  VoiceCue.tooClose: 'Move back',
+  VoiceCue.eyesNotVisible: 'Open eyes',
+  VoiceCue.tooDark: 'Too dark',
+  VoiceCue.unsteady: 'Hold still',
+  VoiceCue.aligned: 'Good',
+  VoiceCue.recStarted: 'Recording',
+  VoiceCue.recStopped: 'Stopped',
+};
 
 class VoiceGuideLogic {
   VoiceGuideLogic({
@@ -162,6 +234,36 @@ class VoiceGuideLogic {
     }
   }
 
+  bool _dark = false;
+  int _darkSinceMs = 0;
+  bool _shaky = false;
+  int _shakySinceMs = 0;
+
+  /// Feed the dark verdict (build29, item 6): a sustained dark
+  /// scene speaks "Too dark" under the same stability + repeat
+  /// discipline as the face cues.
+  VoiceCue? onDark(bool dark, int nowMs) {
+    if (dark != _dark) {
+      _dark = dark;
+      _darkSinceMs = nowMs;
+      return null;
+    }
+    if (!dark || nowMs - _darkSinceMs < stableMs) return null;
+    return _emit(VoiceCue.tooDark, nowMs);
+  }
+
+  /// Feed the steadiness verdict (build29, item 6): sustained
+  /// shaking speaks "Hold still".
+  VoiceCue? onShaky(bool shaky, int nowMs) {
+    if (shaky != _shaky) {
+      _shaky = shaky;
+      _shakySinceMs = nowMs;
+      return null;
+    }
+    if (!shaky || nowMs - _shakySinceMs < stableMs) return null;
+    return _emit(VoiceCue.unsteady, nowMs);
+  }
+
   void reset() {
     _grade = null;
     _lastCue = null;
@@ -169,6 +271,8 @@ class VoiceGuideLogic {
     _cueLastMs.clear();
     _tier = null;
     _tierBadAnnounced = false;
+    _dark = false;
+    _shaky = false;
   }
 }
 
@@ -210,50 +314,97 @@ List<Future<void> Function()> hapticPatternFor(VoiceCue cue) =>
       // Two lights for too-far (too-close is three): the pair
       // reads as "come closer" against its sibling's "back off".
       VoiceCue.tooFar => [HapticFeedback.lightImpact, HapticFeedback.lightImpact],
+      // One long platform buzz for too-dark - the odd one out,
+      // like the condition.
+      VoiceCue.tooDark => [HapticFeedback.vibrate],
+      // An escalating pair for unsteady: light, then medium.
+      VoiceCue.unsteady => [HapticFeedback.lightImpact, HapticFeedback.mediumImpact],
     };
 
 class VoiceGuide {
   final VoiceGuideLogic logic = VoiceGuideLogic();
+
+  /// Delivery mode, set by the record page from the persisted
+  /// setting before [checkSpeech] runs (build29, item 6).
+  PromptMode mode = PromptMode.english;
+
   FlutterTts? _tts;
   bool _speechReady = false;
   bool _speechDead = false;
 
-  /// Whether speech is currently usable (engine initialised and
-  /// a voice for the requested language reported available).
-  /// Haptics do not depend on this.
+  /// Test seam: replaces the engine probe in [checkSpeech].
+  Future<bool> Function(String tag)? probeOverride;
+
+  /// The last text actually handed to the speech engine - null
+  /// when nothing has been spoken (vibration-only delivery, a
+  /// failed self-check, mode off). Exists so tests can prove
+  /// WHICH channel a cue took; the honesty record for the user
+  /// is [speechReady], which the record page writes into the
+  /// sidecar diagnostics.
+  String? lastSpokenText;
+
+  /// Whether speech is currently usable: a speech mode is in
+  /// force AND its self-check passed. Haptics do not depend on
+  /// this.
   bool get speechReady => _speechReady;
 
-  /// Initialise the engine for [localeCode] (an app locale code,
-  /// e.g. 'zh_Hant'). Safe to call repeatedly; failures mark
-  /// speech dead for this session and guidance continues on
-  /// haptics alone.
-  Future<void> init(String localeCode) async {
-    if (_speechDead) return;
+  /// The TTS self-check (build29, item 6), run when the record
+  /// page opens: in a speech mode, ask the engine whether the
+  /// voice this mode needs exists - en-US for the English
+  /// phrases, the app locale's voice for Chinese mode. The
+  /// result is REMEMBERED: after a failed check, cues go out
+  /// as vibration only and announce() never pretends otherwise
+  /// - and the page writes [speechReady] into the recording's
+  /// qc_diag, so the silence is on the record rather than
+  /// silent. Vibration and off modes need no speech and report
+  /// false without probing. Never throws.
+  Future<bool> checkSpeech(String appLocaleCode) async {
+    if (mode == PromptMode.vibration || mode == PromptMode.off) {
+      _speechReady = false;
+      return false;
+    }
+    final tag = mode == PromptMode.english
+        ? 'en-US'
+        : ttsLanguageForCode(appLocaleCode);
+    final bool ok;
+    try {
+      ok = probeOverride != null
+          ? await probeOverride!(tag)
+          : await _probeEngine(tag);
+    } catch (_) {
+      _speechReady = false;
+      _speechDead = true;
+      return false;
+    }
+    _speechReady = ok;
+    _speechDead = !ok;
+    return ok;
+  }
+
+  Future<bool> _probeEngine(String tag) async {
     try {
       _tts ??= FlutterTts();
-      final tag = ttsLanguageForCode(localeCode);
       await _tts!.setLanguage(tag);
-      bool available = true;
       try {
-        available = await _tts!.isLanguageAvailable(tag) == true;
+        return await _tts!.isLanguageAvailable(tag) == true;
       } catch (_) {
         // Some engines throw instead of answering; a successful
         // setLanguage is evidence enough to try speaking.
-        available = true;
+        return true;
       }
-      _speechReady = available;
-      if (!available) _speechDead = true;
     } catch (_) {
       // Missing plugin (tests, unsupported platform) or a dead
-      // engine: speech is off, haptics carry on.
-      _speechDead = true;
-      _speechReady = false;
+      // engine: speech is unavailable, haptics carry on.
+      return false;
     }
   }
 
-  /// Announce [cue] with [text]: vibration always, speech when
-  /// ready. Never throws.
-  Future<void> announce(VoiceCue cue, String text) async {
+  /// Announce [cue]: vibration in every mode except off;
+  /// speech only in a speech mode whose self-check passed -
+  /// the English short phrase in english mode, the caller's
+  /// localized text in chinese mode. Never throws.
+  Future<void> announce(VoiceCue cue, String localizedText) async {
+    if (mode == PromptMode.off) return;
     try {
       final pattern = hapticPatternFor(cue);
       for (var i = 0; i < pattern.length; i++) {
@@ -263,14 +414,19 @@ class VoiceGuide {
         await pattern[i]();
       }
     } catch (_) {}
-    if (_speechReady && !_speechDead) {
-      try {
-        await _tts?.stop();
-        await _tts?.speak(text);
-      } catch (_) {
-        _speechDead = true;
-        _speechReady = false;
-      }
+    if (mode == PromptMode.vibration || !_speechReady || _speechDead) {
+      return;
+    }
+    final text = mode == PromptMode.english
+        ? (kEnglishCuePhrases[cue] ?? localizedText)
+        : localizedText;
+    try {
+      lastSpokenText = text;
+      await _tts?.stop();
+      await _tts?.speak(text);
+    } catch (_) {
+      _speechDead = true;
+      _speechReady = false;
     }
   }
 

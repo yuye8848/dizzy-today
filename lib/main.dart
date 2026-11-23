@@ -98,18 +98,28 @@ Tip tipOfTheDay() {
 /// the app has exactly one user, the patient.
 bool onboardingDone = false;
 
-/// Voice + haptic framing guidance switch (build26, workflow C).
-/// Persisted as 'voice_guide_enabled', default ON: the guidance
-/// exists for users who cannot read the screen while framing, so
-/// opting out is the deliberate act, not opting in.
-bool voiceGuideEnabled = true;
+/// Framing-guidance delivery mode (build26's voice + haptic
+/// guidance, reshaped by build29 item 6): short English phrases
+/// by default, Chinese voice / vibration-only / off as the user
+/// chooses in Settings. Persisted as 'prompt_mode'; the
+/// build26 boolean 'voice_guide_enabled' is migrated once by
+/// migratePromptMode (voice_guide.dart) and then superseded.
+PromptMode promptMode = PromptMode.english;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final p = await SharedPreferences.getInstance();
     onboardingDone = p.getBool('onboarding_done') ?? false;
-    voiceGuideEnabled = p.getBool('voice_guide_enabled') ?? true;
+    final storedMode = p.getString('prompt_mode');
+    promptMode = migratePromptMode(
+        storedCode: storedMode,
+        legacyVoiceEnabled: p.getBool('voice_guide_enabled'));
+    if (storedMode == null) {
+      // Land the migrated value so the choice is explicit from
+      // now on (and a later legacy-key edit cannot resurrect).
+      await p.setString('prompt_mode', promptModeCode(promptMode));
+    }
     final savedLang = p.getString('locale_code');
     if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
   } catch (_) {}
@@ -1232,8 +1242,14 @@ class _RecordPageState extends State<RecordPage> {
     final initNow = DateTime.now().millisecondsSinceEpoch;
     _qcDiag.reset(initNow);
     _qcDiag.onDisplayGrade(faceGrade, initNow);
-    if (voiceGuideEnabled && !kIsWeb) {
-      _voice.init(codeForLocale(localeNotifier.value));
+    if (promptMode != PromptMode.off && !kIsWeb) {
+      // Build29 (item 6): hand the guide its mode and run the
+      // TTS self-check for this visit - the result settles long
+      // before any recording stops, and the sidecar's qc_diag
+      // reports it (speechReady) rather than letting a dead
+      // engine pass as a spoken cue.
+      _voice.mode = promptMode;
+      _voice.checkSpeech(codeForLocale(localeNotifier.value));
     }
     // Build28: learn the system brightness once - it is the fill
     // ramp's rest value (where level 0 returns to). If the read
@@ -1265,10 +1281,12 @@ class _RecordPageState extends State<RecordPage> {
         VoiceCue.recStarted => s.voiceRecStarted,
         VoiceCue.recStopped => s.voiceRecStopped,
         VoiceCue.tooFar => s.qcTooFar,
+        VoiceCue.tooDark => s.qcDark,
+        VoiceCue.unsteady => s.qcShaky,
       };
 
   void _announceCue(VoiceCue? cue) {
-    if (cue == null || !voiceGuideEnabled || !qcActive || !mounted) {
+    if (cue == null || promptMode == PromptMode.off || !qcActive || !mounted) {
       return;
     }
     _voice.announce(cue, _cueText(S.of(context), cue));
@@ -1419,6 +1437,10 @@ class _RecordPageState extends State<RecordPage> {
       dark = newDark;
       blurry = isBlur;
     }
+    // Build29 (item 6): the dark state feeds the guide's dark
+    // channel ("Too dark") under its stability discipline.
+    _announceCue(_voice.logic.onDark(
+        newDark, DateTime.now().millisecondsSinceEpoch));
     if (recording) {
       // Mid-clip freeze: the fill state and the exposure lock taken
       // at record start hold for the whole take. The sampler keeps
@@ -1655,6 +1677,10 @@ class _RecordPageState extends State<RecordPage> {
     final rms = math.sqrt(acc / n);
     final isShaky = rms > 0.35;
     if (isShaky != shaky && mounted) setState(() => shaky = isShaky);
+    // Build29 (item 6): the steadiness verdict feeds the
+    // guide's unsteady channel ("Hold still").
+    _announceCue(_voice.logic.onShaky(
+        isShaky, DateTime.now().millisecondsSinceEpoch));
     if (isShaky && recording &&
         DateTime.now().difference(lastHaptic).inSeconds >= 2) {
       lastHaptic = DateTime.now();
@@ -1936,7 +1962,8 @@ class _RecordPageState extends State<RecordPage> {
           // this with the prompt mode). Old readers ignore it.
           'qc_diag': _qcDiag.toJson(
               DateTime.now().millisecondsSinceEpoch,
-              ttsAvailable: _voice.speechReady),
+              ttsAvailable: _voice.speechReady,
+              promptMode: promptModeCode(promptMode)),
         }));
       } catch (_) {}
     }
@@ -5336,7 +5363,39 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  bool _voiceGuide = voiceGuideEnabled;
+  PromptMode _promptMode = promptMode;
+
+  String _promptModeLabel(S s, PromptMode m) => switch (m) {
+        PromptMode.english => s.promptModeEn,
+        PromptMode.chinese => s.promptModeZh,
+        PromptMode.vibration => s.promptModeVibration,
+        PromptMode.off => s.promptModeOff,
+      };
+
+  void _pickPromptMode(BuildContext context) {
+    final s = S.of(context);
+    showModalBottomSheet(
+      context: context,
+      builder: (_) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final m in PromptMode.values)
+            ListTile(
+              title: Text(_promptModeLabel(s, m),
+                  style: const TextStyle(fontSize: 20)),
+              trailing:
+                  _promptMode == m ? const Icon(Icons.check) : null,
+              onTap: () {
+                setState(() => _promptMode = m);
+                promptMode = m;
+                persistPref('prompt_mode', promptModeCode(m));
+                Navigator.pop(context);
+              },
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -5351,19 +5410,17 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Text(s.setLanguageSub),
             onTap: () => _pickLanguage(context),
           ),
-          // Build26 (workflow C): voice + haptic framing guidance
-          // on the record page. Default on; the switch persists
-          // via the same SharedPreferences path as the locale.
-          SwitchListTile(
-            secondary: const Icon(Icons.record_voice_over),
-            title: Text(s.setVoiceGuide),
-            subtitle: Text(s.setVoiceGuideSub),
-            value: _voiceGuide,
-            onChanged: (v) {
-              setState(() => _voiceGuide = v);
-              voiceGuideEnabled = v;
-              persistPref('voice_guide_enabled', v);
-            },
+          // Build29 (item 6): the prompt-mode picker replaces
+          // build26's voice-guidance switch - the old boolean's
+          // meaning is inside the choice now (off = the old
+          // switch off; any other mode = guidance on, in that
+          // form). The stored value migrates at startup
+          // (migratePromptMode) and persists as 'prompt_mode'.
+          ListTile(
+            leading: const Icon(Icons.record_voice_over),
+            title: Text(s.setPromptMode),
+            subtitle: Text(_promptModeLabel(s, _promptMode)),
+            onTap: () => _pickPromptMode(context),
           ),
           // Emergency-contacts and pause-mode rows were removed:
           // both were dead tiles for features that do not exist in

@@ -421,6 +421,21 @@ class SEn extends S {
       'Spoken framing prompts and vibration cues while recording';
 
   @override
+  String get setPromptMode => 'Prompt style';
+
+  @override
+  String get promptModeEn => 'English phrases';
+
+  @override
+  String get promptModeZh => 'Chinese voice';
+
+  @override
+  String get promptModeVibration => 'Vibration only';
+
+  @override
+  String get promptModeOff => 'Off';
+
+  @override
   String get voiceAligned => 'Face in frame';
 
   @override

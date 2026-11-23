@@ -397,6 +397,21 @@ class SZh extends S {
   String get setVoiceGuideSub => '录制时播报取景提示并以震动辅助';
 
   @override
+  String get setPromptMode => '提示方式';
+
+  @override
+  String get promptModeEn => '英文短句';
+
+  @override
+  String get promptModeZh => '中文语音';
+
+  @override
+  String get promptModeVibration => '仅震动';
+
+  @override
+  String get promptModeOff => '关闭';
+
+  @override
   String get voiceAligned => '已对齐';
 
   @override
@@ -1397,6 +1412,21 @@ class SZhHant extends SZh {
 
   @override
   String get setVoiceGuideSub => '錄製時播報取景提示並以震動輔助';
+
+  @override
+  String get setPromptMode => '提示方式';
+
+  @override
+  String get promptModeEn => '英文短句';
+
+  @override
+  String get promptModeZh => '中文語音';
+
+  @override
+  String get promptModeVibration => '僅震動';
+
+  @override
+  String get promptModeOff => '關閉';
 
   @override
   String get voiceAligned => '已對齊';

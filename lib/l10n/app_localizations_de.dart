@@ -421,6 +421,21 @@ class SDe extends S {
       'Gesprochene Hinweise zur Bildausrichtung und Vibration während der Aufnahme';
 
   @override
+  String get setPromptMode => 'Hinweisart';
+
+  @override
+  String get promptModeEn => 'Englische Kurzansagen';
+
+  @override
+  String get promptModeZh => 'Chinesische Stimme';
+
+  @override
+  String get promptModeVibration => 'Nur Vibration';
+
+  @override
+  String get promptModeOff => 'Aus';
+
+  @override
   String get voiceAligned => 'Gesicht im Bild';
 
   @override
