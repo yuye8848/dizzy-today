@@ -36,6 +36,7 @@ import 'head_pose_view.dart';
 import 'replay.dart';
 import 'nv21.dart';
 import 'qc_logic.dart';
+import 'camerax_capture.dart';
 import 'voice_guide.dart';
 import 'record_store.dart';
 
@@ -1286,6 +1287,37 @@ class _RecordPageState extends State<RecordPage> {
   int _captureToken = 0;
   bool videoLive = false; // startVideoRecording actually succeeded
 
+  // --- Build32 (item A): the native CameraX capture session.
+  // On Android the page first tries the hand-rolled session
+  // (CxSession.kt): Preview + VideoCapture + ImageAnalysis in
+  // ONE camera session, so analysis frames keep flowing while
+  // the video records - the plugin's image stream starves
+  // under recording on the user's handset (build31 evidence).
+  // The plugin path below remains complete and takes over
+  // wholesale on any failure (and owns iOS entirely): a
+  // recording must never be unavailable because the new path
+  // failed. [_capturePath] is written to every recording's
+  // qc_diag, with the recording-window frame/inference counts
+  // that settle which chain actually delivered.
+  CameraXCapture? _cx;
+  bool _cxWanted = false; // platform view mounted (Android attempt)
+  bool _cxReady = false; // session bound, frames flowing
+  bool _cxFailed = false; // attempt over -> plugin path owns the page
+  Timer? _cxWatchdog;
+  StreamSubscription<CxFrame>? _cxSub;
+  String? _cxVideoPath; // the take's own media file (records in place)
+  int _cxRotationDeg = 270; // latest frame's platform-reported rotation
+  CapturePath _capturePath = CapturePath.pluginFallback;
+  // Recording-window delivery counters for qc_diag: analysis
+  // frames received while recording, and the face-check
+  // completion count at capture start (the delta at stop is
+  // the recording's completed inferences).
+  int _recAnalysisFrames = 0;
+  int _recFaceChecksAtStart = 0;
+
+  /// A live preview exists on either chain.
+  bool get _previewReady => camReady || _cxReady;
+
   // --- Iris capture (roadmap step 7 wiring): frames collected during
   // recording, analysed on stop, saved as a .wave.json sidecar. ---
   IrisRecorder? irisRec;
@@ -1512,6 +1544,127 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   Future<void> _initCam() async {
+    // Build32 (item A): on Android, attempt the native CameraX
+    // session first. Mounting the platform view (build() shows
+    // it while [_cxWanted]) triggers _onCxViewCreated, which
+    // binds the session; a watchdog falls the page back to the
+    // plugin path if the view never reports or the bind fails.
+    if (!kIsWeb && Platform.isAndroid && !_cxFailed) {
+      _cxWanted = true;
+      if (mounted) setState(() {});
+      _cxWatchdog = Timer(const Duration(seconds: 6), () {
+        if (!_cxReady && !_cxFailed) _fallbackToPlugin();
+      });
+      return;
+    }
+    await _initCamPlugin();
+  }
+
+  /// The platform view exists: create the side channels (face
+  /// detector + iris recorder - shared with the plugin path),
+  /// bind the session, subscribe to its frames. Any failure is
+  /// the plugin path's cue, never a dead page.
+  Future<void> _onCxViewCreated(int viewId) async {
+    if (_cxFailed || _cxReady) return;
+    final cx = CameraXCapture();
+    _cx = cx;
+    _initQcSideChannels();
+    final ok = await cx.startSession();
+    if (_cxFailed) {
+      // The watchdog fell back while the bind was in flight;
+      // the plugin path owns the page now.
+      cx.dispose();
+      return;
+    }
+    if (!mounted) {
+      cx.dispose();
+      return;
+    }
+    if (!ok) {
+      _fallbackToPlugin();
+      return;
+    }
+    _cxWatchdog?.cancel();
+    _capturePath = capturePathFor(isAndroid: true, sessionStarted: true);
+    _cxSub = cx.frames.listen(_onCxFrame);
+    qcActive = true;
+    setState(() => _cxReady = true);
+    _fetchFocal();
+  }
+
+  /// The CameraX attempt is over: tear it down and run the
+  /// plugin init exactly as builds up to 31 did.
+  void _fallbackToPlugin() {
+    _cxWatchdog?.cancel();
+    if (_cxFailed) return;
+    _cxFailed = true;
+    _cxWanted = false;
+    _cxSub?.cancel();
+    _cxSub = null;
+    _cx?.dispose();
+    _cx = null;
+    _capturePath = CapturePath.pluginFallback;
+    if (mounted) setState(() {});
+    _initCamPlugin();
+  }
+
+  /// One CameraX analysis frame: the iris recorder takes every
+  /// frame while recording (it self-throttles); the QC sampler
+  /// throttles itself. The rotation is the platform-reported
+  /// per-frame value - no self-calibration on this chain (the
+  /// plugin path's calibration exists because the plugin's
+  /// sensor orientation needed second-guessing).
+  void _onCxFrame(CxFrame f) {
+    _cxRotationDeg = f.rotationDegrees;
+    if (recording) {
+      _recAnalysisFrames++;
+      irisRec?.onNv21Frame(f.nv21, f.width, f.height, f.rotationDegrees);
+    }
+    _onNv21Sample(f.nv21, f.width, f.height, calibrate: false);
+  }
+
+  /// ML Kit rotation for the CameraX chain's latest frame.
+  InputImageRotation get _cxInputRotation => switch (_cxRotationDeg % 360) {
+        90 => InputImageRotation.rotation90deg,
+        180 => InputImageRotation.rotation180deg,
+        270 => InputImageRotation.rotation270deg,
+        _ => InputImageRotation.rotation0deg,
+      };
+
+  /// The QC side channels both capture chains share: the ML
+  /// Kit face detector (graded verdicts) and the iris recorder
+  /// (live frames, best-effort alongside route A).
+  void _initQcSideChannels() {
+    if (kIsWeb) return;
+    faceDetector ??= FaceDetector(
+        options: FaceDetectorOptions(
+            performanceMode: FaceDetectorMode.fast,
+            // Build23: eye-open probabilities feed the graded
+            // face verdict (eyesNotVisible); without
+            // classification ML Kit reports neither probability.
+            enableClassification: true));
+    if (irisRec == null) {
+      irisRec = IrisRecorder();
+      irisRec!.init();
+    }
+  }
+
+  /// Build29 (item 5): the front camera's physical focal data
+  /// for the framing distance estimate. Best-effort and kept
+  /// OUT of every startup sequence (see the build29 regression
+  /// note in git history): the values are only read when a
+  /// face check completes.
+  Future<void> _fetchFocal() async {
+    try {
+      final phys = await cameraFocalPhysical();
+      if (phys != null) {
+        _focalMm = phys.$1;
+        _sensorWidthMm = phys.$2;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _initCamPlugin() async {
     try {
       final cams = await availableCameras();
       if (cams.isEmpty) return;
@@ -1532,36 +1685,17 @@ class _RecordPageState extends State<RecordPage> {
       // see _publishLuma), with the capture-start lock in _startCapture
       // kept as the backstop for a fast record tap.
       if (!kIsWeb) {
-        faceDetector = FaceDetector(
-            options: FaceDetectorOptions(
-                performanceMode: FaceDetectorMode.fast,
-                // Build23: eye-open probabilities feed the graded
-                // face verdict (eyesNotVisible); without
-                // classification ML Kit reports neither probability.
-                enableClassification: true));
+        _initQcSideChannels();
         try {
           await cam!.startImageStream(_onStreamFrame);
           qcActive = true;
         } catch (_) {}
-        irisRec = IrisRecorder();
-        irisRec!.init();
       }
-      // Build29 (item 5): the front camera's physical focal data
-      // for the framing distance estimate. Deliberately AFTER
-      // the whole camera sequence, never inside it: the values
-      // are only read when a face check completes, and an extra
-      // await between initialize() and startImageStream()
-      // shifted the startup timing enough to race page dispose
-      // ahead of the stream start (build29 regression, caught
-      // by the build24/build27 page tests). Best-effort: absent
-      // data leaves the nominal-FOV estimate in charge.
-      try {
-        final phys = await cameraFocalPhysical();
-        if (phys != null) {
-          _focalMm = phys.$1;
-          _sensorWidthMm = phys.$2;
-        }
-      } catch (_) {}
+      // Build29 (item 5): the focal fetch stays after the whole
+      // camera sequence (an await between initialize() and
+      // startImageStream() raced page dispose ahead of the
+      // stream start in build29's regression).
+      await _fetchFocal();
     } catch (_) {
       // No camera / permission denied: the mock preview stays.
     }
@@ -1572,9 +1706,19 @@ class _RecordPageState extends State<RecordPage> {
   // sampler below throttles itself to ~2 Hz.
   void _onStreamFrame(CameraImage img) {
     if (recording) {
+      _recAnalysisFrames++;
       irisRec?.onFrame(img, cam?.description.sensorOrientation ?? 270);
     }
-    _onFrame(img);
+    if (img.format.group != ImageFormatGroup.yuv420) return;
+    // The NV21 conversion is O(frame) - only pay it for frames
+    // the sampler will actually take (its own check inside
+    // _onNv21Sample stays as the single source of the rule).
+    if (DateTime.now().difference(lastFrameCheck).inMilliseconds <
+        kQcSamplePeriodMs) {
+      return;
+    }
+    _onNv21Sample(nv21FromYuv420(img), img.width, img.height,
+        calibrate: true);
   }
 
   // Sampled frame analysis at the QC sampler's period
@@ -1591,7 +1735,14 @@ class _RecordPageState extends State<RecordPage> {
   // while still the newest sample started, so slow or hung
   // detection froze every chip at its initial value - the
   // 2026-11-23 all-green ceiling.
-  void _onFrame(CameraImage img) {
+  // Build32 (item A): the sampler consumes NV21 from EITHER
+  // capture chain - the plugin's CameraImage (converted by
+  // _onStreamFrame) or the CameraX session's analysis frames
+  // (_onCxFrame). [calibrate] is the plugin chain's rotation
+  // self-calibration; the CameraX chain reports its rotation
+  // per frame and does not need it.
+  void _onNv21Sample(Uint8List nv21, int width, int height,
+      {required bool calibrate}) {
     final now = DateTime.now();
     if (now.difference(lastFrameCheck).inMilliseconds <
         kQcSamplePeriodMs) {
@@ -1599,11 +1750,9 @@ class _RecordPageState extends State<RecordPage> {
     }
     lastFrameCheck = now;
     try {
-      if (img.format.group != ImageFormatGroup.yuv420) return;
-      final y = img.planes[0];
-      final stats = lumaStatsFromYPlane(y.bytes, img.width, img.height, y.bytesPerRow);
+      final stats = lumaStatsFromYPlane(nv21, width, height, width);
       _publishLuma(stats);
-      _runFaceCheck(img).then((res) {
+      _runFaceCheck(nv21, width, height, calibrate: calibrate).then((res) {
         if (!mounted || res == null) return;
         final (seq, grade, latencyMs, reading) = res;
         if (!_faceGate.accept(seq)) return; // a newer check owns the chip
@@ -1733,6 +1882,16 @@ class _RecordPageState extends State<RecordPage> {
   // CURRENT exposure mode when that mode is auto - locking focus
   // first would silently clear a just-set AE lock).
   Future<void> _applyExposureLock(bool on) async {
+    // Build32: on the CameraX chain the hold is the native
+    // metering lock; the flags take its outcome as one unit.
+    if (_cxReady && _cx != null) {
+      final ok = await _cx!.lockCapture(on);
+      if (ok) {
+        exposureLocked = on;
+        focusLocked = on;
+      }
+      return;
+    }
     if (cam == null || !camReady) return;
     try {
       if (on) {
@@ -1783,7 +1942,8 @@ class _RecordPageState extends State<RecordPage> {
   }
 
   Future<(int, FaceGrade, int, FramingReading?)?> _runFaceCheck(
-      CameraImage img) async {
+      Uint8List nv21, int width, int height,
+      {required bool calibrate}) async {
     if (faceDetector == null) return null;
     // Busy guard with a wedge escape (build26): a processImage
     // call that never returns used to hold this flag forever,
@@ -1807,7 +1967,8 @@ class _RecordPageState extends State<RecordPage> {
     // numbers instead of impressions.
     final t0 = DateTime.now().millisecondsSinceEpoch;
     try {
-      final graded = await _gradeFaceFrame(img);
+      final graded = await _gradeFaceFrame(nv21, width, height,
+          calibrate: calibrate);
       return graded == null
           ? null
           : (
@@ -1829,9 +1990,12 @@ class _RecordPageState extends State<RecordPage> {
   // when detection itself could not run (detector error) - the
   // caller then publishes nothing, and the presentation ages into
   // DETECTING under LiveFaceDisplay's freshness rule (build31).
-  // The rotation self-calibration is unchanged from the binary era.
+  // The rotation self-calibration is unchanged from the binary era
+  // and runs only on the plugin chain ([calibrate]): the CameraX
+  // chain's per-frame platform rotation is used as reported.
   Future<(FaceGrade, FramingReading?)?> _gradeFaceFrame(
-      CameraImage img) async {
+      Uint8List full, int width, int height,
+      {required bool calibrate}) async {
     try {
       // Build31 (item 2): detection runs on a downsampled copy
       // (larger dimension <= 480) - the full 720p conversion +
@@ -1839,15 +2003,16 @@ class _RecordPageState extends State<RecordPage> {
       // chain's sparsity under recording. Everything below
       // works in the reduced frame's pixel space; gradeFace's
       // tests and the framing fraction are relative, so the
-      // reduction changes no verdict's meaning.
-      final full = nv21FromYuv420(img);
-      final ds = downsampleNv21(full, img.width, img.height,
-          nv21DownsampleFactor(img.width, img.height));
+      // reduction changes no verdict's meaning. Build32: the
+      // input arrives as NV21 from either capture chain.
+      final rotation = calibrate ? faceRotation : _cxInputRotation;
+      final ds = downsampleNv21(full, width, height,
+          nv21DownsampleFactor(width, height));
       final input = InputImage.fromBytes(
         bytes: ds.bytes,
         metadata: InputImageMetadata(
           size: Size(ds.width.toDouble(), ds.height.toDouble()),
-          rotation: faceRotation,
+          rotation: rotation,
           format: InputImageFormat.nv21,
           bytesPerRow: ds.width,
         ),
@@ -1855,10 +2020,11 @@ class _RecordPageState extends State<RecordPage> {
       final faces = await faceDetector!.processImage(input);
       if (faces.isEmpty) {
         emptyFaceStreak++;
-        // Self-calibration: if no face has EVER been seen and this rotation
-        // keeps coming back empty, the compensation is wrong for this
-        // device - try the next candidate instead of nagging the user.
-        if (!faceEverSeen && emptyFaceStreak >= 4) {
+        // Self-calibration (plugin chain only): if no face has EVER
+        // been seen and this rotation keeps coming back empty, the
+        // compensation is wrong for this device - try the next
+        // candidate instead of nagging the user.
+        if (calibrate && !faceEverSeen && emptyFaceStreak >= 4) {
           triedRotations.add(faceRotation);
           const candidates = [
             InputImageRotation.rotation270deg,
@@ -1973,6 +2139,9 @@ class _RecordPageState extends State<RecordPage> {
   void dispose() {
     timer?.cancel();
     _qcExpiryTimer?.cancel();
+    _cxWatchdog?.cancel();
+    _cxSub?.cancel();
+    _cx?.dispose();
     _voice.dispose();
     _analysisTimer?.cancel();
     gyroSub?.cancel();
@@ -1996,6 +2165,9 @@ class _RecordPageState extends State<RecordPage> {
       // next page/session (the controller is disposed right after,
       // so this is belt-and-braces for plugin implementations that
       // keep the lock at camera level).
+      if (_cxReady && _cx != null) {
+        _cx!.lockCapture(false).catchError((_) => false);
+      }
       try {
         cam?.setExposureMode(ExposureMode.auto).catchError((_) {});
         cam?.setFocusMode(FocusMode.auto).catchError((_) {});
@@ -2015,6 +2187,9 @@ class _RecordPageState extends State<RecordPage> {
     gyro.clear();
     accel.clear();
     nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0; nFaceChecks = 0;
+    // Build32: recording-window delivery counters for qc_diag.
+    _recAnalysisFrames = 0;
+    _recFaceChecksAtStart = nFaceChecks;
     waveAnalysis = null;
     lastDraft = null;
     // Build24 (item F): write the 'recording'-state draft meta NOW.
@@ -2079,19 +2254,56 @@ class _RecordPageState extends State<RecordPage> {
     // give auto-exposure a beat to adapt to the lit face first).
     // Either way the state that actually holds at video start is
     // captured into _rec* for the sidecar.
-    if (camReady && cam != null && !(exposureLocked && focusLocked)) {
-      try {
-        await Future.delayed(Duration(milliseconds: dark ? 700 : 200));
-        await cam!.setExposureMode(ExposureMode.locked);
-        exposureLocked = true;
-        await cam!.setFocusMode(FocusMode.locked);
-        focusLocked = true;
-      } catch (_) {}
+    if (!(exposureLocked && focusLocked)) {
+      if (_cxReady && _cx != null) {
+        // Build32: the CameraX hold - same settle courtesy for
+        // the fill light, then the native metering lock.
+        try {
+          await Future.delayed(Duration(milliseconds: dark ? 700 : 200));
+          if (await _cx!.lockCapture(true)) {
+            exposureLocked = true;
+            focusLocked = true;
+          }
+        } catch (_) {}
+      } else if (camReady && cam != null) {
+        try {
+          await Future.delayed(Duration(milliseconds: dark ? 700 : 200));
+          await cam!.setExposureMode(ExposureMode.locked);
+          exposureLocked = true;
+          await cam!.setFocusMode(FocusMode.locked);
+          focusLocked = true;
+        } catch (_) {}
+      }
     }
     _recExposureLocked = exposureLocked;
     _recFocusLocked = focusLocked;
     if (token != _captureToken) return; // stopped during settle/lock
-    if (camReady && cam != null) {
+    if (_cxReady && _cx != null) {
+      // Build32: the CameraX session records straight into the
+      // record's own media file - the stop side needs no temp
+      // copy, and route A reads the same path as always.
+      try {
+        final dir = await getApplicationDocumentsDirectory();
+        final md = Directory('${dir.path}/media/proto');
+        await md.create(recursive: true);
+        _cxVideoPath = '${md.path}/${_recStamp!}.mp4';
+        videoLive = await _cx!.startRecording(_cxVideoPath!);
+        if (!videoLive) _cxVideoPath = null;
+      } catch (_) {
+        videoLive = false;
+        _cxVideoPath = null;
+      }
+      if (token != _captureToken && videoLive) {
+        // Stop raced the video start: discard the clip nobody owns.
+        try {
+          await _cx!.stopRecording();
+          final p = _cxVideoPath;
+          if (p != null) await File(p).delete();
+        } catch (_) {}
+        videoLive = false;
+        _cxVideoPath = null;
+      }
+    } else if (camReady && cam != null) {
       try {
         await cam!.startVideoRecording();
         videoLive = true;
@@ -2139,7 +2351,29 @@ class _RecordPageState extends State<RecordPage> {
         await mediaDir.create(recursive: true);
       } catch (_) {}
     }
-    if (camReady && cam != null && cam!.value.isRecordingVideo) {
+    // Build32: on the CameraX chain the take already lives at
+    // its final path (the session recorded in place); stopping
+    // waits for the Recorder's Finalize, so a confirmed stop
+    // means a complete mp4 - the mirror of the plugin branch
+    // below, minus its temp-file copy.
+    var cxStopped = false;
+    if (_cxReady && _cx != null && videoLive) {
+      final ok = await _cx!.stopRecording();
+      videoLive = false;
+      cxStopped = true;
+      if (ok && _cxVideoPath != null) {
+        savedVideoPath = _cxVideoPath;
+        videoNote = 'video';
+      }
+      _cxVideoPath = null;
+      try {
+        await _cx!.lockCapture(false);
+      } catch (_) {}
+      exposureLocked = false;
+      focusLocked = false;
+      _exposure.reset();
+    }
+    if (!cxStopped && camReady && cam != null && cam!.value.isRecordingVideo) {
       try {
         final file = await cam!.stopVideoRecording();
         videoLive = false;
@@ -2216,7 +2450,15 @@ class _RecordPageState extends State<RecordPage> {
           'qc_diag': _qcDiag.toJson(
               DateTime.now().millisecondsSinceEpoch,
               ttsAvailable: _voice.ttsAvailable,
-              promptMode: promptModeCode(promptMode)),
+              promptMode: promptModeCode(promptMode),
+              // Build32 (item A): the chain that produced this
+              // recording and what it delivered DURING the take -
+              // the two numbers the next live-QC report is
+              // settled by (the plugin chain's build31 take read
+              // frames ~0 / completions ~0 across the recording).
+              capturePath: capturePathCode(_capturePath),
+              recAnalysisFrames: _recAnalysisFrames,
+              recInferencesCompleted: nFaceChecks - _recFaceChecksAtStart),
         }));
       } catch (_) {}
     }
@@ -2342,7 +2584,7 @@ class _RecordPageState extends State<RecordPage> {
       // No camera, no recording: through build14 the flow ran on a
       // mock preview and produced a full backfill/save journey for a
       // video that does not exist (audit block-3 medium).
-      if (!kIsWeb && !camReady) {
+      if (!kIsWeb && !_previewReady) {
         ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(S.of(context).cameraOff)));
         return;
@@ -2442,7 +2684,22 @@ class _RecordPageState extends State<RecordPage> {
     await gyroSub?.cancel();
     await accelSub?.cancel();
     irisRec?.end(); // frames dropped with the take
-    if (camReady && cam != null && cam!.value.isRecordingVideo) {
+    if (_cxReady && _cx != null && videoLive) {
+      // Build32: discard on the CameraX chain - stop the
+      // in-place recording and delete its file.
+      try {
+        await _cx!.stopRecording();
+        final p = _cxVideoPath;
+        if (p != null) await File(p).delete();
+      } catch (_) {}
+      _cxVideoPath = null;
+      try {
+        await _cx!.lockCapture(false);
+      } catch (_) {}
+      exposureLocked = false;
+      focusLocked = false;
+      _exposure.reset();
+    } else if (camReady && cam != null && cam!.value.isRecordingVideo) {
       try {
         final f = await cam!.stopVideoRecording();
         await File(f.path).delete();
@@ -2523,7 +2780,21 @@ class _RecordPageState extends State<RecordPage> {
                     color: const Color(0xFF222831),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: camReady && cam != null
+                  child: _cxWanted
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          // Build32: the CameraX session's own
+                          // preview surface (PreviewView,
+                          // FILL_CENTER - the cover semantics the
+                          // plugin preview had). The fill surround
+                          // and every overlay around it are
+                          // unchanged; only the surface differs.
+                          child: AndroidView(
+                            viewType: 'dizzy_today/camerax_preview',
+                            onPlatformViewCreated: _onCxViewCreated,
+                          ),
+                        )
+                      : camReady && cam != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: FittedBox(
@@ -2622,7 +2893,7 @@ class _RecordPageState extends State<RecordPage> {
             if (dark)
               Text(s.lowLightOn, textAlign: TextAlign.center,
                   style: const TextStyle(color: Color(0xFFE8A13A), fontSize: 14)),
-            if (!camReady)
+            if (!_previewReady)
               Text(s.cameraOff, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 13)),
             const SizedBox(height: 12),
             FilledButton(

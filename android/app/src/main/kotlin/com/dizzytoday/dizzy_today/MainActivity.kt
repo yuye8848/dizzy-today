@@ -72,6 +72,19 @@ class MainActivity : FlutterActivity() {
     // one-second clip holds no scarce resource between plays).
     private var cuePlayer: MediaPlayer? = null
 
+    // Build32 (item A): the CameraX capture session manager.
+    // Created with the engine; owns the session behind the
+    // "dizzy_today/camerax_preview" platform view and the
+    // "dizzy_today/camerax" / "dizzy_today/camerax_frames"
+    // channels (see CxSession.kt for the protocol).
+    private var cxManager: CxSessionManager? = null
+
+    override fun onDestroy() {
+        cxManager?.release()
+        cxManager = null
+        super.onDestroy()
+    }
+
     // The live extraction session (build22). Extraction calls run
     // on the single executor thread, so no synchronisation is
     // needed; a session is created by the first chunk of a pass
@@ -108,6 +121,64 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Build32 (item A): the CameraX capture session - one
+        // session binding Preview + VideoCapture + ImageAnalysis
+        // so analysis frames keep flowing while video records
+        // (the plugin's image stream starves under recording on
+        // the user's handset). stopRecording waits for the
+        // Recorder's Finalize event on the background executor,
+        // so its ok means a complete mp4 at the requested path.
+        val cx = CxSessionManager(this)
+        cxManager = cx
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "dizzy_today/camerax_preview", CxPreviewFactory(cx))
+        io.flutter.plugin.common.EventChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                "dizzy_today/camerax_frames")
+            .setStreamHandler(object :
+                io.flutter.plugin.common.EventChannel.StreamHandler {
+                override fun onListen(
+                    args: Any?,
+                    sink: io.flutter.plugin.common.EventChannel.EventSink?) {
+                    cx.frameSink = sink
+                }
+
+                override fun onCancel(args: Any?) {
+                    cx.frameSink = null
+                }
+            })
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger,
+                "dizzy_today/camerax")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "startSession" -> cx.startSession(result)
+                    "startRecording" -> {
+                        val path = call.argument<String>("path")
+                        if (path == null) {
+                            result.error("bad_args", "path missing", null)
+                        } else {
+                            result.success(cx.startRecording(path))
+                        }
+                    }
+                    "stopRecording" -> executor.execute {
+                        val (ok, err) = cx.stopRecording()
+                        mainHandler.post {
+                            result.success(
+                                mapOf("ok" to ok, "error" to err))
+                        }
+                    }
+                    "lockCapture" -> {
+                        val locked =
+                            call.argument<Boolean>("locked") ?: false
+                        result.success(cx.lockCapture(locked))
+                    }
+                    "stopSession" -> {
+                        cx.stopSession()
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         // Build31 (item 1): bundled prompt sounds. The Dart side
         // passes a Flutter asset key ('assets/cues/cue_x.mp3');
         // the clip plays on the shared MediaPlayer. Failures are

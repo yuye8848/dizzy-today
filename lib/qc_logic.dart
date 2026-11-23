@@ -505,7 +505,11 @@ class QcDiagnostics {
           nowMs);
 
   Map<String, dynamic> toJson(int nowMs,
-      {bool? ttsAvailable, String? promptMode}) {
+      {bool? ttsAvailable,
+      String? promptMode,
+      String? capturePath,
+      int? recAnalysisFrames,
+      int? recInferencesCompleted}) {
     final dwell = Map<String, int>.from(_dwellMs);
     if (_currentKey != null) {
       dwell[_currentKey!] =
@@ -570,6 +574,17 @@ class QcDiagnostics {
       },
       'tts_available': ?ttsAvailable,
       'prompt_mode': ?promptMode,
+      // Build32 (item A): the capture chain that produced this
+      // recording and its recording-window delivery counts -
+      // analysis frames received while recording, and face
+      // checks that COMPLETED while recording. The build31
+      // failure (plugin stream starving under recording) reads
+      // directly off these two numbers: frames ~0 / checks ~0
+      // across a long take. Omitted when the caller has no
+      // chain to report (older call sites, unit fixtures).
+      'capture_path': ?capturePath,
+      'rec_analysis_frames': ?recAnalysisFrames,
+      'rec_inferences_completed': ?recInferencesCompleted,
     };
   }
 }

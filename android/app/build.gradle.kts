@@ -86,3 +86,19 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Build32 (item A): the hand-rolled CameraX capture session
+    // (CxSession.kt) - Preview + VideoCapture + ImageAnalysis in
+    // ONE camera session, so analysis frames keep flowing while
+    // the video records. Declared on the app module itself: the
+    // camera plugin's own CameraX dependencies are its
+    // implementation detail and are not on this module's
+    // compile classpath.
+    implementation("androidx.camera:camera-core:1.4.1")
+    implementation("androidx.camera:camera-camera2:1.4.1")
+    implementation("androidx.camera:camera-lifecycle:1.4.1")
+    implementation("androidx.camera:camera-video:1.4.1")
+    implementation("androidx.camera:camera-view:1.4.1")
+    implementation("com.google.guava:listenablefuture:1.0")
+}

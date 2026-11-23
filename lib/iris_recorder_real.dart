@@ -11,6 +11,7 @@
 // and the capture simply has fewer (or zero) iris frames, which the
 // analysis layer reports as insufficient data.
 
+import 'dart:typed_data';
 import 'dart:ui' show Offset, Size;
 
 import 'package:camera/camera.dart';
@@ -87,14 +88,31 @@ class IrisRecorder {
 
   void onFrame(CameraImage img, int sensorOrientation) {
     if (_collecting) statReceived++;
+    if (!_collecting || img.format.group != ImageFormatGroup.yuv420) return;
+    _submitNv21(nv21FromYuv420(img), img.width, img.height, sensorOrientation);
+  }
+
+  /// Build32 (item A): the CameraX session's frames arrive
+  /// already converted to NV21 (native side, CxSession.kt).
+  /// Same submission path, same counters - the recorder cannot
+  /// tell which capture chain fed it, which is the point: the
+  /// sidecar stats stay comparable across chains.
+  void onNv21Frame(
+      Uint8List bytes, int width, int height, int rotationDegrees) {
+    if (_collecting) statReceived++;
+    if (!_collecting) return;
+    _submitNv21(bytes, width, height, rotationDegrees);
+  }
+
+  void _submitNv21(
+      Uint8List nv21, int width, int height, int sensorOrientation) {
     final pipe = _pipe;
-    if (!_collecting || pipe == null || pipe.isBusy || _t0 == null) return;
-    if (img.format.group != ImageFormatGroup.yuv420) return;
+    if (pipe == null || pipe.isBusy || _t0 == null) return;
     final frame = FaceMeshNv21Image.tryFromSinglePlane(
-      bytes: nv21FromYuv420(img),
-      width: img.width,
-      height: img.height,
-      bytesPerRow: img.width,
+      bytes: nv21,
+      width: width,
+      height: height,
+      bytesPerRow: width,
     );
     if (frame == null) return;
     final tMs = DateTime.now().difference(_t0!).inMilliseconds;
@@ -108,8 +126,8 @@ class IrisRecorder {
         return;
       }
       final rot = sensorOrientation;
-      final pw = (rot == 90 || rot == 270) ? img.height : img.width;
-      final ph = (rot == 90 || rot == 270) ? img.width : img.height;
+      final pw = (rot == 90 || rot == 270) ? height : width;
+      final ph = (rot == 90 || rot == 270) ? width : height;
       List<Offset> offs;
       try {
         offs = mesh.landmarksAsOffsets(
