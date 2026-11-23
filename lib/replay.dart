@@ -56,6 +56,78 @@ class ReplayLink {
 /// (the same space the stored landmarks live in).
 typedef RoiRect = ({double left, double top, double width, double height});
 
+/// The DISPLAY geometry of a recorded video (build29, item 1).
+///
+/// The chain this pins: the stored landmarks live in the UPRIGHT
+/// frame's fraction space (the extractor applies the mp4 rotation
+/// via postRotate before the mesh runs, and the adapter normalizes
+/// by the upright frame's own size). The player, however, reports
+/// [VideoPlayerController.value.size] as the CODED (storage) size
+/// - 1280x720 for a portrait front-camera recording - and carries
+/// the display orientation separately in `rotationCorrection`
+/// (degrees clockwise the content must be rotated to display).
+/// Build27's zoom used `value.aspectRatio` - the STORAGE aspect -
+/// to lay out the crop, so for a rotated recording the video
+/// widget was boxed at the transposed aspect (16:9 instead of
+/// 9:16) and the platform's rendering inside that box did not
+/// preserve display fractions: the window that should have framed
+/// the eyes landed on the chin/neck (device evidence 2026-11-23).
+/// The fix is to do every crop computation in display space,
+/// derived here - and only here - from the two reported values.
+typedef VideoDisplaySize = ({double width, double height, double aspect});
+
+VideoDisplaySize videoDisplaySize({
+  required double storageWidth,
+  required double storageHeight,
+  required int rotationCorrection,
+}) {
+  var w = storageWidth, h = storageHeight;
+  final rot = ((rotationCorrection % 360) + 360) % 360;
+  if (rot == 90 || rot == 270) {
+    final t = w;
+    w = h;
+    h = t;
+  }
+  final aspect = (w > 0 && h > 0) ? w / h : 1.0;
+  return (width: w, height: h, aspect: aspect);
+}
+
+/// Layout of the ROI zoom surface for one record (build29,
+/// item 1): the full frame, scaled so the window [window] spans
+/// the viewport width, positioned so the window's top-left sits
+/// at the viewport origin. All inputs and outputs are plain
+/// numbers in display space: [window] is a display-fraction rect,
+/// [displayAspect] comes from [videoDisplaySize], and the scaled
+/// size keeps that aspect by construction (scaledHeight =
+/// scaledWidth / displayAspect) - so the video widget's box has
+/// exactly the aspect of the upright content it renders, the one
+/// configuration in which every platform fit mode coincides and
+/// display fractions map linearly onto the box.
+typedef RoiZoomLayout = ({
+  double scaledWidth,
+  double scaledHeight,
+  double offsetX,
+  double offsetY,
+  double viewportHeight,
+});
+
+RoiZoomLayout roiZoomLayout({
+  required double viewportWidth,
+  required double displayAspect,
+  required RoiRect window,
+}) {
+  final aspect = displayAspect > 0 ? displayAspect : 1.0;
+  final scaledWidth = viewportWidth / window.width;
+  final scaledHeight = scaledWidth / aspect;
+  return (
+    scaledWidth: scaledWidth,
+    scaledHeight: scaledHeight,
+    offsetX: -window.left * scaledWidth,
+    offsetY: -window.top * scaledHeight,
+    viewportHeight: window.height * scaledHeight,
+  );
+}
+
 double _medianOf(List<double> xs) {
   final s = List<double>.from(xs)..sort();
   final m = s.length ~/ 2;

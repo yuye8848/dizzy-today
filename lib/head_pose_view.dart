@@ -391,24 +391,43 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
     // on - a fixed window onto the eye area. The crop is a single
     // median rect for the whole record (see eyeRoiRect): the
     // scaled video is positioned once per size, never tracked.
+    //
+    // Build29 (item 1): ALL geometry runs in display space. The
+    // controller reports the coded (storage) size - 1280x720 for
+    // a portrait front-camera clip - and carries the display
+    // rotation separately in rotationCorrection; build27 sized
+    // both surfaces from value.aspectRatio, the STORAGE aspect,
+    // so the platform rendered the upright picture into a
+    // transposed box and the eye window landed on the chin/neck
+    // (device evidence 2026-11-23). videoDisplaySize /
+    // roiZoomLayout (replay.dart) are the single place the
+    // storage -> display conversion happens.
+    final coded = c.value.size;
+    final aspect = coded.width > 0 && coded.height > 0
+        ? videoDisplaySize(
+                storageWidth: coded.width,
+                storageHeight: coded.height,
+                rotationCorrection: c.value.rotationCorrection)
+            .aspect
+        : 3 / 4;
     Widget surface;
     if (zooming) {
-      final aspect = c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio;
       surface = LayoutBuilder(
         builder: (context, cons) {
-          final w = cons.maxWidth;
-          final scaledW = w / roi.width;
-          final scaledH = scaledW / aspect;
+          final layout = roiZoomLayout(
+              viewportWidth: cons.maxWidth,
+              displayAspect: aspect,
+              window: roi);
           return SizedBox(
-            height: roi.height * scaledH,
+            height: layout.viewportHeight,
             child: ClipRect(
               child: Stack(
                 children: [
                   Positioned(
-                    left: -roi.left * scaledW,
-                    top: -roi.top * scaledH,
-                    width: scaledW,
-                    height: scaledH,
+                    left: layout.offsetX,
+                    top: layout.offsetY,
+                    width: layout.scaledWidth,
+                    height: layout.scaledHeight,
                     child: VideoPlayer(c),
                   ),
                 ],
@@ -419,7 +438,7 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
       );
     } else {
       surface = AspectRatio(
-        aspectRatio: c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio,
+        aspectRatio: aspect,
         child: VideoPlayer(c),
       );
     }
