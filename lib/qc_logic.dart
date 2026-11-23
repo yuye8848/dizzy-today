@@ -335,3 +335,134 @@ class ExposureStabilizer {
     _shiftStreak = 0;
   }
 }
+
+/// Graded screen fill light (build28, item 7). Through build27 the
+/// fill was binary: the DarkHysteresis verdict switched the screen
+/// between system brightness and maximum, with a bright warm
+/// surround. One step is a blunt instrument - a merely dim room got
+/// the same full blast as a near-black one, and the step itself was
+/// a visible flash. The policy grades the response by MEASURED
+/// darkness, in four levels:
+///
+///   level 0  off     - the scene needs no help;
+///   level 1  weak    - application brightness 0.55;
+///   level 2  medium  - application brightness 0.80;
+///   level 3  strong  - application brightness 1.00.
+///
+/// The demand bands reuse the project's existing light lines, so
+/// the fill can never disagree with the light chip about what
+/// "dark" means: the build23 dark line (mean < [kDarkMeanThreshold]
+/// or black fraction > [kDarkBlackFraction]) is the medium band's
+/// floor, and the clearly-bright band (mean > 64, black fraction
+/// < 0.30, DarkHysteresis's exit condition) demands level 0.
+///
+/// Dynamics mirror DarkHysteresis's asymmetry, one level further:
+/// darkening is adopted IMMEDIATELY (a darker scene is the failure
+/// mode; the brightness ramp below smooths the visible change),
+/// while brightening steps down ONE level per [brightenSamples]
+/// consecutive samples whose demand sits below the current level -
+/// a full descent takes three streaks, so a scene hovering at a
+/// band edge cannot pump the level, and the screen's own light
+/// feeding back into the measurement is absorbed by the streaks
+/// plus the ramp.
+class FillLightPolicy {
+  FillLightPolicy({this.brightenSamples = 3});
+  final int brightenSamples;
+
+  int level = 0;
+  int _brightStreak = 0;
+
+  /// Application brightness per level; null = no override (the
+  /// system brightness stands).
+  static double? brightnessFor(int level) => switch (level) {
+        1 => 0.55,
+        2 => 0.80,
+        3 => 1.0,
+        _ => null,
+      };
+
+  /// The level one sampled frame's statistics call for, before
+  /// hysteresis. Ordered most-severe first; every boundary is one
+  /// of the project's existing light lines or a midpoint between
+  /// two of them (56 sits halfway between the dark line 40 and
+  /// the clearly-bright line 64+; 24 / 0.85 grade the deep-dark
+  /// end the binary fill could not express).
+  static int demandFor(double mean, double blackFraction) {
+    if (blackFraction > 0.85 || mean < 24) return 3;
+    if (blackFraction > kDarkBlackFraction || mean < kDarkMeanThreshold) {
+      return 2;
+    }
+    if (mean < 56 || blackFraction >= 0.30) return 1;
+    return 0;
+  }
+
+  /// Feed one sampled frame (the same per-sample values the light
+  /// chip publishes). Returns the level now in force.
+  int update(double mean, double blackFraction) {
+    final demand = demandFor(mean, blackFraction);
+    if (demand > level) {
+      level = demand;
+      _brightStreak = 0;
+    } else if (demand < level) {
+      _brightStreak++;
+      if (_brightStreak >= brightenSamples) {
+        level--;
+        _brightStreak = 0;
+      }
+    } else {
+      _brightStreak = 0;
+    }
+    return level;
+  }
+
+  void reset() {
+    level = 0;
+    _brightStreak = 0;
+  }
+}
+
+/// Smooth brightness ramp for the fill light (build28, item 7):
+/// the policy's level changes are TARGETS, never steps applied to
+/// the screen. The page ticks [step] on a short timer and applies
+/// the returned value, so a 0 -> 3 swing takes about a second of
+/// even brightening instead of one flash. [restValue] is the
+/// system brightness the fill returns to at level 0; [fraction]
+/// expresses the current value between rest and maximum so the
+/// page's bright surround can swell and fade with the same curve
+/// instead of snapping with the level.
+class FillBrightnessRamp {
+  FillBrightnessRamp({required double restValue, this.maxStep = 0.04})
+      : restValue = restValue.clamp(0.05, 1.0),
+        value = restValue.clamp(0.05, 1.0),
+        target = restValue.clamp(0.05, 1.0);
+  final double restValue;
+  final double maxStep;
+  double value;
+  double target;
+
+  bool get settled => (target - value).abs() < 1e-9;
+
+  /// 0 at rest, 1 at maximum brightness. A rest value already at
+  /// maximum leaves no headroom for the fill to express, so the
+  /// fraction reads 0 (no surround) rather than a permanent 1.
+  double get fraction {
+    final span = 1.0 - restValue;
+    if (span <= 1e-9) return 0.0;
+    return ((value - restValue) / span).clamp(0.0, 1.0);
+  }
+
+  /// Advance one tick toward [target] by at most [maxStep].
+  /// Returns the new value when it moved, null when settled.
+  double? step() {
+    if (settled) return null;
+    final d = target - value;
+    value += d.abs() <= maxStep ? d : maxStep * d.sign;
+    return value;
+  }
+
+  /// Land on the target immediately (record-start freeze: the
+  /// clip must not open with a ramp still in flight).
+  void snap() {
+    value = target;
+  }
+}

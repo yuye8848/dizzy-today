@@ -960,6 +960,9 @@ class _RecordPageState extends State<RecordPage> {
   bool _recExposureLocked = false;
   bool _recFocusLocked = false;
   bool _recFillOn = false;
+  // Build28 (item 7): the frozen fill LEVEL at record start rides
+  // beside the legacy bool ('fill_on' = level > 0) in the sidecar.
+  int _recFillLevel = 0;
   DateTime lastFrameCheck = DateTime.fromMillisecondsSinceEpoch(0);
   DateTime lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
   FaceDetector? faceDetector;
@@ -1035,26 +1038,112 @@ class _RecordPageState extends State<RecordPage> {
     });
   }
 
-  // --- Low-light fill (build11): the screen is the front camera's
-  // only light source - no front LED flash exists on phones. When the
-  // QC sampler calls the scene dark, the record page raises the
-  // system brightness to max and turns its whole surround bright;
-  // both are restored when the scene brightens or the page closes.
-  bool _fillOn = false;
+  // --- Graded fill light (build11 origin, graded in build28
+  // item 7): the screen is the front camera's only light source -
+  // no front LED flash exists on phones. Through build27 the fill
+  // was binary: the dark verdict switched the application
+  // brightness between system and maximum and turned the whole
+  // surround bright. Build28 grades it: a FillLightPolicy maps
+  // each sampled frame's measured darkness to one of four levels
+  // (off / 0.55 / 0.80 / 1.00), and a FillBrightnessRamp walks the
+  // applied brightness to the level's target in bounded steps, so
+  // a level change is a swell, never a flash. The build23
+  // disciplines all stand: the policy is fed only in preview (the
+  // sampler's recording early-return keeps it unfed mid-clip),
+  // and at record start the level freezes - the ramp snaps to the
+  // frozen target before the first video frame, and nothing may
+  // move it again until the take ends.
+  final FillLightPolicy _fillPolicy = FillLightPolicy();
+  FillBrightnessRamp? _fillRamp;
+  Timer? _fillTimer;
+  bool _fillFrozen = false;
+  // The system brightness the fill returns to at level 0, read
+  // once at page init (0.5 until the read lands or if it fails;
+  // the settle path still calls resetApplicationScreenBrightness,
+  // which restores the true system value exactly).
+  double _systemBrightness = 0.5;
 
-  Future<void> _applyFillLight(bool on) async {
-    if (on == _fillOn) return;
-    _fillOn = on;
+  /// The ramp, created on first use with the then-known system
+  /// brightness as its rest value.
+  FillBrightnessRamp _ramp() =>
+      _fillRamp ??= FillBrightnessRamp(restValue: _systemBrightness);
+
+  /// Point the ramp at the policy's current level and make sure
+  /// the tick timer is running while it has ground to cover.
+  void _driveFill() {
+    if (_fillFrozen || kIsWeb || !mounted) return;
+    final lvl = _fillPolicy.level;
+    final target =
+        lvl == 0 ? _systemBrightness : FillLightPolicy.brightnessFor(lvl)!;
+    final ramp = _ramp();
+    ramp.target = target.clamp(0.05, 1.0);
+    if (ramp.settled) {
+      _settleFill();
+      return;
+    }
+    _fillTimer ??= Timer.periodic(const Duration(milliseconds: 50), (_) {
+      final r = _fillRamp;
+      if (r == null) return;
+      final v = r.step();
+      if (v != null) {
+        try {
+          ScreenBrightness.instance
+              .setApplicationScreenBrightness(v)
+              .catchError((_) {});
+        } catch (_) {}
+        if (mounted) setState(() {});
+      }
+      if (r.settled) _settleFill();
+    });
+  }
+
+  /// The ramp has arrived: stop ticking, and when the level is 0
+  /// hand the brightness back to the system (the ramp's rest value
+  /// IS the system value, so the reset is not a step).
+  void _settleFill() {
+    _fillTimer?.cancel();
+    _fillTimer = null;
+    if (_fillPolicy.level == 0 && !_fillFrozen) {
+      try {
+        ScreenBrightness.instance
+            .resetApplicationScreenBrightness()
+            .catchError((_) {});
+      } catch (_) {}
+    }
+  }
+
+  /// Record-start freeze (build28): the level in force at the tap
+  /// is the take's level. The ramp snaps to its target NOW -
+  /// _startCapture's settle delay runs before the first video
+  /// frame, so the snap is never baked into the clip - and the
+  /// frozen flag bars _driveFill for the whole take.
+  void _freezeFill() {
+    _fillFrozen = true;
+    _fillTimer?.cancel();
+    _fillTimer = null;
+    final ramp = _ramp();
+    ramp.snap();
+    _recFillLevel = _fillPolicy.level;
+    _recFillOn = _recFillLevel > 0;
     if (kIsWeb) return;
     try {
-      if (on) {
-        await ScreenBrightness.instance
-            .setApplicationScreenBrightness(1.0);
+      if (_recFillLevel == 0) {
+        ScreenBrightness.instance
+            .resetApplicationScreenBrightness()
+            .catchError((_) {});
       } else {
-        await ScreenBrightness.instance
-            .resetApplicationScreenBrightness();
+        ScreenBrightness.instance
+            .setApplicationScreenBrightness(ramp.value)
+            .catchError((_) {});
       }
     } catch (_) {}
+  }
+
+  /// The take is over: the preview policy resumes from the frozen
+  /// level, and the next sampled frame steers it again.
+  void _unfreezeFill() {
+    _fillFrozen = false;
+    _driveFill();
   }
 
   @override
@@ -1069,6 +1158,22 @@ class _RecordPageState extends State<RecordPage> {
     });
     if (voiceGuideEnabled && !kIsWeb) {
       _voice.init(codeForLocale(localeNotifier.value));
+    }
+    // Build28: learn the system brightness once - it is the fill
+    // ramp's rest value (where level 0 returns to). If the read
+    // lands after the ramp already exists at level 0, re-drive so
+    // the rest target tracks the true value.
+    if (!kIsWeb) {
+      try {
+        ScreenBrightness.instance.system.then((v) {
+          if (v > 0 && v <= 1) {
+            _systemBrightness = v;
+            if (_fillRamp != null && _fillPolicy.level == 0) {
+              _driveFill();
+            }
+          }
+        }).catchError((_) {});
+      } catch (_) {}
     }
     _initCam();
   }
@@ -1208,7 +1313,13 @@ class _RecordPageState extends State<RecordPage> {
       // would be baked into the mp4.
       return;
     }
-    _applyFillLight(newDark);
+    // Build28 (item 7): the graded fill policy consumes the same
+    // per-sample values and steers the brightness ramp. Preview
+    // only - the recording early-return above keeps the policy
+    // unfed for the whole take, and _freezeFill has additionally
+    // barred the drive since the record tap.
+    _fillPolicy.update(stats.mean, stats.blackFraction);
+    _driveFill();
     final action = _exposure.onSample(stats.mean);
     if (action == ExposureAction.lock) {
       _applyExposureLock(true);
@@ -1420,8 +1531,14 @@ class _RecordPageState extends State<RecordPage> {
     _analysisTimer?.cancel();
     gyroSub?.cancel();
     accelSub?.cancel();
-    if (_fillOn) {
-      _fillOn = false;
+    _fillTimer?.cancel();
+    // Hand the brightness back if the fill ever lifted it (or a
+    // take froze it): resetting when nothing was overridden is a
+    // no-op, so the condition errs on the safe side.
+    if (_fillRamp != null &&
+        (_fillFrozen ||
+            _fillPolicy.level > 0 ||
+            _fillRamp!.value > _fillRamp!.restValue + 1e-9)) {
       try {
         ScreenBrightness.instance
             .resetApplicationScreenBrightness()
@@ -1505,6 +1622,10 @@ class _RecordPageState extends State<RecordPage> {
         }
       }, onError: (_) {});
     } catch (_) {}
+    // Build28 (item 7): freeze the fill at the level in force at
+    // the tap, snapped to its target before the settle below, so
+    // the take's illumination is constant from its first frame.
+    _freezeFill();
     // Lock focus/exposure for the take. Build23: the preview
     // stabiliser has normally locked both already, on a CONVERGED
     // exposure; only a record tap that beat the convergence still
@@ -1523,7 +1644,6 @@ class _RecordPageState extends State<RecordPage> {
     }
     _recExposureLocked = exposureLocked;
     _recFocusLocked = focusLocked;
-    _recFillOn = _fillOn;
     if (token != _captureToken) return; // stopped during settle/lock
     if (camReady && cam != null) {
       try {
@@ -1634,6 +1754,10 @@ class _RecordPageState extends State<RecordPage> {
           'exposure_locked': _recExposureLocked,
           'focus_locked': _recFocusLocked,
           'fill_on': _recFillOn,
+          // Build28 (item 7): the graded fill level frozen for
+          // this take (0-3); 'fill_on' above stays as level > 0
+          // for older readers.
+          'fill_level': _recFillLevel,
         }));
       } catch (_) {}
     }
@@ -1790,6 +1914,9 @@ class _RecordPageState extends State<RecordPage> {
       });
       _stopCapture().then((res) {
         _analysisTimer?.cancel();
+        // Build28: the take has ended - the fill unfreezes and
+        // the preview policy steers it again.
+        _unfreezeFill();
         if (!mounted) return;
         setState(() {
           analyzing = false;
@@ -1882,6 +2009,8 @@ class _RecordPageState extends State<RecordPage> {
       seconds = 0;
       nFrames = 0; nDark = 0; nBlur = 0; nNoFace = 0; nFaceChecks = 0;
     });
+    // Build28: the discarded take releases the fill freeze too.
+    _unfreezeFill();
     ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(S.of(context).retakeDone)));
   }
@@ -1911,14 +2040,21 @@ class _RecordPageState extends State<RecordPage> {
               const SizedBox(height: 10),
             ],
             Expanded(
-              // Low-light fill surround: in the dark the whole frame
-              // around the preview turns bright warm white - a far
-              // larger emissive area than build9's 10 px rim - while
-              // _applyFillLight raises the system brightness.
+              // Low-light fill surround (build28, graded): the
+              // frame around the preview swells toward bright warm
+              // white WITH the brightness ramp's fraction - at
+              // fraction 0 it is exactly the old dark surround, at
+              // 1 exactly the old full fill surround, and it fades
+              // between them on the ramp's curve instead of
+              // snapping with the level.
               child: Container(
-                padding: dark ? const EdgeInsets.all(16) : EdgeInsets.zero,
+                padding:
+                    EdgeInsets.all(16 * (_fillRamp?.fraction ?? 0.0)),
                 decoration: BoxDecoration(
-                  color: dark ? const Color(0xFFFFFDE7) : const Color(0xFF222831),
+                  color: Color.lerp(
+                      const Color(0xFF222831),
+                      const Color(0xFFFFFDE7),
+                      _fillRamp?.fraction ?? 0.0),
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Container(
