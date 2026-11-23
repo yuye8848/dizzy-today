@@ -440,17 +440,20 @@ Map<String, dynamic> waveSidecar(
 ///  * vertical: image down is anatomical down for an upright
 ///    face, so 'down'/'up' pass through unchanged.
 ///
-/// Status: this is the code audit's PREDICTION, pinned by unit
-/// tests at the label level. The one link code cannot settle -
-/// whether a given handset's camera stack really delivers
-/// unmirrored front frames - is adjudicated by the 20-second
-/// directed-gaze protocol in the audit report; until the user
-/// runs it, NO user-facing surface consumes this function (none
-/// presents a direction today: the detail card and the PDF print
-/// beats/fps/sigma only, and the sidecar keeps the image-frame
-/// fields under their honest names). The detector itself is
-/// untouched: its labels stay image-frame, as its frozen sweep
-/// defined them.
+/// Status: ADJUDICATED on device 2026-11-23. The one link code
+/// could not settle - whether the handset's camera stack really
+/// delivers unmirrored front frames - was decided by the
+/// 20-second directed-gaze protocol from the audit report: the
+/// user's 13:50 baseline (build28) matched the pre-registered
+/// prediction segment for segment (look own-left -> plateau
+/// ABOVE the waveform midline, look own-right -> BELOW), so the
+/// conversion below is the settled mapping on this device, and
+/// build29 wires it into the presentation layer
+/// ([anatomicalFastPhaseDirections]: the detail card and the PDF
+/// report, suspected records only). The sidecar keeps the
+/// image-frame fields under their honest names, and the
+/// detector itself is untouched: its labels stay image-frame,
+/// as its frozen sweep defined them.
 String? anatomicalFastPhaseDirection(String? imageDirection,
     {required bool horizontal}) {
   if (imageDirection == null) return null;
@@ -460,6 +463,25 @@ String? anatomicalFastPhaseDirection(String? imageDirection,
     'left' => 'right',
     _ => imageDirection,
   };
+}
+
+/// The anatomical fast-phase directions of one analysis, as
+/// presentation tokens (build29, item 3): the horizontal axis
+/// converted by [anatomicalFastPhaseDirection], the vertical
+/// passed through, horizontal first, absent axes omitted. The
+/// tokens are the detector's own direction words ('left' /
+/// 'right' / 'up' / 'down') in ANATOMICAL space; surfaces
+/// localize them at render time.
+List<String> anatomicalFastPhaseDirections({
+  String? dirHImage,
+  String? dirVImage,
+}) {
+  final out = <String>[];
+  final h = anatomicalFastPhaseDirection(dirHImage, horizontal: true);
+  if (h != null) out.add(h);
+  final v = anatomicalFastPhaseDirection(dirVImage, horizontal: false);
+  if (v != null) out.add(v);
+  return out;
 }
 
 /// The route-A extract block of a .wave.json sidecar, read back for

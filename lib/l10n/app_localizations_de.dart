@@ -510,6 +510,21 @@ class SDe extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Richtung der schnellen Phase';
+
+  @override
+  String get dirLeft => 'nach links';
+
+  @override
+  String get dirRight => 'nach rechts';
+
+  @override
+  String get dirUp => 'nach oben';
+
+  @override
+  String get dirDown => 'nach unten';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

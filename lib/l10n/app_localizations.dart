@@ -1032,6 +1032,36 @@ abstract class S {
   /// **'Suspected nystagmus'**
   String get triSuspected;
 
+  /// No description provided for @fastPhaseDirection.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast-phase direction'**
+  String get fastPhaseDirection;
+
+  /// No description provided for @dirLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get dirLeft;
+
+  /// No description provided for @dirRight.
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get dirRight;
+
+  /// No description provided for @dirUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get dirUp;
+
+  /// No description provided for @dirDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get dirDown;
+
   /// No description provided for @trigDiet.
   ///
   /// In en, this message translates to:

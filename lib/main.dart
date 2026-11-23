@@ -246,6 +246,55 @@ String triLabel(S s, String k) => switch (k) {
       _ => s.waveInsufficient,
     };
 
+/// One anatomical direction token -> its display word (build29,
+/// item 3). Unknown tokens stay visible as-is (audit 2-6 rule,
+/// same as the label helpers above).
+String directionWord(S s, String token) => switch (token) {
+      'left' => s.dirLeft,
+      'right' => s.dirRight,
+      'up' => s.dirUp,
+      'down' => s.dirDown,
+      _ => token,
+    };
+
+/// The fast-phase direction segment shown for suspected records
+/// (build29, item 3): "Fast-phase direction: Left" /
+/// 「快相方向：向右 · 向下」. [anatomicalTokens] comes from
+/// anatomicalFastPhaseDirections (iris_capture.dart) - the
+/// image-frame directions converted by the mapping the mirror
+/// audit derived and the 2026-11-23 directed-gaze baseline
+/// adjudicated on device.
+String fastPhaseDirectionText(S s, List<String> anatomicalTokens) =>
+    '${s.fastPhaseDirection}: '
+    '${anatomicalTokens.map((t) => directionWord(s, t)).join(' · ')}';
+
+/// One record's waveform line for the PDF report (build29,
+/// item 3: factored out of the report page's _strings closure
+/// so the composition is unit-testable). The verdict word now
+/// resolves through StoredAttack.triKey - the same read-time
+/// invariant every other surface uses - instead of the raw
+/// stored tri_display: a qc=poor record whose stored verdict
+/// says suspected prints as insufficient quality here too
+/// (build26's invariant, previously not applied to the PDF).
+/// Suspected records gain the anatomical fast-phase direction;
+/// every other verdict prints exactly what it printed before.
+String reportWaveLine(S s, StoredAttack a) {
+  final w = a.waveSummary;
+  if (w == null) return '';
+  var line = '${triLabel(s, a.triKey)} · ${s.waveBeats}: ${w['beats_h']} · '
+      '${s.irisTestFps}: ${(w['fps'] as num?)?.toStringAsFixed(1) ?? '-'} · '
+      '${s.irisTestSigma}: ${(w['sigma_u_h'] as num?)?.toStringAsFixed(4) ?? '-'} u';
+  if (a.triKey == 'suspected') {
+    final dirs = anatomicalFastPhaseDirections(
+        dirHImage: w['dir_h_image'] as String?,
+        dirVImage: w['dir_v_image'] as String?);
+    if (dirs.isNotEmpty) {
+      line = '$line · ${fastPhaseDirectionText(s, dirs)}';
+    }
+  }
+  return line;
+}
+
 String durationLabel(S s, String k) => switch (k) {
       'dur1' => s.dur1,
       'dur2' => s.dur2,
@@ -1849,6 +1898,8 @@ class _RecordPageState extends State<RecordPage> {
       'analysis_state': 'done',
       'gate': sidecar['gate'],
       'tri_display': sidecar['tri_display'],
+      'dir_h_image': sidecar['dir_h_image'],
+      'dir_v_image': sidecar['dir_v_image'],
       'beats_h': sidecar['beats_h'],
       'beats_v': sidecar['beats_v'],
       'fps': sidecar['fps'],
@@ -2670,6 +2721,19 @@ class WaveCard extends StatelessWidget {
     final tri = wave.displayTri;
     final failed = extract?.failed ?? false;
     final noFace = extract?.noFaceFrames ?? false;
+    // Build29 (item 3): anatomical fast-phase direction for
+    // suspected records - the adjudicated mirror conversion of
+    // the detector's image-frame directions (iris_capture.dart).
+    // Other verdicts carry no direction line: an abstention or
+    // a negative has no fast phase to point anywhere. A gated
+    // card never reaches here with a suspected display verdict
+    // (displayTri IS the gated verdict), so qc=poor records -
+    // whose read-time triKey is insufficient - show nothing.
+    final dirTokens = tri == TriState.suspectedNystagmus
+        ? anatomicalFastPhaseDirections(
+            dirHImage: wave.result.horizontal.fastPhaseDirection,
+            dirVImage: wave.result.vertical.fastPhaseDirection)
+        : const <String>[];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -2735,6 +2799,14 @@ class WaveCard extends StatelessWidget {
               else
                 Text(s.waveInsufficient,
                     style: const TextStyle(fontSize: 16, color: Colors.grey)),
+              if (dirTokens.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(fastPhaseDirectionText(s, dirTokens),
+                    style: const TextStyle(
+                        fontSize: 15,
+                        color: Color(0xFFE64B35),
+                        fontWeight: FontWeight.w600)),
+              ],
               // The sub-line names the gate that ACTUALLY failed
               // (build20). Through build19 one fixed sentence -
               // "light or frame rate" - covered every gated card,
@@ -2864,6 +2936,8 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
     'analysis_state': 'done',
     'gate': sidecar['gate'],
     'tri_display': sidecar['tri_display'],
+    'dir_h_image': sidecar['dir_h_image'],
+    'dir_v_image': sidecar['dir_v_image'],
     'beats_h': sidecar['beats_h'],
     'beats_v': sidecar['beats_v'],
     'fps': sidecar['fps'],
@@ -4228,18 +4302,7 @@ class _PdfPreviewState extends State<PdfPreview> {
           if (a.symptomKeys.isNotEmpty)
             '${s.otherSymptoms}: ${a.symptomKeys.map((k) => symptomLabel(s, k)).join(' · ')}',
         ].join(' · ');
-    String waveLine(StoredAttack a) {
-      final w = a.waveSummary;
-      if (w == null) return '';
-      final tri = switch (w['tri_display']) {
-        'suspectedNystagmus' => s.triSuspected,
-        'notSeen' => s.triNoneSeen,
-        _ => s.waveInsufficient,
-      };
-      return '$tri · ${s.waveBeats}: ${w['beats_h']} · '
-          '${s.irisTestFps}: ${(w['fps'] as num?)?.toStringAsFixed(1) ?? '-'} · '
-          '${s.irisTestSigma}: ${(w['sigma_u_h'] as num?)?.toStringAsFixed(4) ?? '-'} u';
-    }
+    String waveLine(StoredAttack a) => reportWaveLine(s, a);
 
     return ReportStrings(
       appName: s.appTitle,

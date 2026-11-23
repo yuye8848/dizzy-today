@@ -441,6 +441,37 @@ Future<List<StoredAttack>> loadAttacks() async {
   }
 }
 
+/// Build29 (item 3): read-time direction merge for META records.
+/// Meta wave summaries written by builds up to 28 predate the
+/// dir_h_image / dir_v_image projection - the values exist in
+/// the record's .wave.json sidecar but never reached the summary
+/// the PDF report reads. Fill them in memory from the sidecar,
+/// exactly the build26 read-time-overlay precedent (triKey):
+/// stored files are NOT rewritten, and a summary that already
+/// carries the keys (even with null values) is left alone.
+Future<void> _mergeSidecarDirections(
+    Directory dir, Map<int, StoredAttack> byStamp) async {
+  for (final entry in byStamp.entries.toList()) {
+    final w = entry.value.waveSummary;
+    if (w == null) continue;
+    if (w.containsKey('dir_h_image') && w.containsKey('dir_v_image')) {
+      continue;
+    }
+    try {
+      final f = File('${dir.path}/${entry.key}.wave.json');
+      if (!await f.exists()) continue;
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final merged = Map<String, dynamic>.from(w);
+      merged['dir_h_image'] ??= j['dir_h_image'];
+      merged['dir_v_image'] ??= j['dir_v_image'];
+      byStamp[entry.key] = entry.value.copyWith(waveSummary: merged);
+    } catch (_) {
+      // A broken sidecar leaves the summary as stored - the
+      // direction is an addition, never a reason to lose a record.
+    }
+  }
+}
+
 Future<List<StoredAttack>> loadAttacksFrom(Directory dir) async {
   if (!await dir.exists()) return const [];
   final byStamp = <int, StoredAttack>{};
@@ -455,6 +486,7 @@ Future<List<StoredAttack>> loadAttacksFrom(Directory dir) async {
       } catch (_) {}
     }
   }
+  await _mergeSidecarDirections(dir, byStamp);
   // Orphan media (recorded before the meta index existed): join with
   // whatever the sidecar files can truthfully say, nothing more.
   await for (final e in dir.list()) {
@@ -478,6 +510,8 @@ Future<List<StoredAttack>> loadAttacksFrom(Directory dir) async {
         waveSummary = {
           'gate': w['gate'],
           'tri_display': w['tri_display'],
+          'dir_h_image': w['dir_h_image'],
+          'dir_v_image': w['dir_v_image'],
           'beats_h': w['beats_h'],
           'beats_v': w['beats_v'],
           'fps': w['fps'],
@@ -536,6 +570,7 @@ Future<List<StoredAttack>> loadBaselinesFrom(Directory dir) async {
       } catch (_) {}
     }
   }
+  await _mergeSidecarDirections(dir, byStamp);
   await for (final e in dir.list()) {
     if (e is! File) continue;
     final name = e.path.split('/').last;
@@ -557,6 +592,8 @@ Future<List<StoredAttack>> loadBaselinesFrom(Directory dir) async {
         waveSummary = {
           'gate': w['gate'],
           'tri_display': w['tri_display'],
+          'dir_h_image': w['dir_h_image'],
+          'dir_v_image': w['dir_v_image'],
           'beats_h': w['beats_h'],
           'beats_v': w['beats_v'],
           'fps': w['fps'],

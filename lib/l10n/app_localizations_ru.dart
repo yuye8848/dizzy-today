@@ -511,6 +511,21 @@ class SRu extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Направление быстрой фазы';
+
+  @override
+  String get dirLeft => 'Влево';
+
+  @override
+  String get dirRight => 'Вправо';
+
+  @override
+  String get dirUp => 'Вверх';
+
+  @override
+  String get dirDown => 'Вниз';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

@@ -509,6 +509,21 @@ class SJa extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => '急速相の方向';
+
+  @override
+  String get dirLeft => '左';
+
+  @override
+  String get dirRight => '右';
+
+  @override
+  String get dirUp => '上';
+
+  @override
+  String get dirDown => '下';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

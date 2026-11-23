@@ -509,6 +509,21 @@ class SKo extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => '빠른상의 방향';
+
+  @override
+  String get dirLeft => '왼쪽';
+
+  @override
+  String get dirRight => '오른쪽';
+
+  @override
+  String get dirUp => '위쪽';
+
+  @override
+  String get dirDown => '아래쪽';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

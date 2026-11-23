@@ -511,6 +511,21 @@ class SEs extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Dirección de la fase rápida';
+
+  @override
+  String get dirLeft => 'Izquierda';
+
+  @override
+  String get dirRight => 'Derecha';
+
+  @override
+  String get dirUp => 'Arriba';
+
+  @override
+  String get dirDown => 'Abajo';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

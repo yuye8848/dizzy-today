@@ -486,6 +486,21 @@ class SZh extends S {
   String get triSuspected => '疑似眼震';
 
   @override
+  String get fastPhaseDirection => '快相方向';
+
+  @override
+  String get dirLeft => '向左';
+
+  @override
+  String get dirRight => '向右';
+
+  @override
+  String get dirUp => '向上';
+
+  @override
+  String get dirDown => '向下';
+
+  @override
   String get trigDiet => '饮食';
 
   @override
@@ -1454,6 +1469,21 @@ class SZhHant extends SZh {
 
   @override
   String get triSuspected => '疑似眼震';
+
+  @override
+  String get fastPhaseDirection => '快相方向';
+
+  @override
+  String get dirLeft => '向左';
+
+  @override
+  String get dirRight => '向右';
+
+  @override
+  String get dirUp => '向上';
+
+  @override
+  String get dirDown => '向下';
 
   @override
   String get trigDiet => '飲食';

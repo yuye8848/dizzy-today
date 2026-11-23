@@ -510,6 +510,21 @@ class SEn extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Fast-phase direction';
+
+  @override
+  String get dirLeft => 'Left';
+
+  @override
+  String get dirRight => 'Right';
+
+  @override
+  String get dirUp => 'Up';
+
+  @override
+  String get dirDown => 'Down';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

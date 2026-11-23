@@ -511,6 +511,21 @@ class SIt extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Direzione della fase rapida';
+
+  @override
+  String get dirLeft => 'Sinistra';
+
+  @override
+  String get dirRight => 'Destra';
+
+  @override
+  String get dirUp => 'Su';
+
+  @override
+  String get dirDown => 'Giù';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

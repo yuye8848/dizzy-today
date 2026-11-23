@@ -511,6 +511,21 @@ class SPt extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Direção da fase rápida';
+
+  @override
+  String get dirLeft => 'Esquerda';
+
+  @override
+  String get dirRight => 'Direita';
+
+  @override
+  String get dirUp => 'Cima';
+
+  @override
+  String get dirDown => 'Baixo';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override

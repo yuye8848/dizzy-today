@@ -511,6 +511,21 @@ class SFr extends S {
   String get triSuspected => 'Suspected nystagmus';
 
   @override
+  String get fastPhaseDirection => 'Direction de la phase rapide';
+
+  @override
+  String get dirLeft => 'Gauche';
+
+  @override
+  String get dirRight => 'Droite';
+
+  @override
+  String get dirUp => 'Haut';
+
+  @override
+  String get dirDown => 'Bas';
+
+  @override
   String get trigDiet => 'Diet';
 
   @override
