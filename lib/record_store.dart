@@ -183,13 +183,47 @@ Future<void> _backupCorrupt(File f) async {
 // Through build11 the three-state check-in lived only in widget
 // state: the streak on the home page was a hardcoded 12, the mild
 // log's slider was wired to nothing, and nothing survived an app
-// restart. Check-ins now persist as one JSON object keyed by day:
+// restart. Check-ins persisted as one JSON object keyed by day,
+// ONE entry per day (v1):
 //   {"2026-11-12": {"state": "none|mild|attack", "severity": 1-5,
 //                   "trigger": "<key>", "duration": "<key>", "ts": ms}}
-// state 'attack' is written when a recording is actually saved.
+// state 'attack' was written when a recording was actually saved.
+//
+// Build30 (v2): a day holds an EVENT LIST - the state can change
+// over a day (fine in the morning, an attack at noon, mild in the
+// evening) and every change is its own timestamped event:
+//   {"2026-11-12": [{"state": "none", "ts": ms}, {"state": "mild",
+//                    "severity": 2, "trigger": "...", "ts": ms}]}
+// Readers normalise through checkinEventsOf: a v1 single Map
+// reads as a one-event list, so no load-time rewrite is needed
+// and no stored day is ever lost; a day is rewritten in v2 form
+// on its next append/remove. Attack RECORDINGS are no longer
+// written here at all - they live in the record store and the
+// home timeline merges them at read time (single source of
+// truth); v1 'attack' entries already on disk stay readable.
 
 String checkinDayKey(DateTime t) =>
     '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')}';
+
+/// The events of one stored day value, oldest first. v2 values
+/// are Lists of event Maps; a v1 value is a single event Map.
+/// Anything else (corrupt/hand-edited) reads as no events rather
+/// than crashing a reader.
+List<Map<String, dynamic>> checkinEventsOf(dynamic dayValue) {
+  if (dayValue is List) {
+    return [
+      for (final e in dayValue)
+        if (e is Map) Map<String, dynamic>.from(e),
+    ];
+  }
+  if (dayValue is Map) return [Map<String, dynamic>.from(dayValue)];
+  return const [];
+}
+
+/// The events stored for [day] in a decoded checkins map.
+List<Map<String, dynamic>> checkinEventsForDay(
+        Map<String, dynamic> all, DateTime day) =>
+    checkinEventsOf(all[checkinDayKey(day)]);
 
 Future<Map<String, dynamic>> loadCheckins() async {
   try {
@@ -213,6 +247,10 @@ Future<Map<String, dynamic>> loadCheckinsFrom(Directory dir) async {
 /// Returns whether the entry actually reached disk. Callers must not
 /// show a "saved" state on false (audit 3-1: every save used to
 /// report success unconditionally).
+///
+/// v1 primitive (replace the day's single entry). Build30's home
+/// appends with [appendCheckin] instead; this stays for API
+/// compatibility with the stored-format history.
 Future<bool> saveCheckin(DateTime day, Map<String, dynamic> entry) async {
   try {
     final dir = await appDocsDir();
@@ -225,33 +263,119 @@ Future<bool> saveCheckin(DateTime day, Map<String, dynamic> entry) async {
   }
 }
 
-/// Consecutive checked-in days ending today (or yesterday, when
-/// today has no check-in yet - the streak is not broken until the
-/// day actually ends without one).
-int checkinStreak(Map<String, dynamic> all, DateTime today) {
+/// Append [entry] to [day]'s event list (build30, v2). A v1
+/// single-Map day is carried over as the list's first event -
+/// appending never discards what the old format stored.
+Future<bool> appendCheckinTo(
+    Directory dir, DateTime day, Map<String, dynamic> entry) async {
+  try {
+    final all = await loadCheckinsFrom(dir);
+    final key = checkinDayKey(day);
+    all[key] = [...checkinEventsOf(all[key]), entry];
+    await File('${dir.path}/checkins.json').writeAsString(jsonEncode(all));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> appendCheckin(DateTime day, Map<String, dynamic> entry) async {
+  try {
+    return await appendCheckinTo(await appDocsDir(), day, entry);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Remove the one event of [day] whose 'ts' equals [ts] (build30:
+/// per-event undo on the home timeline, replacing the old
+/// whole-day reset). A v1 day's single event is removable the
+/// same way. When the last event goes, the day key goes with it,
+/// so streak/month readers see a genuinely unchecked day.
+Future<bool> removeCheckinEventFrom(Directory dir, DateTime day, int? ts) async {
+  try {
+    final all = await loadCheckinsFrom(dir);
+    final key = checkinDayKey(day);
+    final events = checkinEventsOf(all[key]);
+    final kept = <Map<String, dynamic>>[];
+    var removed = false;
+    for (final e in events) {
+      if (!removed && (e['ts'] as num?)?.toInt() == ts) {
+        removed = true; // drop only the first match
+        continue;
+      }
+      kept.add(e);
+    }
+    if (!removed) return true; // nothing matched, nothing to write
+    if (kept.isEmpty) {
+      all.remove(key);
+    } else {
+      all[key] = kept;
+    }
+    await File('${dir.path}/checkins.json').writeAsString(jsonEncode(all));
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<bool> removeCheckinEvent(DateTime day, int? ts) async {
+  try {
+    return await removeCheckinEventFrom(await appDocsDir(), day, ts);
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Consecutive active days ending today (or yesterday, when
+/// today has no activity yet - the streak is not broken until
+/// the day actually ends without one). [dayKeys] is the set of
+/// active day keys (checkinDayKey form); what counts as active
+/// is the caller's merge - check-ins alone for [checkinStreak],
+/// check-ins ∪ attack-record days on the build30 home page.
+int streakFromDayKeys(Set<String> dayKeys, DateTime today) {
   var cursor = DateTime(today.year, today.month, today.day);
-  if (!all.containsKey(checkinDayKey(cursor))) {
+  if (!dayKeys.contains(checkinDayKey(cursor))) {
     cursor = cursor.subtract(const Duration(days: 1));
   }
   var n = 0;
-  while (all.containsKey(checkinDayKey(cursor))) {
+  while (dayKeys.contains(checkinDayKey(cursor))) {
     n++;
     cursor = cursor.subtract(const Duration(days: 1));
   }
   return n;
 }
 
-/// (check-ins, dizzy days) within the calendar month of [now];
-/// a dizzy day is a day checked in as mild or attack.
+/// Consecutive checked-in days ending today (or yesterday, when
+/// today has no check-in yet). A day counts when it holds at
+/// least one check-in event - the same rule for v1 and v2 data,
+/// so a format migration never moves the streak.
+int checkinStreak(Map<String, dynamic> all, DateTime today) =>
+    streakFromDayKeys(
+      {
+        for (final e in all.entries)
+          if (checkinEventsOf(e.value).isNotEmpty) e.key,
+      },
+      today,
+    );
+
+/// (check-in days, dizzy days) within the calendar month of
+/// [now]; a day counts ONCE however many events it holds
+/// (build30 v2), and it is a dizzy day when ANY of its events is
+/// mild or attack. For v1 data (one event per day) the result is
+/// identical to the pre-build30 computation.
 (int, int) checkinMonthStats(Map<String, dynamic> all, DateTime now) {
   final prefix =
       '${now.year}-${now.month.toString().padLeft(2, '0')}-';
   var total = 0, dizzy = 0;
   for (final e in all.entries) {
     if (!e.key.startsWith(prefix)) continue;
+    final events = checkinEventsOf(e.value);
+    if (events.isEmpty) continue;
     total++;
-    final st = (e.value as Map?)?['state'];
-    if (st == 'mild' || st == 'attack') dizzy++;
+    if (events.any((ev) => ev['state'] == 'mild' || ev['state'] == 'attack')) {
+      dizzy++;
+    }
   }
   return (total, dizzy);
 }

@@ -93,6 +93,9 @@ class ReportData {
 /// Assemble the report payload from the raw stores. [checkins] is
 /// the checkins.json map; dizzy days count every mild/attack day on
 /// file (all-time, matching the all-time attack list below).
+/// Build30: days may hold an event LIST (v2) instead of a single
+/// entry (v1) - a day counts once either way, and it is a dizzy
+/// day when any of its events is mild or attack.
 ReportData buildReportData({
   required List<StoredAttack> attacks,
   required Map<String, dynamic> checkins,
@@ -100,13 +103,18 @@ ReportData buildReportData({
   required List<StoredDhi> dhiResults,
 }) {
   var dizzy = 0;
-  for (final e in checkins.values) {
-    final st = (e as Map?)?['state'];
-    if (st == 'mild' || st == 'attack') dizzy++;
+  var days = 0;
+  for (final v in checkins.values) {
+    final events = checkinEventsOf(v);
+    if (events.isEmpty) continue;
+    days++;
+    if (events.any((e) => e['state'] == 'mild' || e['state'] == 'attack')) {
+      dizzy++;
+    }
   }
   return ReportData(
     attacks: attacks.where((a) => a.mode == 'attack').toList(),
-    checkinDays: checkins.length,
+    checkinDays: days,
     dizzyDays: dizzy,
     latestDhi: dhiResults.isEmpty ? null : dhiResults.first,
     dhiHistory: dhiResults,
