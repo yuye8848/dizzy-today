@@ -987,4 +987,21 @@ class SJa extends S {
 
   @override
   String get roiUnavailable => 'この記録には目のランドマークが保存されていないため、拡大できません';
+
+  @override
+  String get repTrendTitle => '最近90日の傾向';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return '直近30日の発作 $attacks30 回 · 直近90日 $attacks90 回 · 期間内のDHI記録 $dhi 件';
+  }
+
+  @override
+  String get repTrendFreq => '週ごとの発作回数';
+
+  @override
+  String get repTrendDur => '発作の持続時間';
+
+  @override
+  String get repTrendDhi => 'DHIスコア';
 }

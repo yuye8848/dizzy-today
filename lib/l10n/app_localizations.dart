@@ -1865,6 +1865,36 @@ abstract class S {
   /// In en, this message translates to:
   /// **'No eye landmarks are stored for this recording, so zoom is unavailable'**
   String get roiUnavailable;
+
+  /// No description provided for @repTrendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Trend (last 90 days)'**
+  String get repTrendTitle;
+
+  /// No description provided for @repTrendSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks in the last 30 days: {attacks30} · in the last 90 days: {attacks90} · DHI records in the window: {dhi}'**
+  String repTrendSummary(int attacks30, int attacks90, int dhi);
+
+  /// No description provided for @repTrendFreq.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks per week'**
+  String get repTrendFreq;
+
+  /// No description provided for @repTrendDur.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack duration'**
+  String get repTrendDur;
+
+  /// No description provided for @repTrendDhi.
+  ///
+  /// In en, this message translates to:
+  /// **'DHI score'**
+  String get repTrendDhi;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

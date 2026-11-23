@@ -3971,6 +3971,7 @@ class _PdfPreviewState extends State<PdfPreview> {
   List<StoredDhi> dhi = const [];
   CaptureAnalysis? repWave;
   StoredAttack? repAttack;
+  TrendData? trend;
   Uint8List? fontBytes;
 
   @override
@@ -4020,6 +4021,7 @@ class _PdfPreviewState extends State<PdfPreview> {
       fontBytes = fb;
       repWave = wave;
       repAttack = waveAttack;
+      trend = computeTrend(attacks: a, dhiHistory: d, now: DateTime.now());
       data = buildReportData(
           attacks: a, checkins: c, notes: n, dhiResults: d);
       loading = false;
@@ -4064,6 +4066,12 @@ class _PdfPreviewState extends State<PdfPreview> {
       notesTitle: s.repNotes,
       disclaimer: s.repDisclaimer,
       empty: s.repEmpty,
+      trendTitle: s.repTrendTitle,
+      trendSummary: (a30, a90, dhiN) => s.repTrendSummary(a30, a90, dhiN),
+      trendFreqLabel: s.repTrendFreq,
+      trendDurLabel: s.repTrendDur,
+      trendDhiLabel: s.repTrendDhi,
+      durationLabel: (k) => durationLabel(s, k),
       factLine: factLine,
       waveLine: waveLine,
       dhiLine: (dd) =>
@@ -4084,7 +4092,11 @@ class _PdfPreviewState extends State<PdfPreview> {
           ? null
           : DateFormat.yMMMd(locale).add_Hm().format(repAttack!.startedAt);
       final bytes = await buildReportPdf(d, _strings(s, d, locale),
-          fontBytes: fontBytes!, locale: locale, wavePng: png, waveCaption: caption);
+          fontBytes: fontBytes!,
+          locale: locale,
+          wavePng: png,
+          waveCaption: caption,
+          trend: trend);
       await Printing.sharePdf(bytes: bytes, filename: 'dizzy-today-report.pdf');
     } catch (_) {
       if (mounted) {

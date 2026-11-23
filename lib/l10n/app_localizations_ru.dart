@@ -994,4 +994,21 @@ class SRu extends S {
   @override
   String get roiUnavailable =>
       'Для этой записи не сохранены ориентиры глаз, масштаб недоступен';
+
+  @override
+  String get repTrendTitle => 'Динамика (последние 90 дней)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Приступов за 30 дней: $attacks30 · за 90 дней: $attacks90 · записей DHI за период: $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Приступов в неделю';
+
+  @override
+  String get repTrendDur => 'Длительность приступов';
+
+  @override
+  String get repTrendDhi => 'Балл DHI';
 }

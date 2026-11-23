@@ -994,4 +994,21 @@ class SFr extends S {
   @override
   String get roiUnavailable =>
       'Aucun repère oculaire enregistré pour cette vidéo ; zoom indisponible';
+
+  @override
+  String get repTrendTitle => 'Tendance (90 derniers jours)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Crises sur 30 jours : $attacks30 · sur 90 jours : $attacks90 · relevés DHI sur la période : $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Crises par semaine';
+
+  @override
+  String get repTrendDur => 'Durée des crises';
+
+  @override
+  String get repTrendDhi => 'Score DHI';
 }

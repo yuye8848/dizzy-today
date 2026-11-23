@@ -414,5 +414,10 @@
   "replayStepBack": "1フレーム戻る",
   "replayStepForward": "1フレーム進む",
   "roiZoom": "目の部分を拡大",
-  "roiUnavailable": "この記録には目のランドマークが保存されていないため、拡大できません"
+  "roiUnavailable": "この記録には目のランドマークが保存されていないため、拡大できません",
+  "repTrendTitle": "最近90日の傾向",
+  "repTrendSummary": "直近30日の発作 {attacks30} 回 · 直近90日 {attacks90} 回 · 期間内のDHI記録 {dhi} 件",
+  "repTrendFreq": "週ごとの発作回数",
+  "repTrendDur": "発作の持続時間",
+  "repTrendDhi": "DHIスコア"
 }

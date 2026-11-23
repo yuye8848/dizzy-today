@@ -993,4 +993,21 @@ class SEn extends S {
   @override
   String get roiUnavailable =>
       'No eye landmarks are stored for this recording, so zoom is unavailable';
+
+  @override
+  String get repTrendTitle => 'Trend (last 90 days)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Attacks in the last 30 days: $attacks30 · in the last 90 days: $attacks90 · DHI records in the window: $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Attacks per week';
+
+  @override
+  String get repTrendDur => 'Attack duration';
+
+  @override
+  String get repTrendDhi => 'DHI score';
 }

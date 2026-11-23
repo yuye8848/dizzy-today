@@ -994,4 +994,21 @@ class SPt extends S {
   @override
   String get roiUnavailable =>
       'Não há marcos oculares salvos para esta gravação; o zoom está indisponível';
+
+  @override
+  String get repTrendTitle => 'Tendência (últimos 90 dias)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Crises nos últimos 30 dias: $attacks30 · nos últimos 90 dias: $attacks90 · registros DHI no período: $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Crises por semana';
+
+  @override
+  String get repTrendDur => 'Duração das crises';
+
+  @override
+  String get repTrendDhi => 'Pontuação DHI';
 }

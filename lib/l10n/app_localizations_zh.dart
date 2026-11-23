@@ -950,6 +950,23 @@ class SZh extends S {
 
   @override
   String get roiUnavailable => '这条记录没有保存眼部关键点，无法放大';
+
+  @override
+  String get repTrendTitle => '近 90 天趋势';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return '近 30 天发作 $attacks30 次 · 近 90 天发作 $attacks90 次 · 窗口内 DHI 记录 $dhi 份';
+  }
+
+  @override
+  String get repTrendFreq => '每周发作次数';
+
+  @override
+  String get repTrendDur => '发作持续时间';
+
+  @override
+  String get repTrendDhi => 'DHI 评分';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1897,4 +1914,21 @@ class SZhHant extends SZh {
 
   @override
   String get roiUnavailable => '這條記錄沒有保存眼部關鍵點，無法放大';
+
+  @override
+  String get repTrendTitle => '近 90 天趨勢';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return '近 30 天發作 $attacks30 次 · 近 90 天發作 $attacks90 次 · 窗口內 DHI 記錄 $dhi 份';
+  }
+
+  @override
+  String get repTrendFreq => '每週發作次數';
+
+  @override
+  String get repTrendDur => '發作持續時間';
+
+  @override
+  String get repTrendDhi => 'DHI 評分';
 }

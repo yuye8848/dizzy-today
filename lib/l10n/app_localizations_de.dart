@@ -994,4 +994,21 @@ class SDe extends S {
   @override
   String get roiUnavailable =>
       'Für diese Aufnahme sind keine Augen-Landmarken gespeichert – Zoom nicht verfügbar';
+
+  @override
+  String get repTrendTitle => 'Trend (letzte 90 Tage)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Anfälle in den letzten 30 Tagen: $attacks30 · in den letzten 90 Tagen: $attacks90 · DHI-Einträge im Zeitraum: $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Anfälle pro Woche';
+
+  @override
+  String get repTrendDur => 'Anfallsdauer';
+
+  @override
+  String get repTrendDhi => 'DHI-Wert';
 }

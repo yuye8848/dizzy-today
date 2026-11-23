@@ -567,5 +567,17 @@
   "replayStepBack": "Back one frame",
   "replayStepForward": "Forward one frame",
   "roiZoom": "Eye-area zoom",
-  "roiUnavailable": "No eye landmarks are stored for this recording, so zoom is unavailable"
+  "roiUnavailable": "No eye landmarks are stored for this recording, so zoom is unavailable",
+  "repTrendTitle": "Trend (last 90 days)",
+  "repTrendSummary": "Attacks in the last 30 days: {attacks30} · in the last 90 days: {attacks90} · DHI records in the window: {dhi}",
+  "@repTrendSummary": {
+    "placeholders": {
+      "attacks30": {"type": "int"},
+      "attacks90": {"type": "int"},
+      "dhi": {"type": "int"}
+    }
+  },
+  "repTrendFreq": "Attacks per week",
+  "repTrendDur": "Attack duration",
+  "repTrendDhi": "DHI score"
 }

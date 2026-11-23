@@ -994,4 +994,21 @@ class SEs extends S {
   @override
   String get roiUnavailable =>
       'No hay puntos oculares guardados para esta grabación; el zoom no está disponible';
+
+  @override
+  String get repTrendTitle => 'Tendencia (últimos 90 días)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Crisis en los últimos 30 días: $attacks30 · en los últimos 90 días: $attacks90 · registros DHI en el periodo: $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Crisis por semana';
+
+  @override
+  String get repTrendDur => 'Duración de las crisis';
+
+  @override
+  String get repTrendDhi => 'Puntuación DHI';
 }

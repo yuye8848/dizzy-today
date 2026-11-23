@@ -987,4 +987,21 @@ class SKo extends S {
 
   @override
   String get roiUnavailable => '이 기록에는 눈 랜드마크가 저장되어 있지 않아 확대할 수 없습니다';
+
+  @override
+  String get repTrendTitle => '최근 90일 추세';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return '최근 30일 발작 $attacks30회 · 최근 90일 $attacks90회 · 기간 내 DHI 기록 $dhi건';
+  }
+
+  @override
+  String get repTrendFreq => '주별 발작 횟수';
+
+  @override
+  String get repTrendDur => '발작 지속 시간';
+
+  @override
+  String get repTrendDhi => 'DHI 점수';
 }

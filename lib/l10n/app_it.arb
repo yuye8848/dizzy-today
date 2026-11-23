@@ -414,5 +414,10 @@
   "replayStepBack": "Un fotogramma indietro",
   "replayStepForward": "Un fotogramma avanti",
   "roiZoom": "Zoom sulla zona degli occhi",
-  "roiUnavailable": "Per questa registrazione non sono salvati punti degli occhi; zoom non disponibile"
+  "roiUnavailable": "Per questa registrazione non sono salvati punti degli occhi; zoom non disponibile",
+  "repTrendTitle": "Andamento (ultimi 90 giorni)",
+  "repTrendSummary": "Crisi negli ultimi 30 giorni: {attacks30} · negli ultimi 90 giorni: {attacks90} · registrazioni DHI nel periodo: {dhi}",
+  "repTrendFreq": "Crisi per settimana",
+  "repTrendDur": "Durata delle crisi",
+  "repTrendDhi": "Punteggio DHI"
 }

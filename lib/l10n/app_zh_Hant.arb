@@ -341,5 +341,10 @@
   "replayStepBack": "後退一幀",
   "replayStepForward": "前進一幀",
   "roiZoom": "眼部放大",
-  "roiUnavailable": "這條記錄沒有保存眼部關鍵點，無法放大"
+  "roiUnavailable": "這條記錄沒有保存眼部關鍵點，無法放大",
+  "repTrendTitle": "近 90 天趨勢",
+  "repTrendSummary": "近 30 天發作 {attacks30} 次 · 近 90 天發作 {attacks90} 次 · 窗口內 DHI 記錄 {dhi} 份",
+  "repTrendFreq": "每週發作次數",
+  "repTrendDur": "發作持續時間",
+  "repTrendDhi": "DHI 評分"
 }

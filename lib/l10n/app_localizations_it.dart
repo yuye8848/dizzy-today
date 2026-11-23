@@ -994,4 +994,21 @@ class SIt extends S {
   @override
   String get roiUnavailable =>
       'Per questa registrazione non sono salvati punti degli occhi; zoom non disponibile';
+
+  @override
+  String get repTrendTitle => 'Andamento (ultimi 90 giorni)';
+
+  @override
+  String repTrendSummary(int attacks30, int attacks90, int dhi) {
+    return 'Crisi negli ultimi 30 giorni: $attacks30 · negli ultimi 90 giorni: $attacks90 · registrazioni DHI nel periodo: $dhi';
+  }
+
+  @override
+  String get repTrendFreq => 'Crisi per settimana';
+
+  @override
+  String get repTrendDur => 'Durata delle crisi';
+
+  @override
+  String get repTrendDhi => 'Punteggio DHI';
 }
