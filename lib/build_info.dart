@@ -3,4 +3,4 @@
 // the guard compares this constant against the value it stored on
 // the previous launch to detect a version change (auto-backup,
 // item D) without depending on a platform package-info channel.
-const int kAppBuild = 31;
+const int kAppBuild = 32;
