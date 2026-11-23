@@ -436,5 +436,13 @@
   "repTrendFreq": "Приступов в неделю",
   "repTrendDur": "Длительность приступов",
   "repTrendDhi": "Балл DHI",
-  "repCompareTitle": "Фон и приступ: волны (один масштаб)"
+  "repCompareTitle": "Фон и приступ: волны (один масштаб)",
+  "attackRecordStart": "Приступ — начать запись",
+  "todayTimeline": "Хронология за сегодня",
+  "todayNoEvents": "Записей за сегодня пока нет",
+  "todaySummaryAttacks": "Приступов сегодня: {count}",
+  "todaySummaryLast": "последний {time}",
+  "todaySummaryCurrent": "Сейчас: {state}",
+  "undoCheckin": "Отменить",
+  "timelineAttackRecord": "Запись приступа"
 }

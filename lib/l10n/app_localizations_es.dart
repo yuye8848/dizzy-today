@@ -1065,4 +1065,34 @@ class SEs extends S {
   @override
   String get repCompareTitle =>
       'Línea base y crisis: forma de onda (misma escala)';
+
+  @override
+  String get attackRecordStart => 'Crisis: empezar a grabar';
+
+  @override
+  String get todayTimeline => 'Cronología de hoy';
+
+  @override
+  String get todayNoEvents => 'Aún no hay registros hoy';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Crisis hoy: $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'última $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Ahora: $state';
+  }
+
+  @override
+  String get undoCheckin => 'Deshacer';
+
+  @override
+  String get timelineAttackRecord => 'Registro de crisis';
 }

@@ -595,13 +595,48 @@
   "repTrendSummary": "Attacks in the last 30 days: {attacks30} · in the last 90 days: {attacks90} · DHI records in the window: {dhi}",
   "@repTrendSummary": {
     "placeholders": {
-      "attacks30": {"type": "int"},
-      "attacks90": {"type": "int"},
-      "dhi": {"type": "int"}
+      "attacks30": {
+        "type": "int"
+      },
+      "attacks90": {
+        "type": "int"
+      },
+      "dhi": {
+        "type": "int"
+      }
     }
   },
   "repTrendFreq": "Attacks per week",
   "repTrendDur": "Attack duration",
   "repTrendDhi": "DHI score",
-  "repCompareTitle": "Baseline vs attack waveform (same scale)"
+  "repCompareTitle": "Baseline vs attack waveform (same scale)",
+  "attackRecordStart": "Attack — start recording",
+  "todayTimeline": "Today's timeline",
+  "todayNoEvents": "Nothing recorded yet today",
+  "todaySummaryAttacks": "Attacks today: {count}",
+  "@todaySummaryAttacks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "todaySummaryLast": "latest {time}",
+  "@todaySummaryLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "todaySummaryCurrent": "Now: {state}",
+  "@todaySummaryCurrent": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      }
+    }
+  },
+  "undoCheckin": "Undo",
+  "timelineAttackRecord": "Attack record"
 }

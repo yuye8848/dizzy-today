@@ -1064,4 +1064,34 @@ class SIt extends S {
 
   @override
   String get repCompareTitle => 'Basale e crisi: tracciati (stessa scala)';
+
+  @override
+  String get attackRecordStart => 'Attacco: avvia registrazione';
+
+  @override
+  String get todayTimeline => 'Cronologia di oggi';
+
+  @override
+  String get todayNoEvents => 'Ancora nessuna registrazione oggi';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Attacchi oggi: $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'ultimo $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Ora: $state';
+  }
+
+  @override
+  String get undoCheckin => 'Annulla';
+
+  @override
+  String get timelineAttackRecord => 'Registrazione attacco';
 }

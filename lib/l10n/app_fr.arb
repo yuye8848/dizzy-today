@@ -436,5 +436,13 @@
   "repTrendFreq": "Crises par semaine",
   "repTrendDur": "Durée des crises",
   "repTrendDhi": "Score DHI",
-  "repCompareTitle": "Référence et crise : tracés (même échelle)"
+  "repCompareTitle": "Référence et crise : tracés (même échelle)",
+  "attackRecordStart": "Crise : démarrer l'enregistrement",
+  "todayTimeline": "Chronologie du jour",
+  "todayNoEvents": "Aucun enregistrement aujourd'hui",
+  "todaySummaryAttacks": "Crises aujourd'hui : {count}",
+  "todaySummaryLast": "dernière {time}",
+  "todaySummaryCurrent": "Actuel : {state}",
+  "undoCheckin": "Annuler",
+  "timelineAttackRecord": "Enregistrement de crise"
 }

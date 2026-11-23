@@ -1063,4 +1063,34 @@ class SEn extends S {
 
   @override
   String get repCompareTitle => 'Baseline vs attack waveform (same scale)';
+
+  @override
+  String get attackRecordStart => 'Attack — start recording';
+
+  @override
+  String get todayTimeline => 'Today\'s timeline';
+
+  @override
+  String get todayNoEvents => 'Nothing recorded yet today';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Attacks today: $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'latest $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Now: $state';
+  }
+
+  @override
+  String get undoCheckin => 'Undo';
+
+  @override
+  String get timelineAttackRecord => 'Attack record';
 }

@@ -1057,4 +1057,34 @@ class SKo extends S {
 
   @override
   String get repCompareTitle => '기준선과 발작 파형 비교 (동일 축척)';
+
+  @override
+  String get attackRecordStart => '발작 시작, 녹화 시작';
+
+  @override
+  String get todayTimeline => '오늘의 타임라인';
+
+  @override
+  String get todayNoEvents => '오늘은 아직 기록이 없습니다';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return '오늘 발작 $count회';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return '최근 $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return '현재: $state';
+  }
+
+  @override
+  String get undoCheckin => '취소';
+
+  @override
+  String get timelineAttackRecord => '발작 기록';
 }

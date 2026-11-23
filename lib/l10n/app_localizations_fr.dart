@@ -1064,4 +1064,34 @@ class SFr extends S {
 
   @override
   String get repCompareTitle => 'Référence et crise : tracés (même échelle)';
+
+  @override
+  String get attackRecordStart => 'Crise : démarrer l\'enregistrement';
+
+  @override
+  String get todayTimeline => 'Chronologie du jour';
+
+  @override
+  String get todayNoEvents => 'Aucun enregistrement aujourd\'hui';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Crises aujourd\'hui : $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'dernière $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Actuel : $state';
+  }
+
+  @override
+  String get undoCheckin => 'Annuler';
+
+  @override
+  String get timelineAttackRecord => 'Enregistrement de crise';
 }

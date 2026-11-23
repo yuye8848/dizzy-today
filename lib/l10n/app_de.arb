@@ -436,5 +436,13 @@
   "repTrendFreq": "Anfälle pro Woche",
   "repTrendDur": "Anfallsdauer",
   "repTrendDhi": "DHI-Wert",
-  "repCompareTitle": "Basislinie und Anfall: Wellenform (gleiche Skala)"
+  "repCompareTitle": "Basislinie und Anfall: Wellenform (gleiche Skala)",
+  "attackRecordStart": "Anfall — Aufnahme starten",
+  "todayTimeline": "Heutiger Verlauf",
+  "todayNoEvents": "Heute noch keine Einträge",
+  "todaySummaryAttacks": "Anfälle heute: {count}",
+  "todaySummaryLast": "zuletzt {time}",
+  "todaySummaryCurrent": "Aktuell: {state}",
+  "undoCheckin": "Rückgängig",
+  "timelineAttackRecord": "Anfallsaufzeichnung"
 }

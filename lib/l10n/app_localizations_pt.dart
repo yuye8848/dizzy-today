@@ -1065,4 +1065,34 @@ class SPt extends S {
   @override
   String get repCompareTitle =>
       'Linha de base e crise: formas de onda (mesma escala)';
+
+  @override
+  String get attackRecordStart => 'Crise — iniciar gravação';
+
+  @override
+  String get todayTimeline => 'Linha do tempo de hoje';
+
+  @override
+  String get todayNoEvents => 'Ainda sem registros hoje';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Crises hoje: $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'mais recente $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Agora: $state';
+  }
+
+  @override
+  String get undoCheckin => 'Desfazer';
+
+  @override
+  String get timelineAttackRecord => 'Registro de crise';
 }

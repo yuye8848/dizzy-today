@@ -1064,4 +1064,34 @@ class SRu extends S {
 
   @override
   String get repCompareTitle => 'Фон и приступ: волны (один масштаб)';
+
+  @override
+  String get attackRecordStart => 'Приступ — начать запись';
+
+  @override
+  String get todayTimeline => 'Хронология за сегодня';
+
+  @override
+  String get todayNoEvents => 'Записей за сегодня пока нет';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Приступов сегодня: $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'последний $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Сейчас: $state';
+  }
+
+  @override
+  String get undoCheckin => 'Отменить';
+
+  @override
+  String get timelineAttackRecord => 'Запись приступа';
 }

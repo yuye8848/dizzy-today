@@ -436,5 +436,13 @@
   "repTrendFreq": "週ごとの発作回数",
   "repTrendDur": "発作の持続時間",
   "repTrendDhi": "DHIスコア",
-  "repCompareTitle": "ベースラインと発作の波形比較（同スケール）"
+  "repCompareTitle": "ベースラインと発作の波形比較（同スケール）",
+  "attackRecordStart": "発作した、録画を開始",
+  "todayTimeline": "今日のタイムライン",
+  "todayNoEvents": "今日はまだ記録がありません",
+  "todaySummaryAttacks": "今日の発作 {count} 回",
+  "todaySummaryLast": "最近 {time}",
+  "todaySummaryCurrent": "現在：{state}",
+  "undoCheckin": "元に戻す",
+  "timelineAttackRecord": "発作の記録"
 }

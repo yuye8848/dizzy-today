@@ -1065,4 +1065,34 @@ class SDe extends S {
   @override
   String get repCompareTitle =>
       'Basislinie und Anfall: Wellenform (gleiche Skala)';
+
+  @override
+  String get attackRecordStart => 'Anfall — Aufnahme starten';
+
+  @override
+  String get todayTimeline => 'Heutiger Verlauf';
+
+  @override
+  String get todayNoEvents => 'Heute noch keine Einträge';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return 'Anfälle heute: $count';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return 'zuletzt $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return 'Aktuell: $state';
+  }
+
+  @override
+  String get undoCheckin => 'Rückgängig';
+
+  @override
+  String get timelineAttackRecord => 'Anfallsaufzeichnung';
 }

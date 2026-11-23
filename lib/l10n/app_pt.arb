@@ -436,5 +436,13 @@
   "repTrendFreq": "Crises por semana",
   "repTrendDur": "Duração das crises",
   "repTrendDhi": "Pontuação DHI",
-  "repCompareTitle": "Linha de base e crise: formas de onda (mesma escala)"
+  "repCompareTitle": "Linha de base e crise: formas de onda (mesma escala)",
+  "attackRecordStart": "Crise — iniciar gravação",
+  "todayTimeline": "Linha do tempo de hoje",
+  "todayNoEvents": "Ainda sem registros hoje",
+  "todaySummaryAttacks": "Crises hoje: {count}",
+  "todaySummaryLast": "mais recente {time}",
+  "todaySummaryCurrent": "Agora: {state}",
+  "undoCheckin": "Desfazer",
+  "timelineAttackRecord": "Registro de crise"
 }

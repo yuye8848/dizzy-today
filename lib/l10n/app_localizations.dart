@@ -1997,6 +1997,54 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Baseline vs attack waveform (same scale)'**
   String get repCompareTitle;
+
+  /// No description provided for @attackRecordStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack — start recording'**
+  String get attackRecordStart;
+
+  /// No description provided for @todayTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s timeline'**
+  String get todayTimeline;
+
+  /// No description provided for @todayNoEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded yet today'**
+  String get todayNoEvents;
+
+  /// No description provided for @todaySummaryAttacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Attacks today: {count}'**
+  String todaySummaryAttacks(int count);
+
+  /// No description provided for @todaySummaryLast.
+  ///
+  /// In en, this message translates to:
+  /// **'latest {time}'**
+  String todaySummaryLast(String time);
+
+  /// No description provided for @todaySummaryCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Now: {state}'**
+  String todaySummaryCurrent(String state);
+
+  /// No description provided for @undoCheckin.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undoCheckin;
+
+  /// No description provided for @timelineAttackRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Attack record'**
+  String get timelineAttackRecord;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

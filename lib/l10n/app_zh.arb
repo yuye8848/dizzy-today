@@ -363,5 +363,13 @@
   "repTrendFreq": "每周发作次数",
   "repTrendDur": "发作持续时间",
   "repTrendDhi": "DHI 评分",
-  "repCompareTitle": "基线与发作波形对比（同尺度）"
+  "repCompareTitle": "基线与发作波形对比（同尺度）",
+  "attackRecordStart": "发作了，开始录制",
+  "todayTimeline": "今日时间线",
+  "todayNoEvents": "今天还没有记录",
+  "todaySummaryAttacks": "今天发作 {count} 次",
+  "todaySummaryLast": "最近一次 {time}",
+  "todaySummaryCurrent": "当前：{state}",
+  "undoCheckin": "撤销",
+  "timelineAttackRecord": "发作记录"
 }

@@ -1020,6 +1020,36 @@ class SZh extends S {
 
   @override
   String get repCompareTitle => '基线与发作波形对比（同尺度）';
+
+  @override
+  String get attackRecordStart => '发作了，开始录制';
+
+  @override
+  String get todayTimeline => '今日时间线';
+
+  @override
+  String get todayNoEvents => '今天还没有记录';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return '今天发作 $count 次';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return '最近一次 $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return '当前：$state';
+  }
+
+  @override
+  String get undoCheckin => '撤销';
+
+  @override
+  String get timelineAttackRecord => '发作记录';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -2037,4 +2067,34 @@ class SZhHant extends SZh {
 
   @override
   String get repCompareTitle => '基線與發作波形對比（同尺度）';
+
+  @override
+  String get attackRecordStart => '發作了，開始錄製';
+
+  @override
+  String get todayTimeline => '今日時間線';
+
+  @override
+  String get todayNoEvents => '今天還沒有記錄';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return '今天發作 $count 次';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return '最近一次 $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return '目前：$state';
+  }
+
+  @override
+  String get undoCheckin => '撤銷';
+
+  @override
+  String get timelineAttackRecord => '發作記錄';
 }

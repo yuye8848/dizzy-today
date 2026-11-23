@@ -1057,4 +1057,34 @@ class SJa extends S {
 
   @override
   String get repCompareTitle => 'ベースラインと発作の波形比較（同スケール）';
+
+  @override
+  String get attackRecordStart => '発作した、録画を開始';
+
+  @override
+  String get todayTimeline => '今日のタイムライン';
+
+  @override
+  String get todayNoEvents => '今日はまだ記録がありません';
+
+  @override
+  String todaySummaryAttacks(int count) {
+    return '今日の発作 $count 回';
+  }
+
+  @override
+  String todaySummaryLast(String time) {
+    return '最近 $time';
+  }
+
+  @override
+  String todaySummaryCurrent(String state) {
+    return '現在：$state';
+  }
+
+  @override
+  String get undoCheckin => '元に戻す';
+
+  @override
+  String get timelineAttackRecord => '発作の記録';
 }
