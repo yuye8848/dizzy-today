@@ -895,6 +895,44 @@ class SRu extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Удалить запись';
+
+  @override
+  String get recordDeleteTitle => 'Удалить эту запись?';
+
+  @override
+  String get recordDeleteBody =>
+      'Видео и все данные этой записи будут удалены навсегда. Это действие нельзя отменить.';
+
+  @override
+  String get recordDeleteConfirm => 'Удалить';
+
+  @override
+  String get recordCancel => 'Отмена';
+
+  @override
+  String get recordDeleted => 'Запись удалена';
+
+  @override
+  String get recordDeleteFailed => 'Не удалось удалить эту запись.';
+
+  @override
+  String get recordRemarkEdit => 'Изменить заметку';
+
+  @override
+  String get recordRemarkAdd => 'Добавить заметку';
+
+  @override
+  String get recordRemarkTitle => 'Заметка записи';
+
+  @override
+  String get recordRemarkHint =>
+      'Заметка об этой записи (хранится только на этом устройстве; никогда не попадает в отчёт для врача)';
+
+  @override
+  String get recordRemarkClear => 'Очистить';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

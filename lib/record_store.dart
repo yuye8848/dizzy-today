@@ -41,6 +41,13 @@ class StoredAttack {
   final String qcCode; // good | marginal | poor
   final String? videoPath;
   final Map<String, dynamic>? waveSummary; // gate/tri_display/beats/fps/sigma/frames
+  // Build32 (item B): the user's free-text remark for this
+  // record, stored in the meta itself. Deliberately NOT part
+  // of any report projection - like the free notebook, a remark
+  // stays out of the doctor PDF (build32 ships it as never
+  // included; the notebook's tick-to-include policy is not
+  // extended to remarks).
+  final String remark;
 
   const StoredAttack({
     required this.stamp,
@@ -55,6 +62,7 @@ class StoredAttack {
     this.qcCode = 'marginal',
     this.videoPath,
     this.waveSummary,
+    this.remark = '',
   });
 
   StoredAttack copyWith({
@@ -63,6 +71,7 @@ class StoredAttack {
     List<String>? symptomKeys,
     int? severity,
     Map<String, dynamic>? waveSummary,
+    String? remark,
   }) =>
       StoredAttack(
         stamp: stamp,
@@ -77,6 +86,7 @@ class StoredAttack {
         qcCode: qcCode,
         videoPath: videoPath,
         waveSummary: waveSummary ?? this.waveSummary,
+        remark: remark ?? this.remark,
       );
 
   /// Display label in the demo data's format, e.g. "Nov 12, 07:15"
@@ -138,6 +148,7 @@ class StoredAttack {
         'qc': qcCode,
         'video': videoPath,
         'wave': waveSummary,
+        'remark': remark,
       };
 
   factory StoredAttack.fromJson(Map<String, dynamic> j) => StoredAttack(
@@ -156,6 +167,7 @@ class StoredAttack {
         qcCode: j['qc'] as String? ?? 'marginal',
         videoPath: j['video'] as String?,
         waveSummary: (j['wave'] as Map?)?.cast<String, dynamic>(),
+        remark: j['remark'] as String? ?? '',
       );
 }
 
@@ -521,8 +533,10 @@ Future<void> saveMetaTo(Directory dir, StoredAttack r) async {
 /// Delete one record's meta by stamp. This exists ONLY for the
 /// record page's retake path (build24 item F): a take the user
 /// explicitly discards must take its 'recording' draft with it.
-/// Nothing else calls this - the archive has no delete affordance
-/// and user records are never removed programmatically.
+/// (The archive's user-facing delete - build32 item B - removes
+/// the whole file set via [deleteRecordFilesFrom]; this stays
+/// the meta-only primitive for a take that may not have any
+/// other files yet.)
 Future<bool> deleteMetaByStamp(int stamp) async {
   try {
     final dir = await mediaProtoDir();
@@ -537,6 +551,45 @@ Future<bool> deleteMetaFrom(Directory dir, int stamp) async {
     final f = File('${dir.path}/$stamp.meta.json');
     if (await f.exists()) await f.delete();
     return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// The file extensions that make up one record, stem + ext:
+/// the video and its three sidecars. Deleting a record means
+/// deleting this whole set - a leftover sidecar would
+/// resurrect the record as an orphan on the next load.
+const List<String> recordFileExtensions = [
+  '.mp4',
+  '.gyro.json',
+  '.wave.json',
+  '.meta.json',
+];
+
+/// Delete a record's whole file set from [dir] (build32,
+/// item B: the archive's user-initiated delete). Missing files
+/// are fine (a draft may never have gained a video); a file
+/// that exists but cannot be deleted fails the whole call, so
+/// the UI never reports a deletion that left files behind.
+/// Returns true when the set is gone.
+Future<bool> deleteRecordFilesFrom(Directory dir, int stamp) async {
+  var ok = true;
+  for (final ext in recordFileExtensions) {
+    final f = File('${dir.path}/$stamp$ext');
+    try {
+      if (await f.exists()) await f.delete();
+    } catch (_) {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+Future<bool> deleteRecordFiles(int stamp) async {
+  try {
+    final dir = await mediaProtoDir();
+    return await deleteRecordFilesFrom(dir, stamp);
   } catch (_) {
     return false;
   }

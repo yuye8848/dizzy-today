@@ -888,6 +888,42 @@ class SJa extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => '記録を削除';
+
+  @override
+  String get recordDeleteTitle => 'この記録を削除しますか？';
+
+  @override
+  String get recordDeleteBody => 'この記録の動画とすべてのデータが完全に削除されます。元に戻すことはできません。';
+
+  @override
+  String get recordDeleteConfirm => '削除';
+
+  @override
+  String get recordCancel => 'キャンセル';
+
+  @override
+  String get recordDeleted => '記録を削除しました';
+
+  @override
+  String get recordDeleteFailed => 'この記録を削除できませんでした。';
+
+  @override
+  String get recordRemarkEdit => 'メモを編集';
+
+  @override
+  String get recordRemarkAdd => 'メモを追加';
+
+  @override
+  String get recordRemarkTitle => '記録のメモ';
+
+  @override
+  String get recordRemarkHint => 'この記録についてのメモ（この端末内にのみ保存され、医師向けレポートには入りません）';
+
+  @override
+  String get recordRemarkClear => 'クリア';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

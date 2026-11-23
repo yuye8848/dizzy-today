@@ -197,6 +197,28 @@ Future<void> dismissPlungeAlarm() async {
   } catch (_) {}
 }
 
+/// A record the USER deleted on purpose (build32, item B) must
+/// never read as a plunge at the next launch: the sentinel
+/// count steps down with each user deletion, so the guard's
+/// next comparison starts from the post-deletion census.
+/// Without this, deleting half the archive by hand would latch
+/// the data-loss alarm on the next cold start - the alarm
+/// exists for losses the user did NOT choose. Split into an
+/// injectable core for tests, like the guard itself.
+Future<void> noteUserRecordDeletionIn(SharedPreferences prefs) async {
+  final last = prefs.getInt(_kLastCount);
+  if (last != null && last > 0) {
+    await prefs.setInt(_kLastCount, last - 1);
+  }
+}
+
+Future<void> noteUserRecordDeletion() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await noteUserRecordDeletionIn(prefs);
+  } catch (_) {}
+}
+
 /// Every file the one-tap export carries: the root JSON stores and
 /// ALL record files, videos included - after a plunge, what remains
 /// is exported whole, not indexed subsets.

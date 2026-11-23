@@ -895,6 +895,45 @@ class SFr extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Supprimer l\'enregistrement';
+
+  @override
+  String get recordDeleteTitle => 'Supprimer cet enregistrement ?';
+
+  @override
+  String get recordDeleteBody =>
+      'La vidéo et toutes les données de cet enregistrement seront définitivement supprimées. Cette action est irréversible.';
+
+  @override
+  String get recordDeleteConfirm => 'Supprimer';
+
+  @override
+  String get recordCancel => 'Annuler';
+
+  @override
+  String get recordDeleted => 'Enregistrement supprimé';
+
+  @override
+  String get recordDeleteFailed =>
+      'Impossible de supprimer cet enregistrement.';
+
+  @override
+  String get recordRemarkEdit => 'Modifier la remarque';
+
+  @override
+  String get recordRemarkAdd => 'Ajouter une remarque';
+
+  @override
+  String get recordRemarkTitle => 'Remarque de l\'enregistrement';
+
+  @override
+  String get recordRemarkHint =>
+      'Une note sur cet enregistrement (conservée uniquement sur cet appareil ; jamais dans le rapport médical)';
+
+  @override
+  String get recordRemarkClear => 'Effacer';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

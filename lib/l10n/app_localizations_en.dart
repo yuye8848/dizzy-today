@@ -893,6 +893,44 @@ class SEn extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Delete record';
+
+  @override
+  String get recordDeleteTitle => 'Delete this record?';
+
+  @override
+  String get recordDeleteBody =>
+      'The video and all data for this record will be permanently deleted. This cannot be undone.';
+
+  @override
+  String get recordDeleteConfirm => 'Delete';
+
+  @override
+  String get recordCancel => 'Cancel';
+
+  @override
+  String get recordDeleted => 'Record deleted';
+
+  @override
+  String get recordDeleteFailed => 'Could not delete this record.';
+
+  @override
+  String get recordRemarkEdit => 'Edit remark';
+
+  @override
+  String get recordRemarkAdd => 'Add remark';
+
+  @override
+  String get recordRemarkTitle => 'Record remark';
+
+  @override
+  String get recordRemarkHint =>
+      'A note about this record (kept on this device only; never included in the doctor report)';
+
+  @override
+  String get recordRemarkClear => 'Clear';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

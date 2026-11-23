@@ -895,6 +895,45 @@ class SDe extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Datensatz löschen';
+
+  @override
+  String get recordDeleteTitle => 'Diesen Datensatz löschen?';
+
+  @override
+  String get recordDeleteBody =>
+      'Video und alle Daten dieses Datensatzes werden endgültig gelöscht. Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get recordDeleteConfirm => 'Löschen';
+
+  @override
+  String get recordCancel => 'Abbrechen';
+
+  @override
+  String get recordDeleted => 'Datensatz gelöscht';
+
+  @override
+  String get recordDeleteFailed =>
+      'Der Datensatz konnte nicht gelöscht werden.';
+
+  @override
+  String get recordRemarkEdit => 'Anmerkung bearbeiten';
+
+  @override
+  String get recordRemarkAdd => 'Anmerkung hinzufügen';
+
+  @override
+  String get recordRemarkTitle => 'Anmerkung zum Datensatz';
+
+  @override
+  String get recordRemarkHint =>
+      'Eine Notiz zu diesem Datensatz (bleibt nur auf diesem Gerät; nie im Arztbericht)';
+
+  @override
+  String get recordRemarkClear => 'Leeren';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

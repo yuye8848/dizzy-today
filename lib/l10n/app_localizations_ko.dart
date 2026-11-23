@@ -888,6 +888,43 @@ class SKo extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => '기록 삭제';
+
+  @override
+  String get recordDeleteTitle => '이 기록을 삭제할까요?';
+
+  @override
+  String get recordDeleteBody => '이 기록의 동영상과 모든 데이터가 영구적으로 삭제됩니다. 되돌릴 수 없습니다.';
+
+  @override
+  String get recordDeleteConfirm => '삭제';
+
+  @override
+  String get recordCancel => '취소';
+
+  @override
+  String get recordDeleted => '기록이 삭제되었습니다';
+
+  @override
+  String get recordDeleteFailed => '이 기록을 삭제할 수 없습니다.';
+
+  @override
+  String get recordRemarkEdit => '메모 편집';
+
+  @override
+  String get recordRemarkAdd => '메모 추가';
+
+  @override
+  String get recordRemarkTitle => '기록 메모';
+
+  @override
+  String get recordRemarkHint =>
+      '이 기록에 대한 메모(이 기기에만 저장되며 의사 보고서에는 절대 포함되지 않습니다)';
+
+  @override
+  String get recordRemarkClear => '지우기';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

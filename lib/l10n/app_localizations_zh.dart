@@ -856,6 +856,42 @@ class SZh extends S {
   String get saveFailed => '保存失败，请重试';
 
   @override
+  String get recordDelete => '删除记录';
+
+  @override
+  String get recordDeleteTitle => '删除这条记录？';
+
+  @override
+  String get recordDeleteBody => '这条记录的视频和全部数据将被永久删除，无法恢复。';
+
+  @override
+  String get recordDeleteConfirm => '删除';
+
+  @override
+  String get recordCancel => '取消';
+
+  @override
+  String get recordDeleted => '记录已删除';
+
+  @override
+  String get recordDeleteFailed => '删除失败，这条记录未能删除。';
+
+  @override
+  String get recordRemarkEdit => '编辑备注';
+
+  @override
+  String get recordRemarkAdd => '添加备注';
+
+  @override
+  String get recordRemarkTitle => '记录备注';
+
+  @override
+  String get recordRemarkHint => '给这条记录写点备注（只存本机，永不进入医生报告）';
+
+  @override
+  String get recordRemarkClear => '清空';
+
+  @override
   String get baselineTitlePlain => '基线录制';
 
   @override
@@ -1916,6 +1952,42 @@ class SZhHant extends SZh {
 
   @override
   String get saveFailed => '保存失敗，請重試';
+
+  @override
+  String get recordDelete => '刪除記錄';
+
+  @override
+  String get recordDeleteTitle => '刪除這條記錄？';
+
+  @override
+  String get recordDeleteBody => '這條記錄的影片和全部資料將被永久刪除，無法復原。';
+
+  @override
+  String get recordDeleteConfirm => '刪除';
+
+  @override
+  String get recordCancel => '取消';
+
+  @override
+  String get recordDeleted => '記錄已刪除';
+
+  @override
+  String get recordDeleteFailed => '刪除失敗，這條記錄未能刪除。';
+
+  @override
+  String get recordRemarkEdit => '編輯備註';
+
+  @override
+  String get recordRemarkAdd => '新增備註';
+
+  @override
+  String get recordRemarkTitle => '記錄備註';
+
+  @override
+  String get recordRemarkHint => '給這條記錄寫點備註（只存本機，永不進入醫生報告）';
+
+  @override
+  String get recordRemarkClear => '清空';
 
   @override
   String get baselineTitlePlain => '基線錄製';

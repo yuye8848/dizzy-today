@@ -3199,6 +3199,186 @@ Widget severityDots(int sev) {
   );
 }
 
+/// Build32 (item B): the remark editor dialog. Owns its text
+/// controller; pops with ('save', text) or ('clear', ''), or
+/// null on cancel. A remark is one free-text field on the
+/// record's meta - it never enters the doctor report (the
+/// hint says so, in every locale).
+class _RemarkEditorDialog extends StatefulWidget {
+  final S s;
+  final String initial;
+  const _RemarkEditorDialog({required this.s, required this.initial});
+  @override
+  State<_RemarkEditorDialog> createState() => _RemarkEditorDialogState();
+}
+
+class _RemarkEditorDialogState extends State<_RemarkEditorDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.s;
+    return AlertDialog(
+      title: Text(s.recordRemarkTitle),
+      content: TextField(
+        controller: _controller,
+        maxLines: 4,
+        autofocus: true,
+        decoration: InputDecoration(hintText: s.recordRemarkHint),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(('clear', '')),
+          child: Text(s.recordRemarkClear),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(s.recordCancel),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(context).pop(('save', _controller.text)),
+          child: Text(s.save),
+        ),
+      ],
+    );
+  }
+}
+
+/// Confirm and delete one record's whole file set (build32,
+/// item B). The confirmation names the permanence plainly -
+/// video AND data, no undo. On success the archive guard is
+/// told (noteUserRecordDeletion): a deletion the user chose
+/// must never latch the data-loss plunge alarm at the next
+/// launch. Returns true when the record is gone; a failed
+/// deletion is surfaced, never reported as done.
+Future<bool> confirmDeleteRecord(
+    BuildContext context, S s, StoredAttack r) async {
+  final go = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(s.recordDeleteTitle),
+      content: Text(s.recordDeleteBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(s.recordCancel),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFFE64B35)),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(s.recordDeleteConfirm),
+        ),
+      ],
+    ),
+  );
+  if (go != true) return false;
+  final ok = await deleteRecordFiles(r.stamp);
+  if (ok) await noteUserRecordDeletion();
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(ok ? s.recordDeleted : s.recordDeleteFailed)));
+  }
+  return ok;
+}
+
+/// Edit one record's remark (build32, item B): dialog, then a
+/// whole-meta rewrite via saveMeta with the remark applied.
+/// Returns the saved record, or null when cancelled or the
+/// save failed (failure shows saveFailed, like every other
+/// save in the app - audit 3-1).
+Future<StoredAttack?> editRecordRemark(
+    BuildContext context, S s, StoredAttack r) async {
+  final res = await showDialog<(String, String)>(
+    context: context,
+    builder: (_) => _RemarkEditorDialog(s: s, initial: r.remark),
+  );
+  if (res == null) return null;
+  final updated = r.copyWith(remark: res.$1 == 'clear' ? '' : res.$2.trim());
+  final ok = await saveMeta(updated);
+  if (!ok) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(s.saveFailed)));
+    }
+    return null;
+  }
+  return updated;
+}
+
+/// The per-record actions menu (build32, item B): remark +
+/// delete, shared by the archive rows and both detail pages,
+/// so the affordance - and its confirmations - are identical
+/// everywhere a record appears.
+class RecordActionsMenu extends StatelessWidget {
+  final S s;
+  final StoredAttack record;
+  final VoidCallback onDeleted;
+  final ValueChanged<StoredAttack> onRemarkSaved;
+  const RecordActionsMenu({
+    super.key,
+    required this.s,
+    required this.record,
+    required this.onDeleted,
+    required this.onRemarkSaved,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert),
+      onSelected: (v) async {
+        if (v == 'remark') {
+          final updated = await editRecordRemark(context, s, record);
+          if (updated != null) onRemarkSaved(updated);
+        } else if (v == 'delete') {
+          if (await confirmDeleteRecord(context, s, record)) {
+            onDeleted();
+          }
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: 'remark',
+          child: Text(
+              record.remark.isEmpty ? s.recordRemarkAdd : s.recordRemarkEdit),
+        ),
+        PopupMenuItem(value: 'delete', child: Text(s.recordDelete)),
+      ],
+    );
+  }
+}
+
+/// The record's remark as a labelled card (detail pages): the
+/// label uses the remark's own name, the body is the user's
+/// text verbatim.
+Widget remarkCard(S s, String remark) {
+  return Card(
+    color: const Color(0xFFFFF8E1),
+    child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(s.recordRemarkTitle,
+              style:
+                  const TextStyle(fontSize: 13, color: Colors.black54)),
+          const SizedBox(height: 4),
+          Text(remark, style: const TextStyle(fontSize: 16, height: 1.45)),
+        ],
+      ),
+    ),
+  );
+}
+
 Widget attackCard(BuildContext context, S s, Attack a,
     {bool newest = false, VoidCallback? onReturn}) {
   final day = a.dateLabel.split(',').first; // e.g. "Oct 28"
@@ -3284,10 +3464,34 @@ Widget attackCard(BuildContext context, S s, Attack a,
                       ),
                     ],
                   ]),
+                  // Build32 (item B): a record with a remark
+                  // previews its first line on the row - a
+                  // remark nobody can see from the archive
+                  // would be write-only, the audit 3-4 failure
+                  // this app has already had once.
+                  if ((a.stored?.remark ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(a.stored!.remark,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            fontSize: 13, color: Colors.black54)),
+                  ],
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right, color: Colors.black38),
+            // Build32 (item B): real records carry the actions
+            // menu (remark / delete) in place of the chevron -
+            // the card itself still taps through to the detail.
+            if (a.stored != null)
+              RecordActionsMenu(
+                s: s,
+                record: a.stored!,
+                onDeleted: () => onReturn?.call(),
+                onRemarkSaved: (_) => onReturn?.call(),
+              )
+            else
+              const Icon(Icons.chevron_right, color: Colors.black38),
           ],
         ),
       ),
@@ -4350,7 +4554,22 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
     final s = S.of(context);
     final baseline = _baseline;
     return Scaffold(
-      appBar: AppBar(title: Text(s.baselineDetailTitle)),
+      appBar: AppBar(
+        title: Text(s.baselineDetailTitle),
+        actions: [
+          // Build32 (item B): baselines carry the same remark +
+          // delete actions as attacks. Deleting the current
+          // baseline pops the page; baseline presence is derived
+          // from the store on every surface, so the archive and
+          // home immediately offer a fresh recording again.
+          RecordActionsMenu(
+            s: s,
+            record: _baseline,
+            onDeleted: () => Navigator.of(context).pop(),
+            onRemarkSaved: (u) => setState(() => _baseline = u),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -4361,6 +4580,10 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
             '${baseline.dateLabel} · ${s.qcVerdict(qcLabel(s, baseline.qcCode))}',
             style: const TextStyle(fontSize: 16, height: 1.6),
           ),
+          if (baseline.remark.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            remarkCard(s, baseline.remark),
+          ],
           const SizedBox(height: 12),
           FutureBuilder<(CaptureAnalysis?, WaveExtractInfo?)>(
             future: _waveFuture,
@@ -4416,6 +4639,11 @@ class AttackDetail extends StatefulWidget {
 
 class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
+
+  // Build32 (item B): the record as this page currently knows
+  // it - a remark saved from the actions menu replaces it in
+  // place (widget.attack is the arrival snapshot).
+  late StoredAttack? _stored = widget.attack.stored;
 
   /// Waveform-tap seek channel to this page's player (build27).
   /// Only THIS attack's own card is wired to it - the baseline
@@ -4547,7 +4775,21 @@ class _AttackDetailState extends State<AttackDetail> {
     final s = S.of(context);
     final attack = widget.attack;
     return Scaffold(
-      appBar: AppBar(title: Text(attack.dateLabel)),
+      appBar: AppBar(
+        title: Text(attack.dateLabel),
+        actions: [
+          // Build32 (item B): remark + delete for real records.
+          // Deleting pops the page - the record it showed is
+          // gone; the archive reloads on return as always.
+          if (_stored != null)
+            RecordActionsMenu(
+              s: s,
+              record: _stored!,
+              onDeleted: () => Navigator.of(context).pop(),
+              onRemarkSaved: (u) => setState(() => _stored = u),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -4583,6 +4825,12 @@ class _AttackDetailState extends State<AttackDetail> {
                 label: Text('${s.severityLabel}: ${attack.severity}/5'),
               ),
           ]),
+          // Build32 (item B): the record's remark, when it has
+          // one (edit via the app-bar menu).
+          if ((_stored?.remark ?? '').isNotEmpty) ...[
+            const SizedBox(height: 10),
+            remarkCard(s, _stored!.remark),
+          ],
           const SizedBox(height: 14),
           if (attack.stored != null) ...[
             FutureBuilder<(CaptureAnalysis?, WaveExtractInfo?)>(

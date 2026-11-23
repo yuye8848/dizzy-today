@@ -895,6 +895,44 @@ class SPt extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Excluir registro';
+
+  @override
+  String get recordDeleteTitle => 'Excluir este registro?';
+
+  @override
+  String get recordDeleteBody =>
+      'O vídeo e todos os dados deste registro serão excluídos para sempre. Isso não pode ser desfeito.';
+
+  @override
+  String get recordDeleteConfirm => 'Excluir';
+
+  @override
+  String get recordCancel => 'Cancelar';
+
+  @override
+  String get recordDeleted => 'Registro excluído';
+
+  @override
+  String get recordDeleteFailed => 'Não foi possível excluir este registro.';
+
+  @override
+  String get recordRemarkEdit => 'Editar observação';
+
+  @override
+  String get recordRemarkAdd => 'Adicionar observação';
+
+  @override
+  String get recordRemarkTitle => 'Observação do registro';
+
+  @override
+  String get recordRemarkHint =>
+      'Uma nota sobre este registro (fica apenas neste dispositivo; nunca entra no relatório médico)';
+
+  @override
+  String get recordRemarkClear => 'Limpar';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

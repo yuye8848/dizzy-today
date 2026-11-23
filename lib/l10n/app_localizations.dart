@@ -1722,6 +1722,78 @@ abstract class S {
   /// **'Could not save — please try again.'**
   String get saveFailed;
 
+  /// No description provided for @recordDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete record'**
+  String get recordDelete;
+
+  /// No description provided for @recordDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this record?'**
+  String get recordDeleteTitle;
+
+  /// No description provided for @recordDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The video and all data for this record will be permanently deleted. This cannot be undone.'**
+  String get recordDeleteBody;
+
+  /// No description provided for @recordDeleteConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get recordDeleteConfirm;
+
+  /// No description provided for @recordCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get recordCancel;
+
+  /// No description provided for @recordDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Record deleted'**
+  String get recordDeleted;
+
+  /// No description provided for @recordDeleteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this record.'**
+  String get recordDeleteFailed;
+
+  /// No description provided for @recordRemarkEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit remark'**
+  String get recordRemarkEdit;
+
+  /// No description provided for @recordRemarkAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add remark'**
+  String get recordRemarkAdd;
+
+  /// No description provided for @recordRemarkTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record remark'**
+  String get recordRemarkTitle;
+
+  /// No description provided for @recordRemarkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A note about this record (kept on this device only; never included in the doctor report)'**
+  String get recordRemarkHint;
+
+  /// No description provided for @recordRemarkClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get recordRemarkClear;
+
   /// No description provided for @baselineTitlePlain.
   ///
   /// In en, this message translates to:

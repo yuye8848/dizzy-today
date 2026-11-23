@@ -895,6 +895,44 @@ class SEs extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Eliminar registro';
+
+  @override
+  String get recordDeleteTitle => '¿Eliminar este registro?';
+
+  @override
+  String get recordDeleteBody =>
+      'El video y todos los datos de este registro se eliminarán para siempre. Esto no se puede deshacer.';
+
+  @override
+  String get recordDeleteConfirm => 'Eliminar';
+
+  @override
+  String get recordCancel => 'Cancelar';
+
+  @override
+  String get recordDeleted => 'Registro eliminado';
+
+  @override
+  String get recordDeleteFailed => 'No se pudo eliminar este registro.';
+
+  @override
+  String get recordRemarkEdit => 'Editar nota';
+
+  @override
+  String get recordRemarkAdd => 'Añadir nota';
+
+  @override
+  String get recordRemarkTitle => 'Nota del registro';
+
+  @override
+  String get recordRemarkHint =>
+      'Una nota sobre este registro (solo se guarda en este dispositivo; nunca entra en el informe médico)';
+
+  @override
+  String get recordRemarkClear => 'Borrar';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override

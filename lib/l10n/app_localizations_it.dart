@@ -895,6 +895,45 @@ class SIt extends S {
   String get saveFailed => 'Could not save — please try again.';
 
   @override
+  String get recordDelete => 'Elimina registrazione';
+
+  @override
+  String get recordDeleteTitle => 'Eliminare questa registrazione?';
+
+  @override
+  String get recordDeleteBody =>
+      'Il video e tutti i dati di questa registrazione verranno eliminati per sempre. L\'operazione non può essere annullata.';
+
+  @override
+  String get recordDeleteConfirm => 'Elimina';
+
+  @override
+  String get recordCancel => 'Annulla';
+
+  @override
+  String get recordDeleted => 'Registrazione eliminata';
+
+  @override
+  String get recordDeleteFailed =>
+      'Impossibile eliminare questa registrazione.';
+
+  @override
+  String get recordRemarkEdit => 'Modifica nota';
+
+  @override
+  String get recordRemarkAdd => 'Aggiungi nota';
+
+  @override
+  String get recordRemarkTitle => 'Nota della registrazione';
+
+  @override
+  String get recordRemarkHint =>
+      'Una nota su questa registrazione (resta solo su questo dispositivo; mai nel referto medico)';
+
+  @override
+  String get recordRemarkClear => 'Cancella testo';
+
+  @override
   String get baselineTitlePlain => 'Baseline recording';
 
   @override
