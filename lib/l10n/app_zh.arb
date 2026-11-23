@@ -218,6 +218,7 @@
   "waveInsufficient": "录制质量不足，未做判定",
   "waveGatedFps": "仅展示波形：帧率未达到判定条件",
   "waveGatedNoise": "仅展示波形：画面抖动（噪声）过大，未达到判定条件",
+  "waveGatedCapture": "仅展示波形：本次录制质量过低，未达到判定条件",
   "waveAnalysisFailed": "分析失败，未做判定。原因：",
   "waveNoFaceFrames": "已提取 {n} 帧，但没有一帧检出人脸，未做判定。",
   "reanalyze": "重新分析",

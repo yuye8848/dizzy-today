@@ -720,6 +720,9 @@ class SJa extends S {
   String get waveGatedNoise => '波形のみ表示：映像の揺れ（ノイズ）が判定に必要な水準を超えていました';
 
   @override
+  String get waveGatedCapture => '波形のみ表示：録画品質が低すぎるため判定できませんでした';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

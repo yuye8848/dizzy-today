@@ -18,6 +18,10 @@
 //     is displayed with a quality note and no tri-state verdict
 //     (same shape as the data model's qc=poor -> insufficient_quality
 //     invariant). The raw v3 verdict is always kept in the sidecar.
+//     Build26 adds the invariant's other half: when the caller
+//     supplies the capture-time live-QC code and it is 'poor', the
+//     display abstains (gate reason 'poorCaptureQc') - through
+//     build25 that code was a display label only and never gated.
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -160,8 +164,13 @@ class CaptureAnalysis {
   // sidecar so the gate outcome can be re-derived exactly.
   final FrameSource source;
   final double sigmaGateLineU;
+  // The capture-time live-QC code of the recording that produced
+  // these frames ('good' | 'marginal' | 'poor'), when the caller
+  // knows it (build26, workflow B). Null for callers with no
+  // capture context (offline sweeps, synthetic series).
+  final String? captureQc;
   final bool triAllowed;
-  final String gateReason; // ok | lowFps | highNoise | insufficientData
+  final String gateReason; // ok | lowFps | highNoise | insufficientData | poorCaptureQc
   final TriState displayTri; // raw verdict when allowed, else insufficientQuality
   final List<double> seriesH;
   // Diagnostics (build13): on the user's phone two recordings in a
@@ -187,6 +196,7 @@ class CaptureAnalysis {
     required this.sigmaUV,
     required this.source,
     required this.sigmaGateLineU,
+    required this.captureQc,
     required this.triAllowed,
     required this.gateReason,
     required this.displayTri,
@@ -267,7 +277,7 @@ double validFps(List<FrameLandmarks> frames) {
 }
 
 CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
-    {FrameSource source = FrameSource.liveStream}) {
+    {FrameSource source = FrameSource.liveStream, String? captureQc}) {
   // Defensive sort: the v3 detector assumes a monotone time base
   // (diffs, segments); async collection can deliver out of order.
   final frames = List.of(framesIn)
@@ -291,6 +301,29 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
       sigma == 0 ||
       sigmaV == 0) {
     reason = 'insufficientData';
+  } else if (captureQc == 'poor') {
+    // Capture-QC gate (build26, workflow B): the data model's
+    // standing invariant is qc=poor -> tri_state=
+    // insufficient_quality (真机σ实测_2026-11-11 states the
+    // fps/sigma gate as ISOMORPHIC to it), but through build25
+    // only the fps/sigma half was implemented here - the live-QC
+    // code travelled in the record meta as a display label and
+    // never gated the verdict. Device evidence 2026-11-23: a
+    // baseline the app itself graded 质量：差 (head tilted 78 deg,
+    // face at the frame edge) still displayed 疑似眼震 with 207
+    // beats - the frozen detector cannot tell a rhythmic
+    // sawtooth in the LANDMARK ESTIMATE (mesh ringing on a
+    // foreshortened face) from a true 5-7 Hz nystagmus, and at
+    // that frequency the two are the same waveform. What kept
+    // the incident record honest was its own capture QC, and it
+    // was not consulted. With captureQc 'poor' the display
+    // abstains; the RAW verdict stays in the sidecar (tri_raw,
+    // beats) for audit, exactly like the fps/sigma gates.
+    // Checked before lowFps/highNoise: a poor capture is the
+    // user-actionable root cause, and fps/sigma measured on a
+    // poor capture are downstream of it. 'marginal' does NOT
+    // gate - the invariant names 'poor' only.
+    reason = 'poorCaptureQc';
   } else if (fps < kGateMinFps) {
     reason = 'lowFps';
   } else if (math.max(sigma, sigmaV) > line) {
@@ -306,6 +339,7 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
     sigmaUV: sigmaV,
     source: source,
     sigmaGateLineU: line,
+    captureQc: captureQc,
     triAllowed: allowed,
     gateReason: reason,
     displayTri: allowed ? res.combined : TriState.insufficientQuality,
@@ -367,6 +401,10 @@ Map<String, dynamic> waveSidecar(
       'sigma_u_v': a.sigmaVAbstained ? null : a.sigmaUV,
       'sigma_gate': a.sigmaGateLineU,
       'gate': a.gateReason,
+      // Build26: the capture-QC code the gate was given, so a
+      // 'poorCaptureQc' outcome is re-derivable from the record
+      // alone. Absent on pre-build26 sidecars.
+      'capture_qc': ?a.captureQc,
       'tri_allowed': a.triAllowed,
       'tri_raw': a.result.combined.name,
       'tri_display': a.displayTri.name,

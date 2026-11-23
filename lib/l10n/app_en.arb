@@ -321,6 +321,7 @@
   "waveInsufficient": "Recording quality too low to judge",
   "waveGatedFps": "Waveform only: the frame rate did not reach the level needed for a reading",
   "waveGatedNoise": "Waveform only: the image jitter (noise) was above the level needed for a reading",
+  "waveGatedCapture": "Waveform only: the recording quality was too low for a reading",
   "waveAnalysisFailed": "Analysis failed — no judgement was made. Reason:",
   "waveNoFaceFrames": "Extracted {n} frames, but no face was found in any of them — no judgement was made.",
   "@waveNoFaceFrames": {

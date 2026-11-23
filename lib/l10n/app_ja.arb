@@ -291,6 +291,7 @@
   "waveInsufficient": "Recording quality too low to judge",
   "waveGatedFps": "波形のみ表示：フレームレートが判定に必要な水準に達しませんでした",
   "waveGatedNoise": "波形のみ表示：映像の揺れ（ノイズ）が判定に必要な水準を超えていました",
+  "waveGatedCapture": "波形のみ表示：録画品質が低すぎるため判定できませんでした",
   "waveAnalysisFailed": "Analysis failed — no judgement was made. Reason:",
   "waveNoFaceFrames": "Extracted {n} frames, but no face was found in any of them — no judgement was made.",
   "reanalyze": "Re-analyze",

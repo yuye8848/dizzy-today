@@ -720,6 +720,9 @@ class SKo extends S {
   String get waveGatedNoise => '파형만 표시: 화면 흔들림(노이즈)이 판정에 필요한 수준을 초과했습니다';
 
   @override
+  String get waveGatedCapture => '파형만 표시: 녹화 품질이 너무 낮아 판정할 수 없습니다';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

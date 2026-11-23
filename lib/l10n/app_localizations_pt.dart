@@ -723,6 +723,10 @@ class SPt extends S {
       'Apenas forma de onda: a vibração da imagem (ruído) ficou acima do nível necessário para uma leitura';
 
   @override
+  String get waveGatedCapture =>
+      'Apenas forma de onda: a qualidade da gravação foi demasiado baixa para uma leitura';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

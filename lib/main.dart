@@ -1621,7 +1621,10 @@ class _RecordPageState extends State<RecordPage> {
     waveAnalysis = analyzeCapture(analysisFrames,
         source: extractInfo != null
             ? FrameSource.offlineFrames
-            : FrameSource.liveStream);
+            : FrameSource.liveStream,
+        // Build26: the capture's own live-QC code gates the
+        // display verdict (qc=poor -> abstention).
+        captureQc: _qcCode());
     final sidecar = waveSidecar(analysisFrames, waveAnalysis!,
         mode: widget.mode, recorderStats: liveStats, extract: extractInfo);
     // The waveform sidecar is forensic evidence and lands
@@ -2510,15 +2513,18 @@ class WaveCard extends StatelessWidget {
               // so a highNoise abstention (e.g. sigma 0.1195 over
               // the 0.09 line at a passing 20.0 fps) blamed the
               // frame rate and sent the user to fix the wrong
-              // thing. gateReason here can only be lowFps or
-              // highNoise: 'ok' sets triAllowed, and
-              // insufficientData keeps the headline alone.
+              // thing. Build26 adds the capture-QC gate
+              // (poorCaptureQc) with its own line; 'ok' sets
+              // triAllowed, and insufficientData keeps the
+              // headline alone.
               if (!wave.triAllowed && wave.gateReason != 'insufficientData') ...[
                 const SizedBox(height: 4),
                 Text(
                     wave.gateReason == 'highNoise'
                         ? s.waveGatedNoise
-                        : s.waveGatedFps,
+                        : wave.gateReason == 'poorCaptureQc'
+                            ? s.waveGatedCapture
+                            : s.waveGatedFps,
                     style: const TextStyle(fontSize: 13, color: Colors.grey)),
               ],
               const SizedBox(height: 6),
@@ -2615,8 +2621,8 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
     'sample_fps': off.sampleFps,
     'frames_used': off.frames.length,
   };
-  final analysis =
-      analyzeCapture(off.frames, source: FrameSource.offlineFrames);
+  final analysis = analyzeCapture(off.frames,
+      source: FrameSource.offlineFrames, captureQc: rec.qcCode);
   final sidecar = waveSidecar(off.frames, analysis,
       mode: rec.mode, recorderStats: recorderStats, extract: extractInfo);
   try {
@@ -3297,7 +3303,8 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
           frameFromJson(e as Map<String, dynamic>)
       ];
       return (
-        analyzeCapture(frames, source: frameSourceFromSidecar(j)),
+        analyzeCapture(frames,
+            source: frameSourceFromSidecar(j), captureQc: _baseline.qcCode),
         parseWaveExtract(j)
       );
     } catch (_) {
@@ -3404,6 +3411,9 @@ class _AttackDetailState extends State<AttackDetail> {
   String get _triKeyNow {
     final st = widget.attack.stored;
     if (st == null) return widget.attack.triKey; // demo record
+    // Build26: same qc=poor overlay as StoredAttack.triKey - a
+    // poor-capture record never presents a verdict chip.
+    if (st.qcCode == 'poor') return 'insufficientQuality';
     final ws = _summaryOverride ?? st.waveSummary;
     final tri = ws?['tri_display'];
     if (tri == 'suspectedNystagmus') return 'suspected';
@@ -3428,7 +3438,8 @@ class _AttackDetailState extends State<AttackDetail> {
           frameFromJson(e as Map<String, dynamic>)
       ];
       return (
-        analyzeCapture(frames, source: frameSourceFromSidecar(j)),
+        analyzeCapture(frames,
+            source: frameSourceFromSidecar(j), captureQc: st.qcCode),
         parseWaveExtract(j)
       );
     } catch (_) {
@@ -3491,7 +3502,8 @@ class _AttackDetailState extends State<AttackDetail> {
           frameFromJson(e as Map<String, dynamic>)
       ];
       return (
-        analyzeCapture(frames, source: frameSourceFromSidecar(j)),
+        analyzeCapture(frames,
+            source: frameSourceFromSidecar(j), captureQc: baseline.qcCode),
         baseline,
         parseWaveExtract(j)
       );
@@ -3899,7 +3911,8 @@ class _PdfPreviewState extends State<PdfPreview> {
             frameFromJson(e as Map<String, dynamic>)
         ];
         if (frames.length < 10) continue;
-        wave = analyzeCapture(frames, source: frameSourceFromSidecar(j));
+        wave = analyzeCapture(frames,
+            source: frameSourceFromSidecar(j), captureQc: atk.qcCode);
         waveAttack = atk;
         break;
       }

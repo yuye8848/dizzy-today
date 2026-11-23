@@ -723,6 +723,10 @@ class SIt extends S {
       'Solo forma d\'onda: il tremolio dell\'immagine (rumore) superava il livello necessario per una lettura';
 
   @override
+  String get waveGatedCapture =>
+      'Solo forma d\'onda: la qualità della registrazione era troppo bassa per una lettura';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

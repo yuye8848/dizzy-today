@@ -291,6 +291,7 @@
   "waveInsufficient": "Recording quality too low to judge",
   "waveGatedFps": "Nur Wellenform: die Bildrate lag unter dem für eine Auswertung nötigen Wert",
   "waveGatedNoise": "Nur Wellenform: das Bildzittern (Rauschen) lag über dem für eine Auswertung nötigen Wert",
+  "waveGatedCapture": "Nur Wellenform: Die Aufnahmequalität war für eine Auswertung zu niedrig",
   "waveAnalysisFailed": "Analysis failed — no judgement was made. Reason:",
   "waveNoFaceFrames": "Extracted {n} frames, but no face was found in any of them — no judgement was made.",
   "reanalyze": "Re-analyze",

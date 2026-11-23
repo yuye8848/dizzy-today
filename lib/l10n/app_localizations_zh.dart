@@ -690,6 +690,9 @@ class SZh extends S {
   String get waveGatedNoise => '仅展示波形：画面抖动（噪声）过大，未达到判定条件';
 
   @override
+  String get waveGatedCapture => '仅展示波形：本次录制质量过低，未达到判定条件';
+
+  @override
   String get waveAnalysisFailed => '分析失败，未做判定。原因：';
 
   @override
@@ -1605,6 +1608,9 @@ class SZhHant extends SZh {
 
   @override
   String get waveGatedNoise => '僅展示波形：畫面抖動（噪聲）過大，未達到判定條件';
+
+  @override
+  String get waveGatedCapture => '僅展示波形：本次錄製品質過低，未達到判定條件';
 
   @override
   String get waveAnalysisFailed => '分析失敗，未做判定。原因：';

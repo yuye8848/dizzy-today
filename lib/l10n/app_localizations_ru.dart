@@ -723,6 +723,10 @@ class SRu extends S {
       'Только форма волны: дрожание изображения (шум) превысило уровень, необходимый для оценки';
 
   @override
+  String get waveGatedCapture =>
+      'Только форма волны: качество записи слишком низкое для оценки';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

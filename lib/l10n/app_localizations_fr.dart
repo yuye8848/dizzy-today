@@ -723,6 +723,10 @@ class SFr extends S {
       'Forme d\'onde uniquement : le tremblement de l\'image (bruit) dépassait le niveau requis pour une lecture';
 
   @override
+  String get waveGatedCapture =>
+      'Forme d\'onde uniquement : la qualité de l\'enregistrement était trop faible pour une lecture';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

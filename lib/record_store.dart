@@ -110,7 +110,15 @@ class StoredAttack {
   /// Tri-state key consumed by triLabel(): suspected | noneSeen |
   /// insufficientQuality. Driven by the gated display verdict stored
   /// in the wave sidecar summary, never by the raw detector output.
+  /// Build26 (workflow B): the data model's qc=poor ->
+  /// insufficient_quality invariant is enforced HERE as well, at
+  /// read time, so records saved before the analyzeCapture gate
+  /// learned the rule (e.g. the 2026-11-23 baseline: qc poor,
+  /// stored tri_display suspected, 207 beats) stop presenting a
+  /// verdict their own capture quality disowns - on every surface
+  /// that reads triKey, without rewriting stored files.
   String get triKey {
+    if (qcCode == 'poor') return 'insufficientQuality';
     final tri = waveSummary?['tri_display'];
     if (tri == 'suspectedNystagmus') return 'suspected';
     if (tri == 'notSeen') return 'noneSeen';

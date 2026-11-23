@@ -723,6 +723,10 @@ class SDe extends S {
       'Nur Wellenform: das Bildzittern (Rauschen) lag über dem für eine Auswertung nötigen Wert';
 
   @override
+  String get waveGatedCapture =>
+      'Nur Wellenform: Die Aufnahmequalität war für eine Auswertung zu niedrig';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

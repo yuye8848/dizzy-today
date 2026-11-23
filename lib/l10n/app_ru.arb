@@ -291,6 +291,7 @@
   "waveInsufficient": "Recording quality too low to judge",
   "waveGatedFps": "Только форма волны: частота кадров не достигла уровня, необходимого для оценки",
   "waveGatedNoise": "Только форма волны: дрожание изображения (шум) превысило уровень, необходимый для оценки",
+  "waveGatedCapture": "Только форма волны: качество записи слишком низкое для оценки",
   "waveAnalysisFailed": "Analysis failed — no judgement was made. Reason:",
   "waveNoFaceFrames": "Extracted {n} frames, but no face was found in any of them — no judgement was made.",
   "reanalyze": "Re-analyze",

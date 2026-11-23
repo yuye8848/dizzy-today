@@ -1422,6 +1422,12 @@ abstract class S {
   /// **'Waveform only: the image jitter (noise) was above the level needed for a reading'**
   String get waveGatedNoise;
 
+  /// No description provided for @waveGatedCapture.
+  ///
+  /// In en, this message translates to:
+  /// **'Waveform only: the recording quality was too low for a reading'**
+  String get waveGatedCapture;
+
   /// No description provided for @waveAnalysisFailed.
   ///
   /// In en, this message translates to:

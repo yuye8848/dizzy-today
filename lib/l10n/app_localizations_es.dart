@@ -723,6 +723,10 @@ class SEs extends S {
       'Solo forma de onda: la vibración de la imagen (ruido) superó el nivel necesario para una lectura';
 
   @override
+  String get waveGatedCapture =>
+      'Solo forma de onda: la calidad de la grabación fue demasiado baja para una lectura';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 

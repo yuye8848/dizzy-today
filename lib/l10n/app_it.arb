@@ -291,6 +291,7 @@
   "waveInsufficient": "Recording quality too low to judge",
   "waveGatedFps": "Solo forma d'onda: la frequenza dei fotogrammi non ha raggiunto il livello necessario per una lettura",
   "waveGatedNoise": "Solo forma d'onda: il tremolio dell'immagine (rumore) superava il livello necessario per una lettura",
+  "waveGatedCapture": "Solo forma d'onda: la qualità della registrazione era troppo bassa per una lettura",
   "waveAnalysisFailed": "Analysis failed — no judgement was made. Reason:",
   "waveNoFaceFrames": "Extracted {n} frames, but no face was found in any of them — no judgement was made.",
   "reanalyze": "Re-analyze",

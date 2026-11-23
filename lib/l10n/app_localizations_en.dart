@@ -722,6 +722,10 @@ class SEn extends S {
       'Waveform only: the image jitter (noise) was above the level needed for a reading';
 
   @override
+  String get waveGatedCapture =>
+      'Waveform only: the recording quality was too low for a reading';
+
+  @override
   String get waveAnalysisFailed =>
       'Analysis failed — no judgement was made. Reason:';
 
