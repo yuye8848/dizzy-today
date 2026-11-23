@@ -616,6 +616,9 @@ class SJa extends S {
   String get qcNoFace => '顔が見つかりません';
 
   @override
+  String get qcDetecting => '検出中';
+
+  @override
   String get qcTooClose => 'スマートフォンをもう少し離してください';
 
   @override

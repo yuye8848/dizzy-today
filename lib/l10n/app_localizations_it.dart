@@ -619,6 +619,9 @@ class SIt extends S {
   String get qcNoFace => 'Nessun volto trovato';
 
   @override
+  String get qcDetecting => 'Rilevamento in corso';
+
+  @override
   String get qcTooClose => 'Allontani un po\' il telefono';
 
   @override

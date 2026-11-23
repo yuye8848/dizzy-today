@@ -616,6 +616,9 @@ class SKo extends S {
   String get qcNoFace => '얼굴을 찾지 못했어요';
 
   @override
+  String get qcDetecting => '감지 중';
+
+  @override
   String get qcTooClose => '휴대폰을 조금 더 멀리 들어 주세요';
 
   @override

@@ -319,6 +319,91 @@ class StableFaceVerdict {
   }
 }
 
+/// The live QC sampler's period (build31, item 2). Named and
+/// floored here because the load budget is a correctness
+/// property, not a tuning detail: every sampled frame costs a
+/// full NV21 conversion plus a detector run on a handset that
+/// is simultaneously recording video and running the iris
+/// recorder. 500 ms (2 Hz) is what the page has used since
+/// build26; the floor of 300 ms is the fastest cadence the
+/// guidance may ever ask for.
+const int kQcSamplePeriodMs = 500;
+
+/// What the record page's face chip may claim (build31,
+/// item 2). Three states, because two was a lie: through
+/// build30 the chip had face grades plus noFace, and noFace
+/// was what the freshness machinery produced whenever results
+/// merely STOPPED ARRIVING - during recording, CPU contention
+/// (video encode + iris recorder + detector on one handset)
+/// stretches detector latency until completions gap past the
+/// freshness window, and the chip cried "no face" at a face
+/// that never left the frame (user's build30 report: the
+/// 15:26 baseline's own frames analysed clean end-to-end -
+/// the recorded chain saw the face throughout; only the live
+/// preview chain lost it). The doctrine now:
+///
+///  * [noFace] is claimed ONLY from real no-face inference
+///    results, confirmed through [StableFaceVerdict]'s
+///    asymmetric hysteresis (build29);
+///  * when no fresh result exists - none yet, or the stream
+///    has stalled - the claim is [detecting]: the last verdict
+///    is kept, and presented as unverified, never converted
+///    into a no-face claim by silence;
+///  * [face] covers every face-present grade (ok / tooClose /
+///    eyesNotVisible ride along in [LiveFaceDisplay.grade]).
+enum FaceDisplayKind { face, noFace, detecting }
+
+/// The live face display state (build31, item 2): a
+/// [StableFaceVerdict] (the build29 hysteresis, unchanged -
+/// it is fed ONLY real completions) plus the freshness of the
+/// completion stream itself. The pre-build31 page derived its
+/// raw grade from FaceVerdictTracker.gradeAt, whose expiry
+/// FABRICATES noFace out of missing data; that fabrication is
+/// what this class removes from the display path. The tracker
+/// class remains for its own tests; the page no longer reads
+/// it.
+class LiveFaceDisplay {
+  LiveFaceDisplay({this.staleMs = 1500});
+
+  /// A completion is fresh for this long - the same 1500 ms
+  /// the tracker era used (three sampler periods at 2 Hz).
+  /// Past it, the presentation is [FaceDisplayKind.detecting],
+  /// however the last verdict read.
+  final int staleMs;
+
+  final StableFaceVerdict stable = StableFaceVerdict();
+  int? _lastCompletedMs;
+
+  /// A real detector result arrived. Face-present grades
+  /// apply at once; noFace counts toward the hysteresis
+  /// confirmation - the only road to a noFace claim.
+  void onCompleted(FaceGrade grade, int nowMs) {
+    stable.onCompleted(grade, nowMs);
+    _lastCompletedMs = nowMs;
+  }
+
+  /// The stabilised grade itself (kept across stalls; the
+  /// presentation kind decides how it may be shown).
+  FaceGrade get grade => stable.display;
+
+  bool get hasCompleted => _lastCompletedMs != null;
+
+  bool isFreshAt(int nowMs) =>
+      _lastCompletedMs != null && nowMs - _lastCompletedMs! <= staleMs;
+
+  FaceDisplayKind kindAt(int nowMs) {
+    if (!isFreshAt(nowMs)) return FaceDisplayKind.detecting;
+    return stable.display == FaceGrade.noFace
+        ? FaceDisplayKind.noFace
+        : FaceDisplayKind.face;
+  }
+
+  void reset() {
+    stable.reset();
+    _lastCompletedMs = null;
+  }
+}
+
 /// Per-session QC diagnostics, landed in the recording's gyro
 /// sidecar (build29, item 4b). The 2026-11-23 flicker was
 /// diagnosed by inference from screenshots because nothing
@@ -328,47 +413,123 @@ class StableFaceVerdict {
 /// buckets), how often the DISPLAYED grade changed, and how
 /// long it dwelt in each state. Pure bookkeeping - it consumes
 /// timestamps and grades, decides nothing.
+///
+/// Build31 (item 2) adds the stall record: the intervals in
+/// which NO check completed for longer than [stallThresholdMs]
+/// (start offset from the session's reset + duration, count /
+/// total / max alongside). The build30 "face in frame, chip
+/// says no face" report is exactly a stall-shaped event; with
+/// the segments in the sidecar, the next report is answered
+/// from the recording itself.
 class QcDiagnostics {
+  QcDiagnostics({this.stallThresholdMs = 1500});
+
+  /// A completion gap longer than this is a stall segment.
+  /// Matches the display freshness window: a gap past it is
+  /// precisely when the presentation had no fresh data.
+  final int stallThresholdMs;
+
   final List<int> _latencyMs = [];
   int _transitions = 0;
-  FaceGrade? _current;
+  String? _currentKey;
   int _sinceMs = 0;
   final Map<String, int> _dwellMs = {};
+  int _epochMs = 0;
+  int? _lastCompletionMs;
+  final List<({int startMs, int durMs})> _stallSegments = [];
+  int _stallCount = 0;
+  int _stallTotalMs = 0;
+  int _stallMaxMs = 0;
 
   void reset(int nowMs) {
     _latencyMs.clear();
     _transitions = 0;
-    _current = null;
+    _currentKey = null;
     _sinceMs = nowMs;
     _dwellMs.clear();
+    _epochMs = nowMs;
+    _lastCompletionMs = null;
+    _stallSegments.clear();
+    _stallCount = 0;
+    _stallTotalMs = 0;
+    _stallMaxMs = 0;
   }
 
-  void onCheckCompleted(int latencyMs) {
+  /// A check completed. [nowMs] (build31) additionally feeds
+  /// the stall accounting: the gap since the previous
+  /// completion (or since reset, for the first) is measured
+  /// against [stallThresholdMs] and recorded as a segment.
+  /// Callers that pass no clock (the build29 tests) simply
+  /// leave the stall record empty.
+  void onCheckCompleted(int latencyMs, {int? nowMs}) {
     _latencyMs.add(latencyMs);
+    if (nowMs == null) return;
+    final base = _lastCompletionMs ?? _epochMs;
+    final gap = nowMs - base;
+    if (gap > stallThresholdMs) {
+      _stallSegments
+          .add((startMs: base - _epochMs, durMs: gap));
+      _stallCount++;
+      _stallTotalMs += gap;
+      if (gap > _stallMaxMs) _stallMaxMs = gap;
+    }
+    _lastCompletionMs = nowMs;
+  }
+
+  void _accountDisplay(String key, int nowMs) {
+    if (_currentKey == null) {
+      _currentKey = key;
+      _sinceMs = nowMs;
+      return;
+    }
+    if (key == _currentKey) return;
+    _dwellMs[_currentKey!] =
+        (_dwellMs[_currentKey!] ?? 0) + (nowMs - _sinceMs);
+    _transitions++;
+    _currentKey = key;
+    _sinceMs = nowMs;
   }
 
   /// Feed the DISPLAYED grade whenever it is (re)computed; the
   /// collector accounts dwell and counts only real changes.
-  void onDisplayGrade(FaceGrade grade, int nowMs) {
-    if (_current == null) {
-      _current = grade;
-      _sinceMs = nowMs;
-      return;
-    }
-    if (grade == _current) return;
-    _dwellMs[_current!.name] =
-        (_dwellMs[_current!.name] ?? 0) + (nowMs - _sinceMs);
-    _transitions++;
-    _current = grade;
-    _sinceMs = nowMs;
-  }
+  void onDisplayGrade(FaceGrade grade, int nowMs) =>
+      _accountDisplay(grade.name, nowMs);
+
+  /// Build31 (item 2): the displayed PRESENTATION state - a
+  /// stall presents as 'detecting' whatever grade it kept, and
+  /// the dwell record should say so, or the sidecar would
+  /// credit a grade the user never actually saw claimed.
+  void onDisplayKind(FaceDisplayKind kind, FaceGrade grade, int nowMs) =>
+      _accountDisplay(
+          kind == FaceDisplayKind.detecting ? 'detecting' : grade.name,
+          nowMs);
 
   Map<String, dynamic> toJson(int nowMs,
       {bool? ttsAvailable, String? promptMode}) {
     final dwell = Map<String, int>.from(_dwellMs);
-    if (_current != null) {
-      dwell[_current!.name] =
-          (dwell[_current!.name] ?? 0) + (nowMs - _sinceMs);
+    if (_currentKey != null) {
+      dwell[_currentKey!] =
+          (dwell[_currentKey!] ?? 0) + (nowMs - _sinceMs);
+    }
+    // Stall bookkeeping (build31): closed segments as
+    // recorded, plus the still-open gap at [nowMs] accounted
+    // provisionally (a recording that ends mid-stall must not
+    // lose the stall it ended in). Segment list is capped in
+    // the output; count/total/max always tell the whole story.
+    final segments = <Map<String, int>>[
+      for (final sg in _stallSegments)
+        {'start_ms': sg.startMs, 'dur_ms': sg.durMs},
+    ];
+    var stallCount = _stallCount;
+    var stallTotal = _stallTotalMs;
+    var stallMax = _stallMaxMs;
+    final openBase = _lastCompletionMs ?? _epochMs;
+    final openGap = nowMs - openBase;
+    if (openGap > stallThresholdMs) {
+      segments.add({'start_ms': openBase - _epochMs, 'dur_ms': openGap});
+      stallCount++;
+      stallTotal += openGap;
+      if (openGap > stallMax) stallMax = openGap;
     }
     var sum = 0, max = 0;
     final buckets = <String, int>{
@@ -401,6 +562,12 @@ class QcDiagnostics {
       'latency_buckets': buckets,
       'grade_transitions': _transitions,
       'grade_dwell_ms': dwell,
+      'stalls': {
+        'count': stallCount,
+        'total_ms': stallTotal,
+        'max_ms': stallMax,
+        'segments': segments.take(20).toList(),
+      },
       'tts_available': ?ttsAvailable,
       'prompt_mode': ?promptMode,
     };

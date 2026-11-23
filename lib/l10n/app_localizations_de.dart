@@ -618,6 +618,9 @@ class SDe extends S {
   String get qcNoFace => 'Kein Gesicht gefunden';
 
   @override
+  String get qcDetecting => 'Suche läuft';
+
+  @override
   String get qcTooClose => 'Halten Sie das Telefon etwas weiter weg';
 
   @override

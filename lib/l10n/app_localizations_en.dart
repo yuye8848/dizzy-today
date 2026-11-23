@@ -617,6 +617,9 @@ class SEn extends S {
   String get qcNoFace => 'No face found';
 
   @override
+  String get qcDetecting => 'Detecting';
+
+  @override
   String get qcTooClose => 'Move the phone a little farther away';
 
   @override

@@ -260,6 +260,7 @@
   "qcBlurry": "Blurry",
   "qcShaky": "Hold steadier",
   "qcNoFace": "얼굴을 찾지 못했어요",
+  "qcDetecting": "감지 중",
   "qcTooClose": "휴대폰을 조금 더 멀리 들어 주세요",
   "qcTooFar": "너무 멉니다. 가까이 오세요",
   "distApprox": "약 {cm}cm",

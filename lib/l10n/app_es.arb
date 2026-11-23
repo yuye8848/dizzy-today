@@ -260,6 +260,7 @@
   "qcBlurry": "Blurry",
   "qcShaky": "Hold steadier",
   "qcNoFace": "No se encontró el rostro",
+  "qcDetecting": "Detectando",
   "qcTooClose": "Aleje un poco el teléfono",
   "qcTooFar": "Demasiado lejos: acérquese",
   "distApprox": "≈{cm} cm",

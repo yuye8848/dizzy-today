@@ -619,6 +619,9 @@ class SPt extends S {
   String get qcNoFace => 'Rosto não encontrado';
 
   @override
+  String get qcDetecting => 'A detetar';
+
+  @override
   String get qcTooClose => 'Afaste um pouco o telefone';
 
   @override

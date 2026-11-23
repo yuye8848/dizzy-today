@@ -1236,6 +1236,12 @@ abstract class S {
   /// **'No face found'**
   String get qcNoFace;
 
+  /// No description provided for @qcDetecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Detecting'**
+  String get qcDetecting;
+
   /// No description provided for @qcTooClose.
   ///
   /// In en, this message translates to:

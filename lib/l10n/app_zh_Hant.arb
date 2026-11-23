@@ -187,6 +187,7 @@
   "qcBlurry": "畫面模糊",
   "qcShaky": "請拿穩一點",
   "qcNoFace": "沒找到臉",
+  "qcDetecting": "檢測中",
   "qcTooClose": "請把手機拿遠一點",
   "qcTooFar": "太遠了，請靠近一點",
   "distApprox": "約{cm}cm",

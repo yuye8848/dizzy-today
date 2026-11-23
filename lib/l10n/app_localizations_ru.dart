@@ -619,6 +619,9 @@ class SRu extends S {
   String get qcNoFace => 'Лицо не найдено';
 
   @override
+  String get qcDetecting => 'Поиск лица';
+
+  @override
   String get qcTooClose => 'Отодвиньте телефон немного дальше';
 
   @override

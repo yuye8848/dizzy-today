@@ -619,6 +619,9 @@ class SFr extends S {
   String get qcNoFace => 'Aucun visage détecté';
 
   @override
+  String get qcDetecting => 'Détection en cours';
+
+  @override
   String get qcTooClose => 'Éloignez un peu le téléphone';
 
   @override

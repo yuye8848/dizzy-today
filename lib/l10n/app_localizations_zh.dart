@@ -591,6 +591,9 @@ class SZh extends S {
   String get qcNoFace => '没找到脸';
 
   @override
+  String get qcDetecting => '检测中';
+
+  @override
   String get qcTooClose => '请把手机拿远一点';
 
   @override
@@ -1642,6 +1645,9 @@ class SZhHant extends SZh {
 
   @override
   String get qcNoFace => '沒找到臉';
+
+  @override
+  String get qcDetecting => '檢測中';
 
   @override
   String get qcTooClose => '請把手機拿遠一點';

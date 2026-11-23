@@ -1194,28 +1194,28 @@ class _RecordPageState extends State<RecordPage> {
   // found", so an over-close face cropped by the frame edges - the
   // actual blocker - was misreported. gradeFace (qc_logic.dart)
   // names the real blocker: noFace / tooClose / eyesNotVisible / ok.
-  // Build26 (workflow A): the chip shows the tracker's EFFECTIVE
-  // grade, which is noFace until the first check completes and
-  // again whenever the last completed check ages past the
-  // tracker's stale limit. Through build25 this field started at
-  // FaceGrade.ok - the chip claimed "eyes in frame" before a
-  // single frame had been graded, and any stall in the async
-  // grading path froze it there (device evidence 2026-11-23:
-  // all-green chips over a ceiling-only preview).
+  // Build26 (workflow A): the chip showed the tracker's
+  // EFFECTIVE grade, which is noFace until the first check
+  // completes and again whenever the last completed check ages
+  // past the tracker's stale limit. Through build25 this field
+  // started at FaceGrade.ok - the chip claimed "eyes in frame"
+  // before a single frame had been graded, and any stall in
+  // the async grading path froze it there (device evidence
+  // 2026-11-23: all-green chips over a ceiling-only preview).
+  // Build31 (item 2): the tracker is out of the display path.
+  // What the chip claims is now a (kind, grade) pair owned by
+  // LiveFaceDisplay: [faceGrade] is the stabilised grade (the
+  // build29 hysteresis, fed only real completions), and
+  // [faceKind] is the presentation state - a stall shows
+  // DETECTING with the last grade kept, never a noFace claim
+  // fabricated from silence (the build30 failure: the face
+  // stayed in frame, the recorded frames analysed clean, and
+  // the live chip still cried "no face" once completions
+  // gapped past the freshness window under recording load).
   FaceGrade faceGrade = FaceGrade.noFace;
-  final FaceVerdictTracker _faceTracker = FaceVerdictTracker();
+  FaceDisplayKind faceKind = FaceDisplayKind.detecting;
   final LatestCallGate _faceGate = LatestCallGate();
-  // Build29 (item 4): the DISPLAYED grade runs through
-  // asymmetric hysteresis - the raw tracker grade blips to
-  // noFace whenever slow on-device inference lets a completion
-  // age past the freshness window, which flashed the chip and
-  // starved the voice guide (its bad states never lasted long
-  // enough to announce). Chips and voice read _stableFace's
-  // display grade; the raw counters below still count raw
-  // grades for the record's QC code. _qcDiag records the
-  // session's inference latencies and display-grade dwell for
-  // the recording's sidecar.
-  final StableFaceVerdict _stableFace = StableFaceVerdict();
+  final LiveFaceDisplay _liveFace = LiveFaceDisplay();
   final QcDiagnostics _qcDiag = QcDiagnostics();
   // Build29 (item 5): live framing distance. The latest
   // completed check's estimate (centimetres, always labelled
@@ -1449,19 +1449,21 @@ class _RecordPageState extends State<RecordPage> {
   @override
   void initState() {
     super.initState();
-    // Build26: the face-grade expiry tick - flips the chip to
-    // "no face" when completed checks age out, even if no new
-    // completion ever arrives to trigger a repaint.
+    // Build26: the face-grade expiry tick - re-evaluates the
+    // chip as time passes even if no new completion ever
+    // arrives to trigger a repaint. Build31 (item 2): what the
+    // tick now flips an aged-out grade to is DETECTING (the
+    // honest "no fresh data" state), not "no face".
     _qcExpiryTimer =
         Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted) _refreshFaceGrade();
     });
     // Build29 (item 4b): diagnostics accounting starts with the
     // page (preview framing included - that is where the
-    // guidance does its work) at the honest initial grade.
+    // guidance does its work) at the honest initial state.
     final initNow = DateTime.now().millisecondsSinceEpoch;
     _qcDiag.reset(initNow);
-    _qcDiag.onDisplayGrade(faceGrade, initNow);
+    _qcDiag.onDisplayKind(faceKind, faceGrade, initNow);
     if (promptMode != PromptMode.off && !kIsWeb) {
       // Build29 (item 6): hand the guide its mode and run the
       // speech self-check for this visit - the result settles
@@ -1575,19 +1577,26 @@ class _RecordPageState extends State<RecordPage> {
     _onFrame(img);
   }
 
-  // Sampled frame analysis at ~2 Hz (build26, workflow A): the
-  // luminance + blur verdicts are computed synchronously from the
-  // Y plane and published IMMEDIATELY; the face grade runs async
-  // on the same frame and publishes when it completes, under the
+  // Sampled frame analysis at the QC sampler's period
+  // (kQcSamplePeriodMs; build26, workflow A): the luminance +
+  // blur verdicts are computed synchronously from the Y plane
+  // and published IMMEDIATELY; the face grade runs async on
+  // the same frame and publishes when it completes, under the
   // LatestCallGate (only the most recently started check may
-  // publish) and the FaceVerdictTracker's freshness rule. Through
-  // build25 all verdicts were hostage to the face check: they
-  // published together only when it completed while still the
-  // newest sample started, so slow or hung detection froze every
-  // chip at its initial value - the 2026-11-23 all-green ceiling.
+  // publish). Build31 (item 2): freshness is judged by
+  // LiveFaceDisplay on the completion stream itself - a gap
+  // in completions presents as DETECTING, never as a verdict.
+  // Through build25 all verdicts were hostage to the face
+  // check: they published together only when it completed
+  // while still the newest sample started, so slow or hung
+  // detection froze every chip at its initial value - the
+  // 2026-11-23 all-green ceiling.
   void _onFrame(CameraImage img) {
     final now = DateTime.now();
-    if (now.difference(lastFrameCheck).inMilliseconds < 500) return;
+    if (now.difference(lastFrameCheck).inMilliseconds <
+        kQcSamplePeriodMs) {
+      return;
+    }
     lastFrameCheck = now;
     try {
       if (img.format.group != ImageFormatGroup.yuv420) return;
@@ -1599,13 +1608,14 @@ class _RecordPageState extends State<RecordPage> {
         final (seq, grade, latencyMs, reading) = res;
         if (!_faceGate.accept(seq)) return; // a newer check owns the chip
         final nowMs = DateTime.now().millisecondsSinceEpoch;
-        _faceTracker.onCompleted(grade, nowMs);
-        // Build29 (item 4): the completion feeds the hysteresis
-        // layer and the diagnostics; the DISPLAYED grade (and
-        // the voice guide, fed from _refreshFaceGrade) only ever
-        // sees the stabilised result.
-        _stableFace.onCompleted(grade, nowMs);
-        _qcDiag.onCheckCompleted(latencyMs);
+        // Build29 (item 4) + build31 (item 2): the completion
+        // feeds LiveFaceDisplay (the hysteresis inside it sees
+        // ONLY real results) and the diagnostics (latency +
+        // stall accounting); the DISPLAYED state, recomputed
+        // in _refreshFaceGrade, is all the chips and the voice
+        // guide ever see.
+        _liveFace.onCompleted(grade, nowMs);
+        _qcDiag.onCheckCompleted(latencyMs, nowMs: nowMs);
         nFaceChecks++;
         if (grade != FaceGrade.ok) nNoFace++;
         _refreshFaceGrade();
@@ -1687,26 +1697,34 @@ class _RecordPageState extends State<RecordPage> {
     }
   }
 
-  // Recompute the chip's displayed face grade and repaint on
+  // Recompute the chip's displayed face state and repaint on
   // change. Called when a check completes and, from a 500 ms
-  // timer, as time passes. Build29 (item 4): the raw tracker
-  // grade passes through StableFaceVerdict first - the timer
-  // path is what confirms a SUSTAINED raw noFace (hung detector,
-  // busy wedge) after the hysteresis window, while a lone
-  // expiry blip between slow completions never reaches the
-  // chip. The voice guide is fed the DISPLAYED grade on every
-  // refresh (completions and timer ticks alike), so its
-  // stability clock runs on grades the user can actually see.
+  // timer, as time passes. Build31 (item 2): the state is
+  // LiveFaceDisplay's (kind, grade) pair - the kind is a pure
+  // function of the completion stream's freshness, so the
+  // timer path can only ever move the presentation INTO
+  // detecting as data ages, never into a verdict. (Through
+  // build30 this path ran the tracker's gradeAt, whose expiry
+  // fabricated noFace, through the hysteresis' clock
+  // confirmation - silence became a "no face" claim within
+  // ~3 s of the completions gapping, which is the build30
+  // recording failure.) The voice guide is fed the displayed
+  // grade only while the data behind it is fresh: a stall
+  // pauses its stability clock instead of feeding it grades
+  // nobody measured.
   void _refreshFaceGrade() {
     final nowMs = DateTime.now().millisecondsSinceEpoch;
-    final raw = _faceTracker.gradeAt(nowMs);
-    final display = _stableFace.onRawTick(raw, nowMs);
-    if (display != faceGrade) {
+    final kind = _liveFace.kindAt(nowMs);
+    final display = _liveFace.grade;
+    if (kind != faceKind || display != faceGrade) {
+      faceKind = kind;
       faceGrade = display;
-      _qcDiag.onDisplayGrade(display, nowMs);
+      _qcDiag.onDisplayKind(kind, display, nowMs);
       if (mounted) setState(() {});
     }
-    _announceCue(_voice.logic.onGrade(display, nowMs));
+    if (kind != FaceDisplayKind.detecting) {
+      _announceCue(_voice.logic.onGrade(display, nowMs));
+    }
   }
 
   // Apply (or release) the preview exposure+focus lock and remember
@@ -1773,8 +1791,8 @@ class _RecordPageState extends State<RecordPage> {
     // After 3 s the call is presumed wedged and a new attempt is
     // allowed; the wedged call's late completion is then rejected
     // by the LatestCallGate in _onFrame (a newer check has begun),
-    // and the tracker's expiry has already flipped the chip to
-    // "no face" in the meantime - the honest state throughout.
+    // and the presentation has shown DETECTING (build31) in the
+    // meantime - no data, no verdict, honestly labelled.
     if (faceCheckBusy &&
         DateTime.now().difference(_faceBusySince).inMilliseconds < 3000) {
       return null;
@@ -1809,20 +1827,29 @@ class _RecordPageState extends State<RecordPage> {
   // Grade the face in THIS frame (build23): presence, framing and
   // eye visibility as separate verdicts via gradeFace. Returns null
   // when detection itself could not run (detector error) - the
-  // caller then publishes nothing and the previous grade ages out
-  // under the tracker's freshness rule. The rotation
-  // self-calibration is unchanged from the binary era.
+  // caller then publishes nothing, and the presentation ages into
+  // DETECTING under LiveFaceDisplay's freshness rule (build31).
+  // The rotation self-calibration is unchanged from the binary era.
   Future<(FaceGrade, FramingReading?)?> _gradeFaceFrame(
       CameraImage img) async {
     try {
-      final nv21 = nv21FromYuv420(img);
+      // Build31 (item 2): detection runs on a downsampled copy
+      // (larger dimension <= 480) - the full 720p conversion +
+      // detection every sample was the load half of the live
+      // chain's sparsity under recording. Everything below
+      // works in the reduced frame's pixel space; gradeFace's
+      // tests and the framing fraction are relative, so the
+      // reduction changes no verdict's meaning.
+      final full = nv21FromYuv420(img);
+      final ds = downsampleNv21(full, img.width, img.height,
+          nv21DownsampleFactor(img.width, img.height));
       final input = InputImage.fromBytes(
-        bytes: nv21,
+        bytes: ds.bytes,
         metadata: InputImageMetadata(
-          size: Size(img.width.toDouble(), img.height.toDouble()),
+          size: Size(ds.width.toDouble(), ds.height.toDouble()),
           rotation: faceRotation,
           format: InputImageFormat.nv21,
-          bytesPerRow: img.width,
+          bytesPerRow: ds.width,
         ),
       );
       final faces = await faceDetector!.processImage(input);
@@ -1859,29 +1886,29 @@ class _RecordPageState extends State<RecordPage> {
         top: bb.top,
         right: bb.right,
         bottom: bb.bottom,
-        frameWidth: img.width.toDouble(),
-        frameHeight: img.height.toDouble(),
+        frameWidth: ds.width.toDouble(),
+        frameHeight: ds.height.toDouble(),
         leftEyeOpen: f.leftEyeOpenProbability,
         rightEyeOpen: f.rightEyeOpenProbability,
       );
       // Build29 (item 5): the framing reading rides with the
-      // grade - box width in the same raw frame space gradeFace
-      // just used; edgeTouch is exactly the box evidence the
-      // tooClose grade fired on.
+      // grade - box width in the same (now reduced, build31)
+      // frame space gradeFace just used; edgeTouch is exactly
+      // the box evidence the tooClose grade fired on.
       return (
         grade,
         FramingReading(
           faceWidthPx: bb.width,
-          frameWidthPx: img.width.toDouble(),
+          frameWidthPx: ds.width.toDouble(),
           edgeTouch: grade == FaceGrade.tooClose,
         )
       );
     } catch (_) {
       // Face QC is best-effort: a failed check publishes nothing,
-      // and the tracker's expiry ages the last grade out - the
-      // chip falls back to "no face" instead of standing on a
-      // stale success (build26; through build25 the comment here
-      // read "failures leave the last known state", indefinitely).
+      // and the presentation ages into DETECTING rather than
+      // standing on a stale success - or falling to a fabricated
+      // "no face" (build31; through build30 the comment here
+      // described the tracker expiry that did exactly that).
       return null;
     }
   }
@@ -2524,22 +2551,35 @@ class _RecordPageState extends State<RecordPage> {
                 // Build23: graded face chip - the bad label names
                 // the actual blocker (no face / too close / eyes
                 // not visible), never a blanket "eyes not found".
-                _qcChip(
-                    s,
-                    s.qcEyes,
-                    switch (faceGrade) {
-                      FaceGrade.tooClose => s.qcTooClose,
-                      FaceGrade.eyesNotVisible => s.qcEyesClosed,
-                      _ => s.qcNoFace,
-                    },
-                    qcActive && faceGrade != FaceGrade.ok),
+                // Build31 (item 2): while the completion stream
+                // has no fresh result the chip claims DETECTING -
+                // a neutral third presentation, neither the green
+                // ok nor the amber bad of _qcChip: the last grade
+                // is kept in state but not claimed.
+                if (qcActive && faceKind == FaceDisplayKind.detecting)
+                  Chip(
+                    avatar: const Icon(Icons.hourglass_top,
+                        color: Colors.grey),
+                    label: Text(s.qcDetecting),
+                  )
+                else
+                  _qcChip(
+                      s,
+                      s.qcEyes,
+                      switch (faceGrade) {
+                        FaceGrade.tooClose => s.qcTooClose,
+                        FaceGrade.eyesNotVisible => s.qcEyesClosed,
+                        _ => s.qcNoFace,
+                      },
+                      qcActive && faceGrade != FaceGrade.ok),
                 // Build29 (item 5): approximate distance + framing
                 // tier from the latest completed check. Shown only
-                // while the stabilised grade says a face is being
-                // seen - a stale distance next to a "no face" chip
-                // would contradict it.
+                // while fresh data says a face is being seen
+                // (build31: the face kind, not merely a non-noFace
+                // grade - a stale distance next to a DETECTING
+                // chip would contradict it).
                 if (qcActive &&
-                    faceGrade != FaceGrade.noFace &&
+                    faceKind == FaceDisplayKind.face &&
                     _framingTier != null &&
                     _distanceCm != null)
                   _qcChip(s, _framingText(s), _framingText(s),

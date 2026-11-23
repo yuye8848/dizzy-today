@@ -260,6 +260,7 @@
   "qcBlurry": "Blurry",
   "qcShaky": "Hold steadier",
   "qcNoFace": "顔が見つかりません",
+  "qcDetecting": "検出中",
   "qcTooClose": "スマートフォンをもう少し離してください",
   "qcTooFar": "遠すぎます。近づいてください",
   "distApprox": "約{cm}cm",
