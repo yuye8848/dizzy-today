@@ -414,6 +414,21 @@ class SKo extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => '음성 안내';
+
+  @override
+  String get setVoiceGuideSub => '녹화 중 음성으로 구도를 안내하고 진동으로도 알려줍니다';
+
+  @override
+  String get voiceAligned => '얼굴이 화면 안에 있습니다';
+
+  @override
+  String get voiceRecStarted => '녹화를 시작합니다';
+
+  @override
+  String get voiceRecStopped => '녹화를 마쳤습니다';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

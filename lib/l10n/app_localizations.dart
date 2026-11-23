@@ -852,6 +852,36 @@ abstract class S {
   /// **'Settings'**
   String get settingsTitle;
 
+  /// No description provided for @setVoiceGuide.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice guidance'**
+  String get setVoiceGuide;
+
+  /// No description provided for @setVoiceGuideSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoken framing prompts and vibration cues while recording'**
+  String get setVoiceGuideSub;
+
+  /// No description provided for @voiceAligned.
+  ///
+  /// In en, this message translates to:
+  /// **'Face in frame'**
+  String get voiceAligned;
+
+  /// No description provided for @voiceRecStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording started'**
+  String get voiceRecStarted;
+
+  /// No description provided for @voiceRecStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording stopped'**
+  String get voiceRecStopped;
+
   /// No description provided for @severityOf.
   ///
   /// In en, this message translates to:

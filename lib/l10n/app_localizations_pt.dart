@@ -415,6 +415,22 @@ class SPt extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Orientação por voz';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Indicações faladas de enquadramento e vibração durante a gravação';
+
+  @override
+  String get voiceAligned => 'Rosto enquadrado';
+
+  @override
+  String get voiceRecStarted => 'Gravação iniciada';
+
+  @override
+  String get voiceRecStopped => 'Gravação encerrada';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

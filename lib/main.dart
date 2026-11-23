@@ -35,6 +35,7 @@ import 'iris_waveform.dart';
 import 'head_pose_view.dart';
 import 'nv21.dart';
 import 'qc_logic.dart';
+import 'voice_guide.dart';
 import 'record_store.dart';
 
 /// First-launch language: follow the device system language when it is one
@@ -96,11 +97,18 @@ Tip tipOfTheDay() {
 /// the app has exactly one user, the patient.
 bool onboardingDone = false;
 
+/// Voice + haptic framing guidance switch (build26, workflow C).
+/// Persisted as 'voice_guide_enabled', default ON: the guidance
+/// exists for users who cannot read the screen while framing, so
+/// opting out is the deliberate act, not opting in.
+bool voiceGuideEnabled = true;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     final p = await SharedPreferences.getInstance();
     onboardingDone = p.getBool('onboarding_done') ?? false;
+    voiceGuideEnabled = p.getBool('voice_guide_enabled') ?? true;
     final savedLang = p.getString('locale_code');
     if (savedLang != null) localeNotifier.value = localeForCode(savedLang);
   } catch (_) {}
@@ -880,6 +888,9 @@ class _RecordPageState extends State<RecordPage> {
   final FaceVerdictTracker _faceTracker = FaceVerdictTracker();
   final LatestCallGate _faceGate = LatestCallGate();
   Timer? _qcExpiryTimer;
+  // Build26 (workflow C): voice + haptic framing guidance, fed
+  // from the same published grades the chips show.
+  final VoiceGuide _voice = VoiceGuide();
   bool qcActive = false;  // frame analysis running (mobile only)
   int nFrames = 0, nDark = 0, nBlur = 0, nNoFace = 0, nFaceChecks = 0;
   // Build23 QC plumbing, restructured in build26: one sampled
@@ -1017,7 +1028,29 @@ class _RecordPageState extends State<RecordPage> {
         Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted) _refreshFaceGrade();
     });
+    if (voiceGuideEnabled && !kIsWeb) {
+      _voice.init(codeForLocale(localeNotifier.value));
+    }
     _initCam();
+  }
+
+  // Spoken text per cue (build26): the bad-state cues speak the
+  // SAME graded strings the chips show - one vocabulary, two
+  // channels - and the confirmations have their own short keys.
+  String _cueText(S s, VoiceCue cue) => switch (cue) {
+        VoiceCue.noFace => s.qcNoFace,
+        VoiceCue.tooClose => s.qcTooClose,
+        VoiceCue.eyesNotVisible => s.qcEyesClosed,
+        VoiceCue.aligned => s.voiceAligned,
+        VoiceCue.recStarted => s.voiceRecStarted,
+        VoiceCue.recStopped => s.voiceRecStopped,
+      };
+
+  void _announceCue(VoiceCue? cue) {
+    if (cue == null || !voiceGuideEnabled || !qcActive || !mounted) {
+      return;
+    }
+    _voice.announce(cue, _cueText(S.of(context), cue));
   }
 
   Future<void> _initCam() async {
@@ -1098,6 +1131,11 @@ class _RecordPageState extends State<RecordPage> {
         nFaceChecks++;
         if (grade != FaceGrade.ok) nNoFace++;
         _refreshFaceGrade();
+        // Build26 (workflow C): the same published grade feeds
+        // the voice/haptic guide; its logic decides whether this
+        // grade is stable and new enough to be worth speaking.
+        _announceCue(_voice.logic.onGrade(
+            grade, DateTime.now().millisecondsSinceEpoch));
       });
     } catch (_) {}
   }
@@ -1339,6 +1377,7 @@ class _RecordPageState extends State<RecordPage> {
   void dispose() {
     timer?.cancel();
     _qcExpiryTimer?.cancel();
+    _voice.dispose();
     _analysisTimer?.cancel();
     gyroSub?.cancel();
     accelSub?.cancel();
@@ -1689,8 +1728,12 @@ class _RecordPageState extends State<RecordPage> {
         seconds = 0;
       });
       _startCapture();
+      _announceCue(_voice.logic
+          .onRecordStart(DateTime.now().millisecondsSinceEpoch));
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => seconds++));
     } else {
+      _announceCue(_voice.logic
+          .onRecordStop(DateTime.now().millisecondsSinceEpoch));
       _captureToken++;
       timer?.cancel();
       // The recording flag was never reset anywhere (audit 5-1).
@@ -4820,6 +4863,8 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
+  bool _voiceGuide = voiceGuideEnabled;
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -4832,6 +4877,20 @@ class _SettingsPageState extends State<SettingsPage> {
             title: Text(s.setLanguage),
             subtitle: Text(s.setLanguageSub),
             onTap: () => _pickLanguage(context),
+          ),
+          // Build26 (workflow C): voice + haptic framing guidance
+          // on the record page. Default on; the switch persists
+          // via the same SharedPreferences path as the locale.
+          SwitchListTile(
+            secondary: const Icon(Icons.record_voice_over),
+            title: Text(s.setVoiceGuide),
+            subtitle: Text(s.setVoiceGuideSub),
+            value: _voiceGuide,
+            onChanged: (v) {
+              setState(() => _voiceGuide = v);
+              voiceGuideEnabled = v;
+              persistPref('voice_guide_enabled', v);
+            },
           ),
           // Emergency-contacts and pause-mode rows were removed:
           // both were dead tiles for features that do not exist in

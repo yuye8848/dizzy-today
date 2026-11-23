@@ -414,6 +414,22 @@ class SDe extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Sprachführung';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Gesprochene Hinweise zur Bildausrichtung und Vibration während der Aufnahme';
+
+  @override
+  String get voiceAligned => 'Gesicht im Bild';
+
+  @override
+  String get voiceRecStarted => 'Aufnahme gestartet';
+
+  @override
+  String get voiceRecStopped => 'Aufnahme beendet';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

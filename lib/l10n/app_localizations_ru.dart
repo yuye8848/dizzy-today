@@ -415,6 +415,22 @@ class SRu extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Голосовые подсказки';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Голосовые подсказки по кадрированию и вибрация во время записи';
+
+  @override
+  String get voiceAligned => 'Лицо в кадре';
+
+  @override
+  String get voiceRecStarted => 'Запись началась';
+
+  @override
+  String get voiceRecStopped => 'Запись завершена';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

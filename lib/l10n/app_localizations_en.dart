@@ -414,6 +414,22 @@ class SEn extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Voice guidance';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Spoken framing prompts and vibration cues while recording';
+
+  @override
+  String get voiceAligned => 'Face in frame';
+
+  @override
+  String get voiceRecStarted => 'Recording started';
+
+  @override
+  String get voiceRecStopped => 'Recording stopped';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

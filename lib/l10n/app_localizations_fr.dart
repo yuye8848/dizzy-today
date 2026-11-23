@@ -415,6 +415,22 @@ class SFr extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Guidage vocal';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Indications vocales de cadrage et vibrations pendant l\'enregistrement';
+
+  @override
+  String get voiceAligned => 'Visage cadré';
+
+  @override
+  String get voiceRecStarted => 'Enregistrement commencé';
+
+  @override
+  String get voiceRecStopped => 'Enregistrement arrêté';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

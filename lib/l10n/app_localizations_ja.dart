@@ -414,6 +414,21 @@ class SJa extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => '音声ガイド';
+
+  @override
+  String get setVoiceGuideSub => '録画中に音声でフレーミングを案内し、振動でも知らせます';
+
+  @override
+  String get voiceAligned => '顔が枠内に入りました';
+
+  @override
+  String get voiceRecStarted => '録画を開始しました';
+
+  @override
+  String get voiceRecStopped => '録画を終了しました';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

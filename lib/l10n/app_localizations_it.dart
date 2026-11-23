@@ -415,6 +415,22 @@ class SIt extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Guida vocale';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Indicazioni vocali di inquadratura e vibrazione durante la registrazione';
+
+  @override
+  String get voiceAligned => 'Volto inquadrato';
+
+  @override
+  String get voiceRecStarted => 'Registrazione avviata';
+
+  @override
+  String get voiceRecStopped => 'Registrazione terminata';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

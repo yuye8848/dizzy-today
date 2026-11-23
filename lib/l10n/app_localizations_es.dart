@@ -415,6 +415,22 @@ class SEs extends S {
   String get settingsTitle => 'Settings';
 
   @override
+  String get setVoiceGuide => 'Guía por voz';
+
+  @override
+  String get setVoiceGuideSub =>
+      'Indicaciones habladas de encuadre y vibración durante la grabación';
+
+  @override
+  String get voiceAligned => 'Rostro en cuadro';
+
+  @override
+  String get voiceRecStarted => 'Grabación iniciada';
+
+  @override
+  String get voiceRecStopped => 'Grabación detenida';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return 'Severity $sev/5 · $trigger · Recorded by: $who\n$tri';
   }

@@ -391,6 +391,21 @@ class SZh extends S {
   String get settingsTitle => '设置';
 
   @override
+  String get setVoiceGuide => '语音引导';
+
+  @override
+  String get setVoiceGuideSub => '录制时播报取景提示并以震动辅助';
+
+  @override
+  String get voiceAligned => '已对齐';
+
+  @override
+  String get voiceRecStarted => '开始录制';
+
+  @override
+  String get voiceRecStopped => '录制结束';
+
+  @override
   String severityOf(int sev, String tri, String trigger, String who) {
     return '严重程度 $sev/5 · $trigger · 记录人：$who\n$tri';
   }
@@ -1309,6 +1324,21 @@ class SZhHant extends SZh {
 
   @override
   String get settingsTitle => '設置';
+
+  @override
+  String get setVoiceGuide => '語音引導';
+
+  @override
+  String get setVoiceGuideSub => '錄製時播報取景提示並以震動輔助';
+
+  @override
+  String get voiceAligned => '已對齊';
+
+  @override
+  String get voiceRecStarted => '開始錄製';
+
+  @override
+  String get voiceRecStopped => '錄製結束';
 
   @override
   String severityOf(int sev, String tri, String trigger, String who) {
