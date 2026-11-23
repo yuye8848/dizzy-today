@@ -128,6 +128,54 @@ RoiZoomLayout roiZoomLayout({
   );
 }
 
+/// The widest display aspect the zoom may present (build31,
+/// item 3): 2:1. A viewport showing a window of aspect A is
+/// viewportWidth / A tall, so this floor guarantees the
+/// zoomed view is never shorter than half its width.
+const double kZoomMaxWindowAspect = 2.0;
+
+/// The window the zoom actually opens on (build31, item 3).
+///
+/// The stored eye crop (eyeRoiRect) is a FRACTION-space rect
+/// around a nearly collinear landmark set - iris centres and
+/// canthi sit on one horizontal line - so its height is a few
+/// percent of the frame while its width is most of it. In
+/// display space that window's aspect runs to 8:1 or worse,
+/// and build29's faithful layout therefore rendered the zoom
+/// as a slit a few dozen dp tall: the eyes were inside it,
+/// but brow-to-lash context was not, and the user read it as
+/// "the zoomed picture is not on the screen" (build30 device
+/// report). The fix keeps the crop's centre and width - the
+/// eyes stay where the median put them - and grows the
+/// window VERTICALLY, symmetric about its centre and clamped
+/// inside the frame, until its display aspect is at most
+/// [maxAspect]. Windows already at or under the cap (the
+/// build29 test window among them) pass through untouched,
+/// so the geometry build29 pinned is unchanged wherever it
+/// was already usable. The viewport then adopts this
+/// window's aspect via roiZoomLayout, as before.
+RoiRect zoomDisplayWindow(RoiRect window, double displayAspect,
+    {double maxAspect = kZoomMaxWindowAspect}) {
+  final aspect = displayAspect > 0 ? displayAspect : 1.0;
+  if (window.width <= 0 || window.height <= 0 || maxAspect <= 0) {
+    return window;
+  }
+  // Display-space aspect of the window: its width spans
+  // window.width * dispW, its height window.height * dispH,
+  // and dispW / dispH is the display aspect.
+  final winAspect = window.width / window.height * aspect;
+  if (winAspect <= maxAspect) return window;
+  final targetH = window.width * aspect / maxAspect;
+  if (targetH >= 1.0) {
+    return (left: window.left, top: 0.0, width: window.width, height: 1.0);
+  }
+  final cy = window.top + window.height / 2;
+  var top = cy - targetH / 2;
+  if (top < 0) top = 0;
+  if (top + targetH > 1.0) top = 1.0 - targetH;
+  return (left: window.left, top: top, width: window.width, height: targetH);
+}
+
 /// Pan the ROI window by a drag delta, in display fractions
 /// (build29, item 2): the window moves WITH the finger's content
 /// drag - dragging the picture left reveals what is on its right,

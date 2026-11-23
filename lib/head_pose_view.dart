@@ -580,6 +580,16 @@ class _ViewportPanRecognizer extends PanGestureRecognizer {
 ///
 /// All geometry is display space via roiZoomLayout (build29
 /// item 1); the child is built at the scaled frame size.
+///
+/// Build31 (item 3): the opening/reset window is the eye crop
+/// after zoomDisplayWindow's vertical expansion - the raw
+/// median crop is a slit (its landmarks are nearly collinear)
+/// and build29/30 faithfully rendered it as a slit a few
+/// dozen dp tall, which the user read as the zoom not being
+/// on the screen at all. The viewport now adopts the
+/// EXPANDED window's aspect (at most 2:1), so the eye region
+/// is fully visible with brow-to-chin context; pan clamps
+/// against the expanded window as it did against the raw one.
 class RoiZoomViewport extends StatefulWidget {
   const RoiZoomViewport({
     super.key,
@@ -606,7 +616,16 @@ class RoiZoomViewport extends StatefulWidget {
 }
 
 class _RoiZoomViewportState extends State<RoiZoomViewport> {
-  late RoiRect _window = widget.initialWindow;
+  // Build31 (item 3): the opening window is the eye crop
+  // EXPANDED to a presentable display aspect (zoomDisplay
+  // Window) - the raw crop is a slit a few percent tall and
+  // rendered as one. Pan and reset work on the expanded
+  // window; reset returns here, not to the raw slit.
+  late RoiRect _window =
+      zoomDisplayWindow(widget.initialWindow, widget.displayAspect);
+
+  RoiRect get _homeWindow =>
+      zoomDisplayWindow(widget.initialWindow, widget.displayAspect);
 
   @override
   void didUpdateWidget(RoiZoomViewport old) {
@@ -614,11 +633,11 @@ class _RoiZoomViewportState extends State<RoiZoomViewport> {
     // A different record (or a re-read sidecar) re-aims the zoom
     // at ITS eye crop; the same record keeps the user's pan.
     if (old.initialWindow != widget.initialWindow) {
-      _window = widget.initialWindow;
+      _window = _homeWindow;
     }
   }
 
-  void _reset() => setState(() => _window = widget.initialWindow);
+  void _reset() => setState(() => _window = _homeWindow);
 
   @override
   Widget build(BuildContext context) {
