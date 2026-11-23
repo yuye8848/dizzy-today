@@ -24,6 +24,8 @@
 // least minGapMs apart; the "aligned" cue fires only when a
 // previously-announced (or stable) bad grade clears, and is
 // throttled harder - it is a confirmation, not a narration.
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
@@ -332,6 +334,24 @@ class VoiceGuide {
   bool _speechReady = false;
   bool _speechDead = false;
 
+  // The inter-impact gap of an in-flight announcement, held as
+  // a cancellable timer: dispose() must be able to end an
+  // announcement the page no longer exists to hear. A naked
+  // Future.delayed here outlived the record page and surfaced
+  // as a pending timer in the build24 e2e test (build29 fix).
+  Timer? _gapTimer;
+  Completer<void>? _gapCompleter;
+  bool _disposed = false;
+
+  Future<void> _impactGap() {
+    final c = Completer<void>();
+    _gapCompleter = c;
+    _gapTimer = Timer(const Duration(milliseconds: 160), () {
+      if (!c.isCompleted) c.complete();
+    });
+    return c.future;
+  }
+
   /// Test seam: replaces the engine probe in [checkSpeech].
   Future<bool> Function(String tag)? probeOverride;
 
@@ -409,12 +429,16 @@ class VoiceGuide {
       final pattern = hapticPatternFor(cue);
       for (var i = 0; i < pattern.length; i++) {
         if (i > 0) {
-          await Future.delayed(const Duration(milliseconds: 160));
+          await _impactGap();
+          if (_disposed) return;
         }
         await pattern[i]();
       }
     } catch (_) {}
-    if (mode == PromptMode.vibration || !_speechReady || _speechDead) {
+    if (_disposed ||
+        mode == PromptMode.vibration ||
+        !_speechReady ||
+        _speechDead) {
       return;
     }
     final text = mode == PromptMode.english
@@ -431,6 +455,10 @@ class VoiceGuide {
   }
 
   Future<void> dispose() async {
+    _disposed = true;
+    _gapTimer?.cancel();
+    final c = _gapCompleter;
+    if (c != null && !c.isCompleted) c.complete();
     try {
       await _tts?.stop();
     } catch (_) {}

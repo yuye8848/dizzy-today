@@ -155,6 +155,29 @@ void main() {
       expect(g.lastSpokenText, isNull);
     });
 
+    testWidgets('dispose ends an in-flight announcement: no dangling '
+        'gap timer', (tester) async {
+      // Regression (build29 item 4's timer-fed voice logic made
+      // late cues routine): an announcement's 160 ms inter-impact
+      // gap used to be a naked Future.delayed that outlived the
+      // record page - the build24 e2e caught it as a pending
+      // timer after the widget tree was disposed.
+      final g = VoiceGuide();
+      g.mode = PromptMode.vibration;
+      // Real-async zone: the haptic channel only answers there,
+      // and the gap timer under test is a real one.
+      await tester.runAsync(() async {
+        var done = false;
+        final f =
+            g.announce(VoiceCue.noFace, 'x').then((_) => done = true);
+        await Future.delayed(const Duration(milliseconds: 50));
+        await g.dispose();
+        await f.timeout(const Duration(seconds: 2));
+        expect(done, isTrue,
+            reason: 'dispose completes the announcement, timer and all');
+      });
+    });
+
     testWidgets('off mode: announce is a complete no-op', (tester) async {
       final g = VoiceGuide();
       g.mode = PromptMode.off;
