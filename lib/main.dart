@@ -1301,16 +1301,6 @@ class _RecordPageState extends State<RecordPage> {
           orElse: () => cams.first);
       cam = CameraController(front, ResolutionPreset.medium, enableAudio: false);
       await cam!.initialize();
-      // Build29 (item 5): the front camera's physical focal data
-      // for the framing distance estimate. Best-effort: absent
-      // data leaves the nominal-FOV estimate in charge.
-      try {
-        final phys = await cameraFocalPhysical();
-        if (phys != null) {
-          _focalMm = phys.$1;
-          _sensorWidthMm = phys.$2;
-        }
-      } catch (_) {}
       try {
         await cam!.lockCaptureOrientation(DeviceOrientation.portraitUp);
       } catch (_) {}
@@ -1337,6 +1327,22 @@ class _RecordPageState extends State<RecordPage> {
         irisRec = IrisRecorder();
         irisRec!.init();
       }
+      // Build29 (item 5): the front camera's physical focal data
+      // for the framing distance estimate. Deliberately AFTER
+      // the whole camera sequence, never inside it: the values
+      // are only read when a face check completes, and an extra
+      // await between initialize() and startImageStream()
+      // shifted the startup timing enough to race page dispose
+      // ahead of the stream start (build29 regression, caught
+      // by the build24/build27 page tests). Best-effort: absent
+      // data leaves the nominal-FOV estimate in charge.
+      try {
+        final phys = await cameraFocalPhysical();
+        if (phys != null) {
+          _focalMm = phys.$1;
+          _sensorWidthMm = phys.$2;
+        }
+      } catch (_) {}
     } catch (_) {
       // No camera / permission denied: the mock preview stays.
     }
