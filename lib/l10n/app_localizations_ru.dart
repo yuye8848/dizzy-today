@@ -437,6 +437,13 @@ class SRu extends S {
   String get promptModeOff => 'Выключено';
 
   @override
+  String get exportDiagnostics => 'Экспорт диагностических данных';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Только данные анализа и журналы, без видео';
+
+  @override
   String get cuePreviewSub =>
       'Нажмите на строку, чтобы услышать встроенную подсказку.';
 

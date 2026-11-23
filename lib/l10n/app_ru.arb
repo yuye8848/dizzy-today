@@ -203,6 +203,8 @@
   "promptModeZh": "Голос на китайском",
   "promptModeVibration": "Только вибрация",
   "promptModeOff": "Выключено",
+  "exportDiagnostics": "Экспорт диагностических данных",
+  "exportDiagnosticsSub": "Только данные анализа и журналы, без видео",
   "cuePreviewSub": "Нажмите на строку, чтобы услышать встроенную подсказку.",
   "cuePreviewTitle": "Прослушать подсказки",
   "voiceAligned": "Лицо в кадре",

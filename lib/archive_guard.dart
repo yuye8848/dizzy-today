@@ -226,3 +226,44 @@ Future<List<File>> collectExportFiles() async {
     return const [];
   }
 }
+
+/// Whether [name] (a basename) belongs to the diagnostic set
+/// (build31, item 4): the per-record sidecars (.gyro.json -
+/// which carries the qc_diag block - .wave.json, .meta.json)
+/// and the root JSON stores. Everything that explains the
+/// records, except the recordings themselves.
+bool isDiagnosticFileName(String name) =>
+    name.endsWith('.gyro.json') ||
+    name.endsWith('.wave.json') ||
+    name.endsWith('.meta.json') ||
+    name == 'checkins.json' ||
+    name == 'notes.json' ||
+    name == 'dhi_results.json';
+
+/// The diagnostic export's file set (build31, item 4): the
+/// full export's collection filtered by [isDiagnosticFileName]
+/// - same collection logic, one filter. Videos (.mp4) are
+/// excluded by construction: the set stays small enough to
+/// share from a phone in one tap, and it is the set a
+/// diagnosis actually needs (the build30 live-QC report would
+/// have been settled by one of these gyro sidecars).
+Future<List<File>> collectDiagnosticFilesIn({
+  required Directory docsDir,
+  required Directory mediaDir,
+}) async {
+  final all =
+      await collectExportFilesIn(docsDir: docsDir, mediaDir: mediaDir);
+  return [
+    for (final f in all)
+      if (isDiagnosticFileName(f.uri.pathSegments.last)) f,
+  ];
+}
+
+Future<List<File>> collectDiagnosticFiles() async {
+  try {
+    return await collectDiagnosticFilesIn(
+        docsDir: await appDocsDir(), mediaDir: await mediaProtoDir());
+  } catch (_) {
+    return const [];
+  }
+}

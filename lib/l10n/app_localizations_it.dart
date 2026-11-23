@@ -437,6 +437,13 @@ class SIt extends S {
   String get promptModeOff => 'Spento';
 
   @override
+  String get exportDiagnostics => 'Esporta dati diagnostici';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Solo dati di analisi e registri, niente video';
+
+  @override
   String get cuePreviewSub =>
       'Tocca una riga per ascoltare l\'avviso integrato.';
 

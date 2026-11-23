@@ -436,6 +436,13 @@ class SEn extends S {
   String get promptModeOff => 'Off';
 
   @override
+  String get exportDiagnostics => 'Export diagnostic data';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Analysis sidecars and stores only - no videos';
+
+  @override
   String get cuePreviewSub => 'Tap any row to hear the built-in prompt sound.';
 
   @override

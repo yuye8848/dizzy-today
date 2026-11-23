@@ -894,6 +894,18 @@ abstract class S {
   /// **'Off'**
   String get promptModeOff;
 
+  /// No description provided for @exportDiagnostics.
+  ///
+  /// In en, this message translates to:
+  /// **'Export diagnostic data'**
+  String get exportDiagnostics;
+
+  /// No description provided for @exportDiagnosticsSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis sidecars and stores only - no videos'**
+  String get exportDiagnosticsSub;
+
   /// No description provided for @cuePreviewSub.
   ///
   /// In en, this message translates to:

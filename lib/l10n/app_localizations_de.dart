@@ -436,6 +436,13 @@ class SDe extends S {
   String get promptModeOff => 'Aus';
 
   @override
+  String get exportDiagnostics => 'Diagnosedaten exportieren';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Nur Analysedaten und Speicherdateien - keine Videos';
+
+  @override
   String get cuePreviewSub =>
       'Tippen Sie auf eine Zeile, um den eingebauten Hinweiston zu hören.';
 

@@ -130,6 +130,8 @@
   "promptModeZh": "中文语音",
   "promptModeVibration": "仅震动",
   "promptModeOff": "关闭",
+  "exportDiagnostics": "导出诊断数据",
+  "exportDiagnosticsSub": "仅含分析数据与记录，不含录像",
   "cuePreviewSub": "点按任意一行，试听内置提示音。",
   "cuePreviewTitle": "试听提示音",
   "voiceAligned": "已对齐",

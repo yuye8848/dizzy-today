@@ -203,6 +203,8 @@
   "promptModeZh": "Voz em chinês",
   "promptModeVibration": "Só vibração",
   "promptModeOff": "Desligado",
+  "exportDiagnostics": "Exportar dados de diagnóstico",
+  "exportDiagnosticsSub": "Apenas dados de análise e registos, sem vídeos",
   "cuePreviewSub": "Toque numa linha para ouvir o aviso sonoro integrado.",
   "cuePreviewTitle": "Ouvir avisos sonoros",
   "voiceAligned": "Rosto enquadrado",

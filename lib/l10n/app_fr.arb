@@ -203,6 +203,8 @@
   "promptModeZh": "Voix chinoise",
   "promptModeVibration": "Vibration seule",
   "promptModeOff": "Désactivé",
+  "exportDiagnostics": "Exporter les données de diagnostic",
+  "exportDiagnosticsSub": "Données d'analyse et journaux uniquement, sans vidéos",
   "cuePreviewSub": "Touchez une ligne pour écouter l'annonce intégrée.",
   "cuePreviewTitle": "Écouter les annonces",
   "voiceAligned": "Visage cadré",

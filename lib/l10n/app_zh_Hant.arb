@@ -130,6 +130,8 @@
   "promptModeZh": "中文語音",
   "promptModeVibration": "僅震動",
   "promptModeOff": "關閉",
+  "exportDiagnostics": "匯出診斷資料",
+  "exportDiagnosticsSub": "僅含分析資料與記錄，不含錄影",
   "cuePreviewSub": "點按任意一行，試聽內置提示音。",
   "cuePreviewTitle": "試聽提示音",
   "voiceAligned": "已對齊",

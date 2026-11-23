@@ -203,6 +203,8 @@
   "promptModeZh": "Chinesische Stimme",
   "promptModeVibration": "Nur Vibration",
   "promptModeOff": "Aus",
+  "exportDiagnostics": "Diagnosedaten exportieren",
+  "exportDiagnosticsSub": "Nur Analysedaten und Speicherdateien - keine Videos",
   "cuePreviewSub": "Tippen Sie auf eine Zeile, um den eingebauten Hinweiston zu hören.",
   "cuePreviewTitle": "Ansagen anhören",
   "voiceAligned": "Gesicht im Bild",

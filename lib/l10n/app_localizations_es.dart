@@ -437,6 +437,13 @@ class SEs extends S {
   String get promptModeOff => 'Desactivado';
 
   @override
+  String get exportDiagnostics => 'Exportar datos de diagnóstico';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Solo datos de análisis y registros, sin vídeos';
+
+  @override
   String get cuePreviewSub =>
       'Toque una fila para oír el aviso sonoro integrado.';
 

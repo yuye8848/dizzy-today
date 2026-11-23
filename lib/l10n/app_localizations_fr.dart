@@ -437,6 +437,13 @@ class SFr extends S {
   String get promptModeOff => 'Désactivé';
 
   @override
+  String get exportDiagnostics => 'Exporter les données de diagnostic';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Données d\'analyse et journaux uniquement, sans vidéos';
+
+  @override
   String get cuePreviewSub =>
       'Touchez une ligne pour écouter l\'annonce intégrée.';
 

@@ -437,6 +437,13 @@ class SPt extends S {
   String get promptModeOff => 'Desligado';
 
   @override
+  String get exportDiagnostics => 'Exportar dados de diagnóstico';
+
+  @override
+  String get exportDiagnosticsSub =>
+      'Apenas dados de análise e registos, sem vídeos';
+
+  @override
   String get cuePreviewSub =>
       'Toque numa linha para ouvir o aviso sonoro integrado.';
 

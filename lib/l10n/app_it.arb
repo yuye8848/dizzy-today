@@ -203,6 +203,8 @@
   "promptModeZh": "Voce in cinese",
   "promptModeVibration": "Solo vibrazione",
   "promptModeOff": "Spento",
+  "exportDiagnostics": "Esporta dati diagnostici",
+  "exportDiagnosticsSub": "Solo dati di analisi e registri, niente video",
   "cuePreviewSub": "Tocca una riga per ascoltare l'avviso integrato.",
   "cuePreviewTitle": "Ascolta gli avvisi",
   "voiceAligned": "Volto inquadrato",

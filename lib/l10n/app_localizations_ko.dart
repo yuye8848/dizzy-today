@@ -435,6 +435,12 @@ class SKo extends S {
   String get promptModeOff => '끄기';
 
   @override
+  String get exportDiagnostics => '진단 데이터 내보내기';
+
+  @override
+  String get exportDiagnosticsSub => '분석 데이터와 기록만 포함, 동영상 제외';
+
+  @override
   String get cuePreviewSub => '행을 누르면 내장 안내 음성을 들을 수 있습니다.';
 
   @override

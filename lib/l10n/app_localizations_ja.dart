@@ -435,6 +435,12 @@ class SJa extends S {
   String get promptModeOff => 'オフ';
 
   @override
+  String get exportDiagnostics => '診断データを書き出す';
+
+  @override
+  String get exportDiagnosticsSub => '分析データと記録のみ、動画は含みません';
+
+  @override
   String get cuePreviewSub => '行をタップすると、内蔵の音声ガイドを試聴できます。';
 
   @override

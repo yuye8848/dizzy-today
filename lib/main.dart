@@ -5631,6 +5631,28 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   PromptMode _promptMode = promptMode;
 
+  /// Share the diagnostic set (build31, item 4): sidecars +
+  /// root stores, no videos. Mirrors the archive page's
+  /// plunge-alarm export shape - collect, share, and on any
+  /// failure say so with the standard snackbar instead of
+  /// failing silently.
+  Future<void> _exportDiagnostics(BuildContext context) async {
+    final s = S.of(context);
+    try {
+      final files = await collectDiagnosticFiles();
+      if (files.isEmpty) throw StateError('nothing to export');
+      await SharePlus.instance.share(ShareParams(
+        text: s.exportDiagnostics,
+        files: [for (final f in files) XFile(f.path)],
+      ));
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(s.shareSnack)));
+      }
+    }
+  }
+
   String _promptModeLabel(S s, PromptMode m) => switch (m) {
         PromptMode.english => s.promptModeEn,
         PromptMode.chinese => s.promptModeZh,
@@ -5710,6 +5732,21 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Text(s.setStorageSub),
             onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const StoragePage())),
+          ),
+          // Build31 (item 4): the standing diagnostic export.
+          // Through build30 the one-tap full export was
+          // reachable only from the archive plunge alarm's
+          // banner - a user whose app misbehaved had no way to
+          // send the evidence, and the build30 live-QC report
+          // had to be diagnosed from screenshots instead of the
+          // gyro sidecar's qc_diag. This entry shares ONLY the
+          // sidecars + root stores (collectDiagnosticFiles):
+          // no videos, small enough for one tap from a phone.
+          ListTile(
+            leading: const Icon(Icons.bug_report_outlined),
+            title: Text(s.exportDiagnostics),
+            subtitle: Text(s.exportDiagnosticsSub),
+            onTap: () => _exportDiagnostics(context),
           ),
           // Build24 (item G): the settings row into the internal
           // iris-jitter measurement page is removed, and the page

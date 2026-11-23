@@ -412,6 +412,12 @@ class SZh extends S {
   String get promptModeOff => '关闭';
 
   @override
+  String get exportDiagnostics => '导出诊断数据';
+
+  @override
+  String get exportDiagnosticsSub => '仅含分析数据与记录，不含录像';
+
+  @override
   String get cuePreviewSub => '点按任意一行，试听内置提示音。';
 
   @override
@@ -1466,6 +1472,12 @@ class SZhHant extends SZh {
 
   @override
   String get promptModeOff => '關閉';
+
+  @override
+  String get exportDiagnostics => '匯出診斷資料';
+
+  @override
+  String get exportDiagnosticsSub => '僅含分析資料與記錄，不含錄影';
 
   @override
   String get cuePreviewSub => '點按任意一行，試聽內置提示音。';
