@@ -128,6 +128,31 @@ RoiZoomLayout roiZoomLayout({
   );
 }
 
+/// Pan the ROI window by a drag delta, in display fractions
+/// (build29, item 2): the window moves WITH the finger's content
+/// drag - dragging the picture left reveals what is on its right,
+/// so the window's origin shifts opposite the finger delta (the
+/// viewport widget negates the pointer delta before calling).
+/// The window keeps its size and is clamped inside the unit
+/// frame on both axes: a window already spanning the full
+/// width/height on an axis cannot move on that axis at all. Pure
+/// function; the viewport widget feeds it pointer deltas divided
+/// by the scaled frame size.
+RoiRect shiftedRoiWindow(RoiRect window, double dxFrac, double dyFrac) {
+  double clampOrigin(double origin, double size) {
+    final maxOrigin = 1.0 - size;
+    if (maxOrigin <= 0) return 0.0;
+    return origin.clamp(0.0, maxOrigin);
+  }
+
+  return (
+    left: clampOrigin(window.left + dxFrac, window.width),
+    top: clampOrigin(window.top + dyFrac, window.height),
+    width: window.width,
+    height: window.height,
+  );
+}
+
 double _medianOf(List<double> xs) {
   final s = List<double>.from(xs)..sort();
   final m = s.length ~/ 2;

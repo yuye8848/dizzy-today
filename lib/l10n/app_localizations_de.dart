@@ -992,6 +992,9 @@ class SDe extends S {
   String get roiZoom => 'Augenbereich-Zoom';
 
   @override
+  String get roiReset => 'Zur Augenansicht zurück';
+
+  @override
   String get roiUnavailable =>
       'Für diese Aufnahme sind keine Augen-Landmarken gespeichert – Zoom nicht verfügbar';
 

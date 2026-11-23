@@ -992,6 +992,9 @@ class SIt extends S {
   String get roiZoom => 'Zoom sulla zona degli occhi';
 
   @override
+  String get roiReset => 'Torna agli occhi';
+
+  @override
   String get roiUnavailable =>
       'Per questa registrazione non sono salvati punti degli occhi; zoom non disponibile';
 

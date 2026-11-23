@@ -414,6 +414,7 @@
   "replayStepBack": "Une image en arrière",
   "replayStepForward": "Une image en avant",
   "roiZoom": "Zoom sur la zone des yeux",
+  "roiReset": "Recentrer sur les yeux",
   "roiUnavailable": "Aucun repère oculaire enregistré pour cette vidéo ; zoom indisponible",
   "repTrendTitle": "Tendance (90 derniers jours)",
   "repTrendSummary": "Crises sur 30 jours : {attacks30} · sur 90 jours : {attacks90} · relevés DHI sur la période : {dhi}",

@@ -414,6 +414,7 @@
   "replayStepBack": "Un fotograma atrás",
   "replayStepForward": "Un fotograma adelante",
   "roiZoom": "Zoom de la zona de los ojos",
+  "roiReset": "Volver a los ojos",
   "roiUnavailable": "No hay puntos oculares guardados para esta grabación; el zoom no está disponible",
   "repTrendTitle": "Tendencia (últimos 90 días)",
   "repTrendSummary": "Crisis en los últimos 30 días: {attacks30} · en los últimos 90 días: {attacks90} · registros DHI en el periodo: {dhi}",

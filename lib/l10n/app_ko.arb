@@ -414,6 +414,7 @@
   "replayStepBack": "한 프레임 뒤로",
   "replayStepForward": "한 프레임 앞으로",
   "roiZoom": "눈 영역 확대",
+  "roiReset": "눈 위치로 되돌리기",
   "roiUnavailable": "이 기록에는 눈 랜드마크가 저장되어 있지 않아 확대할 수 없습니다",
   "repTrendTitle": "최근 90일 추세",
   "repTrendSummary": "최근 30일 발작 {attacks30}회 · 최근 90일 {attacks90}회 · 기간 내 DHI 기록 {dhi}건",

@@ -1860,6 +1860,12 @@ abstract class S {
   /// **'Eye-area zoom'**
   String get roiZoom;
 
+  /// No description provided for @roiReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset eye view'**
+  String get roiReset;
+
   /// No description provided for @roiUnavailable.
   ///
   /// In en, this message translates to:

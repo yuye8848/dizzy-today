@@ -949,6 +949,9 @@ class SZh extends S {
   String get roiZoom => '眼部放大';
 
   @override
+  String get roiReset => '回到眼区';
+
+  @override
   String get roiUnavailable => '这条记录没有保存眼部关键点，无法放大';
 
   @override
@@ -1914,6 +1917,9 @@ class SZhHant extends SZh {
 
   @override
   String get roiZoom => '眼部放大';
+
+  @override
+  String get roiReset => '回到眼區';
 
   @override
   String get roiUnavailable => '這條記錄沒有保存眼部關鍵點，無法放大';

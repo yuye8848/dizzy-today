@@ -341,6 +341,7 @@
   "replayStepBack": "后退一帧",
   "replayStepForward": "前进一帧",
   "roiZoom": "眼部放大",
+  "roiReset": "回到眼区",
   "roiUnavailable": "这条记录没有保存眼部关键点，无法放大",
   "repTrendTitle": "近 90 天趋势",
   "repTrendSummary": "近 30 天发作 {attacks30} 次 · 近 90 天发作 {attacks90} 次 · 窗口内 DHI 记录 {dhi} 份",

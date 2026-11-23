@@ -414,6 +414,7 @@
   "replayStepBack": "Ein Bild zurück",
   "replayStepForward": "Ein Bild vor",
   "roiZoom": "Augenbereich-Zoom",
+  "roiReset": "Zur Augenansicht zurück",
   "roiUnavailable": "Für diese Aufnahme sind keine Augen-Landmarken gespeichert – Zoom nicht verfügbar",
   "repTrendTitle": "Trend (letzte 90 Tage)",
   "repTrendSummary": "Anfälle in den letzten 30 Tagen: {attacks30} · in den letzten 90 Tagen: {attacks90} · DHI-Einträge im Zeitraum: {dhi}",

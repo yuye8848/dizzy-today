@@ -992,6 +992,9 @@ class SEs extends S {
   String get roiZoom => 'Zoom de la zona de los ojos';
 
   @override
+  String get roiReset => 'Volver a los ojos';
+
+  @override
   String get roiUnavailable =>
       'No hay puntos oculares guardados para esta grabación; el zoom no está disponible';
 

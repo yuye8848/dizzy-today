@@ -986,6 +986,9 @@ class SKo extends S {
   String get roiZoom => '눈 영역 확대';
 
   @override
+  String get roiReset => '눈 위치로 되돌리기';
+
+  @override
   String get roiUnavailable => '이 기록에는 눈 랜드마크가 저장되어 있지 않아 확대할 수 없습니다';
 
   @override

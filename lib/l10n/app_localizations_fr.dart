@@ -992,6 +992,9 @@ class SFr extends S {
   String get roiZoom => 'Zoom sur la zone des yeux';
 
   @override
+  String get roiReset => 'Recentrer sur les yeux';
+
+  @override
   String get roiUnavailable =>
       'Aucun repère oculaire enregistré pour cette vidéo ; zoom indisponible';
 

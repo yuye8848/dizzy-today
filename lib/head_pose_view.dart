@@ -18,6 +18,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
@@ -412,29 +413,11 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
         : 3 / 4;
     Widget surface;
     if (zooming) {
-      surface = LayoutBuilder(
-        builder: (context, cons) {
-          final layout = roiZoomLayout(
-              viewportWidth: cons.maxWidth,
-              displayAspect: aspect,
-              window: roi);
-          return SizedBox(
-            height: layout.viewportHeight,
-            child: ClipRect(
-              child: Stack(
-                children: [
-                  Positioned(
-                    left: layout.offsetX,
-                    top: layout.offsetY,
-                    width: layout.scaledWidth,
-                    height: layout.scaledHeight,
-                    child: VideoPlayer(c),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+      surface = RoiZoomViewport(
+        displayAspect: aspect,
+        initialWindow: roi,
+        resetTooltip: s.roiReset,
+        builder: (scaledW, scaledH) => VideoPlayer(c),
       );
     } else {
       surface = AspectRatio(
@@ -548,6 +531,154 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
           // in only if a real track exists.
           const SizedBox.shrink(),
       ],
+    );
+  }
+}
+
+/// Pan recognizer for the ROI viewport: identical to
+/// [PanGestureRecognizer] except for the acceptance distance.
+/// The stock pan recognizer demands the DOUBLED pan slop
+/// (computePanSlop) precisely so that an enclosing scrollable
+/// wins ordinary drags - which is the opposite of what a video
+/// viewport inside a page needs: a drag that starts on the
+/// video must pan the video, and the page's vertical drag
+/// (plain hit slop) would otherwise claim every vertical drag
+/// first (widget-tested). Accepting at the plain hit slop ties
+/// the two recognizers, and the gesture arena's member order -
+/// deepest widget first - gives the tie to the video. Taps are
+/// unaffected: no movement, no acceptance, the page's
+/// tap-to-play recognizer still fires.
+class _ViewportPanRecognizer extends PanGestureRecognizer {
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+      PointerDeviceKind pointerDeviceKind, double? deviceTouchSlop) {
+    return globalDistanceMoved.abs() >
+        computeHitSlop(pointerDeviceKind, gestureSettings);
+  }
+}
+
+/// The pannable eye-zoom surface (build29, item 2).
+///
+/// Build27's zoom was a fixed window: the eyes, or nothing - a
+/// user whose framing put the eyes outside the median crop had
+/// no way to look around the frame. This viewport keeps the eye
+/// crop as the OPENING window and adds inspection gestures:
+///
+///  * dragging on the video pans the window over the whole
+///    frame (shiftedRoiWindow clamps it inside the frame); the
+///    pan recognizer lives on the video child only, so drags
+///    that start anywhere else still scroll the page - the two
+///    never swallow each other;
+///  * the overlay button returns to the eye crop in one tap
+///    (a double-tap shortcut was rejected: it would tax the
+///    tap-to-play/pause gesture with its ~300 ms disambiguation
+///    delay on every tap);
+///  * the widget exists only while the zoom switch is on -
+///    switching off unmounts it and the plain surface renders
+///    with no transform at all, so no pan state can leak into
+///    the unzoomed view.
+///
+/// All geometry is display space via roiZoomLayout (build29
+/// item 1); the child is built at the scaled frame size.
+class RoiZoomViewport extends StatefulWidget {
+  const RoiZoomViewport({
+    super.key,
+    required this.displayAspect,
+    required this.initialWindow,
+    required this.resetTooltip,
+    required this.builder,
+  });
+
+  /// Display aspect (width / height) of the upright content.
+  final double displayAspect;
+
+  /// The window the zoom opens on (the record's eye crop) and
+  /// the window the reset button returns to.
+  final RoiRect initialWindow;
+
+  final String resetTooltip;
+
+  /// Builds the video surface at the scaled frame size.
+  final Widget Function(double scaledWidth, double scaledHeight) builder;
+
+  @override
+  State<RoiZoomViewport> createState() => _RoiZoomViewportState();
+}
+
+class _RoiZoomViewportState extends State<RoiZoomViewport> {
+  late RoiRect _window = widget.initialWindow;
+
+  @override
+  void didUpdateWidget(RoiZoomViewport old) {
+    super.didUpdateWidget(old);
+    // A different record (or a re-read sidecar) re-aims the zoom
+    // at ITS eye crop; the same record keeps the user's pan.
+    if (old.initialWindow != widget.initialWindow) {
+      _window = widget.initialWindow;
+    }
+  }
+
+  void _reset() => setState(() => _window = widget.initialWindow);
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, cons) {
+        final layout = roiZoomLayout(
+            viewportWidth: cons.maxWidth,
+            displayAspect: widget.displayAspect,
+            window: _window);
+        return SizedBox(
+          width: cons.maxWidth,
+          height: layout.viewportHeight,
+          child: ClipRect(
+            child: Stack(
+              children: [
+                Positioned(
+                  left: layout.offsetX,
+                  top: layout.offsetY,
+                  width: layout.scaledWidth,
+                  height: layout.scaledHeight,
+                  child: RawGestureDetector(
+                    gestures: <Type, GestureRecognizerFactory>{
+                      _ViewportPanRecognizer:
+                          GestureRecognizerFactoryWithHandlers<
+                              _ViewportPanRecognizer>(
+                        () => _ViewportPanRecognizer(),
+                        (instance) {
+                          instance.onUpdate = (d) {
+                            setState(() {
+                              _window = shiftedRoiWindow(
+                                _window,
+                                -d.delta.dx / layout.scaledWidth,
+                                -d.delta.dy / layout.scaledHeight,
+                              );
+                            });
+                          };
+                        },
+                      ),
+                    },
+                    child: widget.builder(
+                        layout.scaledWidth, layout.scaledHeight),
+                  ),
+                ),
+                Positioned(
+                  right: 4,
+                  top: 4,
+                  child: IconButton(
+                    tooltip: widget.resetTooltip,
+                    icon: const Icon(Icons.center_focus_strong,
+                        color: Colors.white),
+                    style: IconButton.styleFrom(
+                        backgroundColor: Colors.black45),
+                    onPressed: _reset,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -992,6 +992,9 @@ class SPt extends S {
   String get roiZoom => 'Zoom na área dos olhos';
 
   @override
+  String get roiReset => 'Voltar aos olhos';
+
+  @override
   String get roiUnavailable =>
       'Não há marcos oculares salvos para esta gravação; o zoom está indisponível';
 

@@ -986,6 +986,9 @@ class SJa extends S {
   String get roiZoom => '目の部分を拡大';
 
   @override
+  String get roiReset => '目の位置に戻す';
+
+  @override
   String get roiUnavailable => 'この記録には目のランドマークが保存されていないため、拡大できません';
 
   @override

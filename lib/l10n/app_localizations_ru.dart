@@ -992,6 +992,9 @@ class SRu extends S {
   String get roiZoom => 'Масштаб области глаз';
 
   @override
+  String get roiReset => 'Вернуться к глазам';
+
+  @override
   String get roiUnavailable =>
       'Для этой записи не сохранены ориентиры глаз, масштаб недоступен';
 

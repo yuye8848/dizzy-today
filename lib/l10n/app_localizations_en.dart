@@ -991,6 +991,9 @@ class SEn extends S {
   String get roiZoom => 'Eye-area zoom';
 
   @override
+  String get roiReset => 'Reset eye view';
+
+  @override
   String get roiUnavailable =>
       'No eye landmarks are stored for this recording, so zoom is unavailable';
 
