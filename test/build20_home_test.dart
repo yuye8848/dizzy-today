@@ -103,31 +103,41 @@ void main() {
   }
 
   testWidgets('home body renders: no check-in today shows the '
-      'date, the question and the three-state card', (tester) async {
+      'date, the question, the always-on attack button and the '
+      'empty timeline', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     currentDir = dirs['empty'];
-    await pumpShell(tester, find.text('今天晕了吗？'));
+    await pumpShell(tester, find.text('今天还没有记录'));
     expect(tester.takeException(), isNull);
     // Date line (e.g. "11 月 22 日，星期六") above the question.
     expect(find.textContaining('月'), findsWidgets);
     expect(find.text('今天晕了吗？'), findsOneWidget);
     expect(find.text('不晕'), findsOneWidget);
     expect(find.text('有点晕'), findsOneWidget);
-    expect(find.text('发作了！'), findsOneWidget);
+    // Build30: the attack entry is the permanent recording
+    // button, not a state that a check-in can replace.
+    expect(find.text('发作了，开始录制'), findsOneWidget);
+    expect(find.text('今天还没有记录'), findsOneWidget);
+    expect(find.textContaining('今天发作 0 次'), findsOneWidget);
   });
 
-  testWidgets('home body renders: checked in none today',
-      (tester) async {
+  testWidgets('home body renders: checked in none today (v1 '
+      'single-entry day reads as one timeline event)', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     currentDir = dirs['none'];
-    await pumpShell(tester, find.text('已打卡：今天不晕。'));
+    await pumpShell(tester, find.textContaining('当前：不晕'));
     expect(tester.takeException(), isNull);
     expect(find.text('今天晕了吗？'), findsOneWidget);
-    expect(find.text('已打卡：今天不晕。'), findsOneWidget);
+    // The attack button survives the check-in (the build29
+    // regression this redesign removes).
+    expect(find.text('发作了，开始录制'), findsOneWidget);
+    // 不晕 appears twice: the state button AND the timeline row.
+    expect(find.text('不晕'), findsNWidgets(2));
+    expect(find.textContaining('当前：不晕'), findsOneWidget);
     expect(find.textContaining('录一段我现在的眼睛'), findsOneWidget);
   });
 
@@ -137,9 +147,11 @@ void main() {
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     currentDir = dirs['mild'];
-    await pumpShell(tester, find.text('已保存：今天有点晕。'));
+    await pumpShell(tester, find.textContaining('当前：有点晕'));
     expect(tester.takeException(), isNull);
-    expect(find.text('已保存：今天有点晕。'), findsOneWidget);
+    expect(find.textContaining('当前：有点晕'), findsOneWidget);
+    // The mild event's fields render on its timeline row.
+    expect(find.textContaining('严重程度'), findsOneWidget);
     expect(find.textContaining('录一段我现在的眼睛'), findsOneWidget);
   });
 
@@ -169,11 +181,11 @@ void main() {
       await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)));
       await tester.pump();
-      if (find.text('已打卡：今天不晕。').evaluate().isNotEmpty) break;
+      if (find.textContaining('当前：不晕').evaluate().isNotEmpty) break;
     }
     expect(tester.takeException(), isNull);
     expect(find.text('今天晕了吗？'), findsOneWidget);
-    expect(find.text('已打卡：今天不晕。'), findsOneWidget);
+    expect(find.textContaining('当前：不晕'), findsOneWidget);
     // The SOS row sits at the very bottom of the scrollable body;
     // it must be reachable by scrolling, with no overflow error
     // on the way (an overflow would surface via takeException).
