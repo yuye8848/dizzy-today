@@ -868,17 +868,30 @@ class _RecordPageState extends State<RecordPage> {
   // found", so an over-close face cropped by the frame edges - the
   // actual blocker - was misreported. gradeFace (qc_logic.dart)
   // names the real blocker: noFace / tooClose / eyesNotVisible / ok.
-  FaceGrade faceGrade = FaceGrade.ok;
+  // Build26 (workflow A): the chip shows the tracker's EFFECTIVE
+  // grade, which is noFace until the first check completes and
+  // again whenever the last completed check ages past the
+  // tracker's stale limit. Through build25 this field started at
+  // FaceGrade.ok - the chip claimed "eyes in frame" before a
+  // single frame had been graded, and any stall in the async
+  // grading path froze it there (device evidence 2026-11-23:
+  // all-green chips over a ceiling-only preview).
+  FaceGrade faceGrade = FaceGrade.noFace;
+  final FaceVerdictTracker _faceTracker = FaceVerdictTracker();
+  final LatestCallGate _faceGate = LatestCallGate();
+  Timer? _qcExpiryTimer;
   bool qcActive = false;  // frame analysis running (mobile only)
   int nFrames = 0, nDark = 0, nBlur = 0, nNoFace = 0, nFaceChecks = 0;
-  // Build23 QC plumbing: one sampled stream frame produces ALL
-  // verdicts (luma + blur synchronously, face grade asynchronously
-  // on the same frame) and they are published together under a
-  // sequence number, so the chips can no longer show a collage of
-  // different instants. The dark state runs through hysteresis so
+  // Build23 QC plumbing, restructured in build26: one sampled
+  // stream frame produces ALL verdicts (luma + blur synchronously,
+  // face grade asynchronously on the same frame). Through build25
+  // they were published together under a sequence number; build26
+  // publishes luma at once and the face grade on completion under
+  // a freshness rule, because the joint publish let a slow face
+  // check freeze every chip (see qc_logic.dart,
+  // FaceVerdictTracker). The dark state runs through hysteresis so
   // the fill light it drives cannot oscillate at the sampler rate.
   final DarkHysteresis _darkHyst = DarkHysteresis();
-  int _qcSeq = 0;
   // Build23 exposure stabilisation: during preview the sampled
   // means feed an ExposureStabilizer; once auto-exposure has
   // converged it is LOCKED (with focus) so the preview stops
@@ -901,6 +914,7 @@ class _RecordPageState extends State<RecordPage> {
   DateTime lastHaptic = DateTime.fromMillisecondsSinceEpoch(0);
   FaceDetector? faceDetector;
   bool faceCheckBusy = false;
+  DateTime _faceBusySince = DateTime.fromMillisecondsSinceEpoch(0);
   // ML Kit needs the sensor-compensated rotation; the old code hardcoded
   // rotation90deg, which for most front cameras (sensor 270) feeds the
   // detector an upside-down frame -> "eyes not found" forever (user report
@@ -996,6 +1010,13 @@ class _RecordPageState extends State<RecordPage> {
   @override
   void initState() {
     super.initState();
+    // Build26: the face-grade expiry tick - flips the chip to
+    // "no face" when completed checks age out, even if no new
+    // completion ever arrives to trigger a repaint.
+    _qcExpiryTimer =
+        Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (mounted) _refreshFaceGrade();
+    });
     _initCam();
   }
 
@@ -1017,7 +1038,7 @@ class _RecordPageState extends State<RecordPage> {
       // metered the unlit scene in the dark (build9). Since build23
       // the lock happens in preview once auto-exposure has CONVERGED
       // on the lit face (the QC sampler feeds an ExposureStabilizer,
-      // see _publishQc), with the capture-start lock in _startCapture
+      // see _publishLuma), with the capture-start lock in _startCapture
       // kept as the backstop for a fast record tap.
       if (!kIsWeb) {
         faceDetector = FaceDetector(
@@ -1049,12 +1070,16 @@ class _RecordPageState extends State<RecordPage> {
     _onFrame(img);
   }
 
-  // Sampled frame analysis at ~2 Hz: luminance + blur from the Y
-  // plane (Android YUV), face grade from ML Kit - all from the SAME
-  // sampled frame, published together by _publishQc (build23; before
-  // that the luma verdict landed synchronously while the face
-  // verdict arrived whenever ML Kit returned, so the chips routinely
-  // described different instants).
+  // Sampled frame analysis at ~2 Hz (build26, workflow A): the
+  // luminance + blur verdicts are computed synchronously from the
+  // Y plane and published IMMEDIATELY; the face grade runs async
+  // on the same frame and publishes when it completes, under the
+  // LatestCallGate (only the most recently started check may
+  // publish) and the FaceVerdictTracker's freshness rule. Through
+  // build25 all verdicts were hostage to the face check: they
+  // published together only when it completed while still the
+  // newest sample started, so slow or hung detection froze every
+  // chip at its initial value - the 2026-11-23 all-green ceiling.
   void _onFrame(CameraImage img) {
     final now = DateTime.now();
     if (now.difference(lastFrameCheck).inMilliseconds < 500) return;
@@ -1063,20 +1088,23 @@ class _RecordPageState extends State<RecordPage> {
       if (img.format.group != ImageFormatGroup.yuv420) return;
       final y = img.planes[0];
       final stats = lumaStatsFromYPlane(y.bytes, img.width, img.height, y.bytesPerRow);
-      final seq = ++_qcSeq;
-      _gradeFaceFrame(img).then((grade) {
-        if (!mounted || seq != _qcSeq) return; // a newer sample owns the chips
-        _publishQc(stats, grade);
+      _publishLuma(stats);
+      _runFaceCheck(img).then((res) {
+        if (!mounted || res == null) return;
+        final (seq, grade) = res;
+        if (!_faceGate.accept(seq)) return; // a newer check owns the chip
+        _faceTracker.onCompleted(
+            grade, DateTime.now().millisecondsSinceEpoch);
+        nFaceChecks++;
+        if (grade != FaceGrade.ok) nNoFace++;
+        _refreshFaceGrade();
       });
     } catch (_) {}
   }
 
-  // Publish one sampled frame's verdicts atomically: counters, chip
-  // states, fill light and the exposure stabiliser all consume the
-  // same frame's numbers. [grade] is null when face detection itself
-  // failed - the previous grade then stands (best-effort QC) and the
-  // face counters do not move.
-  void _publishQc(LumaStats stats, FaceGrade? grade) {
+  // Publish one sampled frame's synchronous verdicts: counters,
+  // dark/blur chip states, fill light and the exposure stabiliser.
+  void _publishLuma(LumaStats stats) {
     final frameDark = isDarkFrame(stats.mean, stats.blackFraction);
     final newDark = _darkHyst.update(
         frameDark: frameDark,
@@ -1086,19 +1114,14 @@ class _RecordPageState extends State<RecordPage> {
     nFrames++;
     if (newDark) nDark++;
     if (isBlur) nBlur++;
-    if (grade != null) {
-      nFaceChecks++;
-      if (grade != FaceGrade.ok) nNoFace++;
-    }
-    if (mounted &&
-        (newDark != dark || isBlur != blurry || (grade != null && grade != faceGrade))) {
+    if (mounted && (newDark != dark || isBlur != blurry)) {
       setState(() {
         dark = newDark;
         blurry = isBlur;
-        if (grade != null) faceGrade = grade;
       });
-    } else if (grade != null) {
-      faceGrade = grade;
+    } else {
+      dark = newDark;
+      blurry = isBlur;
     }
     if (recording) {
       // Mid-clip freeze: the fill state and the exposure lock taken
@@ -1115,6 +1138,20 @@ class _RecordPageState extends State<RecordPage> {
     } else if (action == ExposureAction.unlock) {
       _applyExposureLock(false);
     }
+  }
+
+  // Recompute the chip's effective face grade from the tracker
+  // and repaint on change. Called when a check completes and,
+  // from a 500 ms timer, as time passes - the timer is what flips
+  // the chip to "no face" when checks STOP completing (hung
+  // detector, busy wedge), the case no completion callback can
+  // ever report.
+  void _refreshFaceGrade() {
+    final eff =
+        _faceTracker.gradeAt(DateTime.now().millisecondsSinceEpoch);
+    if (eff == faceGrade) return;
+    faceGrade = eff;
+    if (mounted) setState(() {});
   }
 
   // Apply (or release) the preview exposure+focus lock and remember
@@ -1155,14 +1192,49 @@ class _RecordPageState extends State<RecordPage> {
     };
   }
 
+  // Run one face check under the busy guard and the publish
+  // gate's sequence. Returns the (seq, grade) pair for a check
+  // that actually ran and produced a grade; null when no check
+  // ran (no detector / busy) or grading itself failed. The
+  // sequence number is taken only when a check really starts:
+  // samples skipped by the busy guard must not advance it, or
+  // they would disown the in-flight check's completion.
+  Future<(int, FaceGrade)?> _runFaceCheck(CameraImage img) async {
+    if (faceDetector == null) return null;
+    // Busy guard with a wedge escape (build26): a processImage
+    // call that never returns used to hold this flag forever,
+    // silently ending all face grading for the page's lifetime.
+    // After 3 s the call is presumed wedged and a new attempt is
+    // allowed; the wedged call's late completion is then rejected
+    // by the LatestCallGate in _onFrame (a newer check has begun),
+    // and the tracker's expiry has already flipped the chip to
+    // "no face" in the meantime - the honest state throughout.
+    if (faceCheckBusy &&
+        DateTime.now().difference(_faceBusySince).inMilliseconds < 3000) {
+      return null;
+    }
+    faceCheckBusy = true;
+    _faceBusySince = DateTime.now();
+    final busyStamp = _faceBusySince;
+    final seq = _faceGate.begin();
+    try {
+      final grade = await _gradeFaceFrame(img);
+      return grade == null ? null : (seq, grade);
+    } finally {
+      // Clear the busy flag only if this call still owns it: a
+      // wedged call that returns after the 3 s escape must not
+      // clear the flag of the call that replaced it.
+      if (_faceBusySince == busyStamp) faceCheckBusy = false;
+    }
+  }
+
   // Grade the face in THIS frame (build23): presence, framing and
   // eye visibility as separate verdicts via gradeFace. Returns null
-  // when detection itself could not run (busy / detector error) -
-  // the caller then keeps the previous grade. The rotation
+  // when detection itself could not run (detector error) - the
+  // caller then publishes nothing and the previous grade ages out
+  // under the tracker's freshness rule. The rotation
   // self-calibration is unchanged from the binary era.
   Future<FaceGrade?> _gradeFaceFrame(CameraImage img) async {
-    if (faceDetector == null || faceCheckBusy) return null;
-    faceCheckBusy = true;
     try {
       final nv21 = nv21FromYuv420(img);
       final input = InputImage.fromBytes(
@@ -1214,10 +1286,12 @@ class _RecordPageState extends State<RecordPage> {
         rightEyeOpen: f.rightEyeOpenProbability,
       );
     } catch (_) {
-      // Face QC is best-effort; failures leave the last known state.
+      // Face QC is best-effort: a failed check publishes nothing,
+      // and the tracker's expiry ages the last grade out - the
+      // chip falls back to "no face" instead of standing on a
+      // stale success (build26; through build25 the comment here
+      // read "failures leave the last known state", indefinitely).
       return null;
-    } finally {
-      faceCheckBusy = false;
     }
   }
 
@@ -1264,6 +1338,7 @@ class _RecordPageState extends State<RecordPage> {
   @override
   void dispose() {
     timer?.cancel();
+    _qcExpiryTimer?.cancel();
     _analysisTimer?.cancel();
     gyroSub?.cancel();
     accelSub?.cancel();

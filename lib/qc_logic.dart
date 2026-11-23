@@ -188,6 +188,77 @@ FaceGrade gradeFace({
   return FaceGrade.ok;
 }
 
+/// Freshness tracker for the graded face verdict (build26,
+/// workflow A). Device evidence 2026-11-23: the caregiver record
+/// page showed all-green QC chips - "eyes in frame" included -
+/// over a preview of the ceiling with only the top of a head in
+/// frame, 18 s into a recording. The pre-build26 page had three
+/// compounding failure modes, all of the shape "an old or absent
+/// measurement poses as a current one":
+///  * the face grade started at [FaceGrade.ok], so before the
+///    first check ever completed the chip already claimed success;
+///  * a sampled frame's verdicts were published only when its
+///    async face check completed AND was still the newest sample
+///    started - with detection latency above the 500 ms sampler
+///    period every result was discarded as "stale", freezing the
+///    chips at their initial values for whole recordings;
+///  * a check that hung (or a busy flag that never cleared) froze
+///    the grade at its last value indefinitely - the previous
+///    grade "standing" was treated as a feature.
+/// This tracker makes the effective verdict a function of the
+/// last COMPLETED check and the clock: a grade is shown only
+/// while its check is at most [staleMs] old; after that - or
+/// before any check has completed at all - the honest verdict
+/// is [FaceGrade.noFace] ("we cannot currently see a face").
+/// 1500 ms = three sampler periods at the page's 2 Hz: a face
+/// that leaves the frame is normally caught by the next completed
+/// check within ~1 s, and the expiry is the backstop for checks
+/// that stop completing altogether.
+class FaceVerdictTracker {
+  FaceVerdictTracker({this.staleMs = 1500});
+  final int staleMs;
+  FaceGrade? _grade;
+  int? _completedMs;
+
+  void onCompleted(FaceGrade grade, int nowMs) {
+    _grade = grade;
+    _completedMs = nowMs;
+  }
+
+  bool get hasCompleted => _completedMs != null;
+
+  bool isFreshAt(int nowMs) =>
+      _completedMs != null && nowMs - _completedMs! <= staleMs;
+
+  FaceGrade gradeAt(int nowMs) =>
+      isFreshAt(nowMs) ? _grade! : FaceGrade.noFace;
+}
+
+/// Publish gate for overlapping async checks (build26): each
+/// started check takes the next sequence number; a completion is
+/// published only when it belongs to the most recently STARTED
+/// check and that check has not published before. The pre-build26
+/// rule - discard a completion whenever a newer sample had merely
+/// STARTED - threw away every result whenever detection latency
+/// exceeded the sampler period, which is the "face in frame but
+/// never recognised" half of the 2026-11-23 report. Publishing
+/// the latest started check on completion keeps the verdict as
+/// fresh as the detector can actually deliver, and the
+/// [FaceVerdictTracker] expiry bounds how long any published
+/// grade may stand.
+class LatestCallGate {
+  int _started = 0;
+  int _published = 0;
+
+  int begin() => ++_started;
+
+  bool accept(int seq) {
+    if (seq != _started || seq <= _published) return false;
+    _published = seq;
+    return true;
+  }
+}
+
 /// What the exposure stabiliser wants the page to do after a sample.
 enum ExposureAction { none, lock, unlock }
 
