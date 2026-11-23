@@ -10,8 +10,10 @@ import android.graphics.YuvImage
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.os.Handler
 import android.os.Looper
+import io.flutter.FlutterInjector
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -61,6 +63,15 @@ class MainActivity : FlutterActivity() {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
+    // Build31 (item 1): the prompt-sound player. One MediaPlayer
+    // reused for every cue: each play() resets it, so a new cue
+    // replaces the clip in flight instead of stacking - the
+    // Dart side's throttle decides WHAT may sound, this only
+    // makes the sound. Held on the activity; released never
+    // (the activity owns it for its whole lifetime, and a
+    // one-second clip holds no scarce resource between plays).
+    private var cuePlayer: MediaPlayer? = null
+
     // The live extraction session (build22). Extraction calls run
     // on the single executor thread, so no synchronisation is
     // needed; a session is created by the first chunk of a pass
@@ -97,6 +108,45 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Build31 (item 1): bundled prompt sounds. The Dart side
+        // passes a Flutter asset key ('assets/cues/cue_x.mp3');
+        // the clip plays on the shared MediaPlayer. Failures are
+        // ordinary channel errors - the Dart side catches them
+        // and the haptic channel has already fired, so a broken
+        // clip can never break a recording.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dizzy_today/cue_audio")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "play" -> {
+                        val asset = call.argument<String>("asset")
+                        if (asset == null) {
+                            result.error("bad_args", "asset missing", null)
+                        } else {
+                            try {
+                                val key = FlutterInjector.instance()
+                                    .flutterLoader()
+                                    .getLookupKeyForAsset(asset)
+                                val afd = assets.openFd(key)
+                                val player = cuePlayer
+                                    ?: MediaPlayer().also { cuePlayer = it }
+                                player.reset()
+                                afd.use {
+                                    player.setDataSource(
+                                        it.fileDescriptor,
+                                        it.startOffset,
+                                        it.length)
+                                }
+                                player.prepare()
+                                player.start()
+                                result.success(null)
+                            } catch (e: Exception) {
+                                result.error("play_failed", e.message, null)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dizzy_today/video_frames")
             .setMethodCallHandler { call, result ->
                 when (call.method) {

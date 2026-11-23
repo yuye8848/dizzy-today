@@ -203,6 +203,8 @@
   "promptModeZh": "중국어 음성",
   "promptModeVibration": "진동만",
   "promptModeOff": "끄기",
+  "cuePreviewSub": "행을 누르면 내장 안내 음성을 들을 수 있습니다.",
+  "cuePreviewTitle": "안내 음성 미리듣기",
   "voiceAligned": "얼굴이 화면 안에 있습니다",
   "voiceRecStarted": "녹화를 시작합니다",
   "voiceRecStopped": "녹화를 마쳤습니다",

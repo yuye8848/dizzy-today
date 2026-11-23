@@ -437,6 +437,13 @@ class SPt extends S {
   String get promptModeOff => 'Desligado';
 
   @override
+  String get cuePreviewSub =>
+      'Toque numa linha para ouvir o aviso sonoro integrado.';
+
+  @override
+  String get cuePreviewTitle => 'Ouvir avisos sonoros';
+
+  @override
   String get voiceAligned => 'Rosto enquadrado';
 
   @override

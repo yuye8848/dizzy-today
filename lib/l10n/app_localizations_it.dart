@@ -437,6 +437,13 @@ class SIt extends S {
   String get promptModeOff => 'Spento';
 
   @override
+  String get cuePreviewSub =>
+      'Tocca una riga per ascoltare l\'avviso integrato.';
+
+  @override
+  String get cuePreviewTitle => 'Ascolta gli avvisi';
+
+  @override
   String get voiceAligned => 'Volto inquadrato';
 
   @override

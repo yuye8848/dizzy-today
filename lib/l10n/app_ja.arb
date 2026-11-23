@@ -203,6 +203,8 @@
   "promptModeZh": "中国語の音声",
   "promptModeVibration": "バイブレーションのみ",
   "promptModeOff": "オフ",
+  "cuePreviewSub": "行をタップすると、内蔵の音声ガイドを試聴できます。",
+  "cuePreviewTitle": "音声ガイドを試聴",
   "voiceAligned": "顔が枠内に入りました",
   "voiceRecStarted": "録画を開始しました",
   "voiceRecStopped": "録画を終了しました",

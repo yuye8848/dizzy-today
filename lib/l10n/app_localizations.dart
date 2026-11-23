@@ -894,6 +894,18 @@ abstract class S {
   /// **'Off'**
   String get promptModeOff;
 
+  /// No description provided for @cuePreviewSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap any row to hear the built-in prompt sound.'**
+  String get cuePreviewSub;
+
+  /// No description provided for @cuePreviewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview prompt sounds'**
+  String get cuePreviewTitle;
+
   /// No description provided for @voiceAligned.
   ///
   /// In en, this message translates to:

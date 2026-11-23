@@ -130,6 +130,8 @@
   "promptModeZh": "中文语音",
   "promptModeVibration": "仅震动",
   "promptModeOff": "关闭",
+  "cuePreviewSub": "点按任意一行，试听内置提示音。",
+  "cuePreviewTitle": "试听提示音",
   "voiceAligned": "已对齐",
   "voiceRecStarted": "开始录制",
   "voiceRecStopped": "录制结束",

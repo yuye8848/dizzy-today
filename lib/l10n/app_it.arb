@@ -203,6 +203,8 @@
   "promptModeZh": "Voce in cinese",
   "promptModeVibration": "Solo vibrazione",
   "promptModeOff": "Spento",
+  "cuePreviewSub": "Tocca una riga per ascoltare l'avviso integrato.",
+  "cuePreviewTitle": "Ascolta gli avvisi",
   "voiceAligned": "Volto inquadrato",
   "voiceRecStarted": "Registrazione avviata",
   "voiceRecStopped": "Registrazione terminata",

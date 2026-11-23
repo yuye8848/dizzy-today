@@ -203,6 +203,8 @@
   "promptModeZh": "Chinese voice",
   "promptModeVibration": "Vibration only",
   "promptModeOff": "Off",
+  "cuePreviewSub": "Tap any row to hear the built-in prompt sound.",
+  "cuePreviewTitle": "Preview prompt sounds",
   "voiceAligned": "Face in frame",
   "voiceRecStarted": "Recording started",
   "voiceRecStopped": "Recording stopped",

@@ -1147,6 +1147,21 @@ class GyroSample {
   Map<String, dynamic> toJson() => {'t': tMs, 'x': x, 'y': y, 'z': z};
 }
 
+/// Localized name of one voice cue (build26, moved top-level
+/// in build31): the record page's spoken texts and the settings
+/// cue-preview rows share this one vocabulary.
+String cueLabel(S s, VoiceCue cue) => switch (cue) {
+      VoiceCue.noFace => s.qcNoFace,
+      VoiceCue.tooClose => s.qcTooClose,
+      VoiceCue.eyesNotVisible => s.qcEyesClosed,
+      VoiceCue.aligned => s.voiceAligned,
+      VoiceCue.recStarted => s.voiceRecStarted,
+      VoiceCue.recStopped => s.voiceRecStopped,
+      VoiceCue.tooFar => s.qcTooFar,
+      VoiceCue.tooDark => s.qcDark,
+      VoiceCue.unsteady => s.qcShaky,
+    };
+
 class RecordPage extends StatefulWidget {
   final String mode; // 'attack' | 'baseline'
   const RecordPage({super.key, this.mode = 'attack'});
@@ -1449,10 +1464,14 @@ class _RecordPageState extends State<RecordPage> {
     _qcDiag.onDisplayGrade(faceGrade, initNow);
     if (promptMode != PromptMode.off && !kIsWeb) {
       // Build29 (item 6): hand the guide its mode and run the
-      // TTS self-check for this visit - the result settles long
-      // before any recording stops, and the sidecar's qc_diag
-      // reports it (speechReady) rather than letting a dead
-      // engine pass as a spoken cue.
+      // speech self-check for this visit - the result settles
+      // long before any recording stops, and the sidecar's
+      // qc_diag reports it rather than letting a dead engine
+      // pass as a spoken cue. Build31 (item 1): in english
+      // mode the check is structural (bundled clips, no probe);
+      // in chinese mode the probe picks TTS vs the clip
+      // fallback, and qc_diag records the probe as
+      // 'tts_available'.
       _voice.mode = promptMode;
       _voice.checkSpeech(codeForLocale(localeNotifier.value));
     }
@@ -1478,17 +1497,10 @@ class _RecordPageState extends State<RecordPage> {
   // Spoken text per cue (build26): the bad-state cues speak the
   // SAME graded strings the chips show - one vocabulary, two
   // channels - and the confirmations have their own short keys.
-  String _cueText(S s, VoiceCue cue) => switch (cue) {
-        VoiceCue.noFace => s.qcNoFace,
-        VoiceCue.tooClose => s.qcTooClose,
-        VoiceCue.eyesNotVisible => s.qcEyesClosed,
-        VoiceCue.aligned => s.voiceAligned,
-        VoiceCue.recStarted => s.voiceRecStarted,
-        VoiceCue.recStopped => s.voiceRecStopped,
-        VoiceCue.tooFar => s.qcTooFar,
-        VoiceCue.tooDark => s.qcDark,
-        VoiceCue.unsteady => s.qcShaky,
-      };
+  // Build31 (item 1): the switch lives in the top-level
+  // [cueLabel] so the settings cue-preview page names the cues
+  // with the same words.
+  String _cueText(S s, VoiceCue cue) => cueLabel(s, cue);
 
   void _announceCue(VoiceCue? cue) {
     if (cue == null || promptMode == PromptMode.off || !qcActive || !mounted) {
@@ -2168,12 +2180,15 @@ class _RecordPageState extends State<RecordPage> {
           // Build29 (item 4b): live-QC diagnostics for the page
           // session that produced this recording - inference
           // latency distribution, displayed-grade transitions
-          // and dwell, and whether speech was actually available
-          // (the TTS self-check result; build29 item 6 extends
-          // this with the prompt mode). Old readers ignore it.
+          // and dwell, and the prompt channel's state. Build31
+          // (item 1): 'tts_available' now carries the TTS probe
+          // result proper (chinese mode; null in english mode,
+          // where the bundled clips speak and no engine is ever
+          // probed - the key is then omitted, not faked). Old
+          // readers ignore it.
           'qc_diag': _qcDiag.toJson(
               DateTime.now().millisecondsSinceEpoch,
-              ttsAvailable: _voice.speechReady,
+              ttsAvailable: _voice.ttsAvailable,
               promptMode: promptModeCode(promptMode)),
         }));
       } catch (_) {}
@@ -5633,6 +5648,18 @@ class _SettingsPageState extends State<SettingsPage> {
             subtitle: Text(_promptModeLabel(s, _promptMode)),
             onTap: () => _pickPromptMode(context),
           ),
+          // Build31 (item 1): hear the bundled prompt sounds
+          // before trusting them - three builds of TTS prompts
+          // were silently dead on the user's handset, so the
+          // sounds now ship as files and this page plays each
+          // one on demand, no recording required.
+          ListTile(
+            leading: const Icon(Icons.play_circle_outline),
+            title: Text(s.cuePreviewTitle),
+            subtitle: Text(s.cuePreviewSub),
+            onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CuePreviewPage())),
+          ),
           // Emergency-contacts and pause-mode rows were removed:
           // both were dead tiles for features that do not exist in
           // this build (audit 2-3). Help in an emergency goes
@@ -5681,6 +5708,41 @@ class _SettingsPageState extends State<SettingsPage> {
             Navigator.pop(context);
           },
         )).toList(),
+      ),
+    );
+  }
+}
+
+/// The cue-preview page (build31, item 1): every bundled
+/// prompt sound, one row per cue, tap to play. This is the
+/// user's acceptance test for the audio channel - after three
+/// builds in which the prompts depended on a device TTS engine
+/// that was never there, "can it make the sound at all" is a
+/// question the app must answer in settings, not mid-recording.
+class CuePreviewPage extends StatelessWidget {
+  const CuePreviewPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(s.cuePreviewTitle)),
+      body: ListView(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(s.cuePreviewSub,
+                style: const TextStyle(color: Colors.grey, fontSize: 15)),
+          ),
+          for (final cue in VoiceCue.values)
+            ListTile(
+              leading: const Icon(Icons.play_circle_outline),
+              title:
+                  Text(cueLabel(s, cue), style: const TextStyle(fontSize: 18)),
+              subtitle: Text(kEnglishCuePhrases[cue]!),
+              onTap: () => sharedCueAudio.play(cue),
+            ),
+        ],
       ),
     );
   }

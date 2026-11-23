@@ -55,6 +55,18 @@ dependencies:
   # AVSpeechSynthesizer); all use is best-effort with a haptic
   # fallback, see lib/voice_guide.dart.
   flutter_tts: ^4.2.0
+  # Build31 (item 1): the nine prompt sounds ship as bundled
+  # clips (assets/cues/) and play through the app's own native
+  # channel (MediaPlayer, MainActivity.kt) - no playback
+  # plugin. The TTS route is dead on the user's handset:
+  # Chinese-ROM devices routinely ship without an en-US TTS
+  # voice, and build29/30's self-check correctly degraded to
+  # vibration-only, which the user experiences as "no voice,
+  # ever". (An audioplayers trial was reverted within this
+  # item: its global event channel raises an uncatchable
+  # MissingPluginException in plugin-less environments, which
+  # broke the record-page e2e tests; a plain MethodChannel's
+  # errors are ordinary catchable future errors.)
   # In-app playback of the real recording files (audit 2-2: every
   # play affordance was a static icon through build14).
   video_player: ^2.9.2
@@ -90,6 +102,7 @@ flutter:
   generate: true
   assets:
     - assets/fonts/NotoSansCJK-Subset.ttf
+    - assets/cues/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

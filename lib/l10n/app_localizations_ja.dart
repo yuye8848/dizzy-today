@@ -435,6 +435,12 @@ class SJa extends S {
   String get promptModeOff => 'オフ';
 
   @override
+  String get cuePreviewSub => '行をタップすると、内蔵の音声ガイドを試聴できます。';
+
+  @override
+  String get cuePreviewTitle => '音声ガイドを試聴';
+
+  @override
   String get voiceAligned => '顔が枠内に入りました';
 
   @override

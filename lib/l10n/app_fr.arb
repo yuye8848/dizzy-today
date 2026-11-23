@@ -203,6 +203,8 @@
   "promptModeZh": "Voix chinoise",
   "promptModeVibration": "Vibration seule",
   "promptModeOff": "Désactivé",
+  "cuePreviewSub": "Touchez une ligne pour écouter l'annonce intégrée.",
+  "cuePreviewTitle": "Écouter les annonces",
   "voiceAligned": "Visage cadré",
   "voiceRecStarted": "Enregistrement commencé",
   "voiceRecStopped": "Enregistrement arrêté",

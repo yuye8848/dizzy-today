@@ -92,24 +92,35 @@ void main() {
   });
 
   group('VoiceGuide self-check and dispatch', () {
-    testWidgets('english mode + passing check: cues speak the phrase',
+    // Build31 (item 1) rewrote this group's english-mode and
+    // failed-check cases: english cues are bundled audio clips
+    // now (the device TTS engine is never probed in that mode),
+    // and a failed chinese-mode check falls back to the clips
+    // instead of going silent. The build29 wordings asserted
+    // the TTS dispatch this item retired.
+    testWidgets('english mode: no probe, cues play the bundled clip',
         (tester) async {
       final g = VoiceGuide();
       g.mode = PromptMode.english;
-      String? probedTag;
-      g.probeOverride = (tag) async {
-        probedTag = tag;
+      var probed = false;
+      g.probeOverride = (_) async {
+        probed = true;
         return true;
       };
+      g.cueAudio.playOverride = (_) async {};
       expect(await g.checkSpeech('zh'), isTrue);
-      expect(probedTag, 'en-US',
-          reason: 'english mode checks the en-US voice, not the UI locale');
+      expect(probed, isFalse,
+          reason: 'english mode never consults the TTS engine');
+      expect(g.ttsAvailable, isNull,
+          reason: 'no probe ran, so no probe result is claimed');
       expect(g.speechReady, isTrue);
       await tester.runAsync(() => g.announce(VoiceCue.noFace, '没找到脸'));
-      expect(g.lastSpokenText, 'No face',
-          reason: 'the phrase table wins over the localized text');
+      expect(g.cueAudio.lastPlayed, VoiceCue.noFace,
+          reason: 'the clip channel took the cue');
+      expect(g.lastSpokenText, isNull,
+          reason: 'TTS was not handed anything');
       await tester.runAsync(() => g.announce(VoiceCue.tooClose, '太近了'));
-      expect(g.lastSpokenText, 'Move back');
+      expect(g.cueAudio.lastPlayed, VoiceCue.tooClose);
     });
 
     testWidgets('chinese mode: cues speak the localized text',
@@ -123,21 +134,29 @@ void main() {
       };
       expect(await g.checkSpeech('zh'), isTrue);
       expect(probedTag, 'zh-CN');
+      expect(g.ttsAvailable, isTrue);
       await tester.runAsync(() => g.announce(VoiceCue.noFace, '没找到脸'));
       expect(g.lastSpokenText, '没找到脸');
+      expect(g.cueAudio.lastPlayed, isNull,
+          reason: 'a healthy engine means the clips stay silent');
     });
 
-    testWidgets('FAILED self-check: vibration only, nothing pretends '
-        'to speak', (tester) async {
+    testWidgets('FAILED chinese self-check: bundled-clip fallback, '
+        'never silence', (tester) async {
       final g = VoiceGuide();
-      g.mode = PromptMode.english;
+      g.mode = PromptMode.chinese;
       g.probeOverride = (_) async => false;
-      expect(await g.checkSpeech('zh'), isFalse);
-      expect(g.speechReady, isFalse,
+      g.cueAudio.playOverride = (_) async {};
+      expect(await g.checkSpeech('zh'), isTrue,
+          reason: 'a channel exists even with a dead engine');
+      expect(g.ttsAvailable, isFalse,
           reason: 'the failure is a recorded fact, not a silent hope');
+      expect(g.speechReady, isTrue);
       await tester.runAsync(() => g.announce(VoiceCue.noFace, '没找到脸'));
       expect(g.lastSpokenText, isNull,
-          reason: 'no speech was dispatched after the failed check');
+          reason: 'TTS was not handed anything it cannot say');
+      expect(g.cueAudio.lastPlayed, VoiceCue.noFace,
+          reason: 'the bundled clip spoke instead');
     });
 
     testWidgets('vibration mode never probes and never speaks',
@@ -153,8 +172,8 @@ void main() {
       expect(probed, isFalse);
       await tester.runAsync(() => g.announce(VoiceCue.aligned, 'Face in frame'));
       expect(g.lastSpokenText, isNull);
+      expect(g.cueAudio.lastPlayed, isNull);
     });
-
     testWidgets('dispose ends an in-flight announcement: no dangling '
         'gap timer', (tester) async {
       // Regression (build29 item 4's timer-fed voice logic made

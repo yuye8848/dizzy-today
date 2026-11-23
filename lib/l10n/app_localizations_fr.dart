@@ -437,6 +437,13 @@ class SFr extends S {
   String get promptModeOff => 'Désactivé';
 
   @override
+  String get cuePreviewSub =>
+      'Touchez une ligne pour écouter l\'annonce intégrée.';
+
+  @override
+  String get cuePreviewTitle => 'Écouter les annonces';
+
+  @override
   String get voiceAligned => 'Visage cadré';
 
   @override

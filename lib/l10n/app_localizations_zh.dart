@@ -412,6 +412,12 @@ class SZh extends S {
   String get promptModeOff => '关闭';
 
   @override
+  String get cuePreviewSub => '点按任意一行，试听内置提示音。';
+
+  @override
+  String get cuePreviewTitle => '试听提示音';
+
+  @override
   String get voiceAligned => '已对齐';
 
   @override
@@ -1457,6 +1463,12 @@ class SZhHant extends SZh {
 
   @override
   String get promptModeOff => '關閉';
+
+  @override
+  String get cuePreviewSub => '點按任意一行，試聽內置提示音。';
+
+  @override
+  String get cuePreviewTitle => '試聽提示音';
 
   @override
   String get voiceAligned => '已對齊';

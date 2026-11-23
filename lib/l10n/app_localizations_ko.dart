@@ -435,6 +435,12 @@ class SKo extends S {
   String get promptModeOff => '끄기';
 
   @override
+  String get cuePreviewSub => '행을 누르면 내장 안내 음성을 들을 수 있습니다.';
+
+  @override
+  String get cuePreviewTitle => '안내 음성 미리듣기';
+
+  @override
   String get voiceAligned => '얼굴이 화면 안에 있습니다';
 
   @override

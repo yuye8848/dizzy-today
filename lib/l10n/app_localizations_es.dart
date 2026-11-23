@@ -437,6 +437,13 @@ class SEs extends S {
   String get promptModeOff => 'Desactivado';
 
   @override
+  String get cuePreviewSub =>
+      'Toque una fila para oír el aviso sonoro integrado.';
+
+  @override
+  String get cuePreviewTitle => 'Escuchar avisos';
+
+  @override
   String get voiceAligned => 'Rostro en cuadro';
 
   @override

@@ -203,6 +203,8 @@
   "promptModeZh": "Chinesische Stimme",
   "promptModeVibration": "Nur Vibration",
   "promptModeOff": "Aus",
+  "cuePreviewSub": "Tippen Sie auf eine Zeile, um den eingebauten Hinweiston zu hören.",
+  "cuePreviewTitle": "Ansagen anhören",
   "voiceAligned": "Gesicht im Bild",
   "voiceRecStarted": "Aufnahme gestartet",
   "voiceRecStopped": "Aufnahme beendet",

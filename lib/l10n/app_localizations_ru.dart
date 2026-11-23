@@ -437,6 +437,13 @@ class SRu extends S {
   String get promptModeOff => 'Выключено';
 
   @override
+  String get cuePreviewSub =>
+      'Нажмите на строку, чтобы услышать встроенную подсказку.';
+
+  @override
+  String get cuePreviewTitle => 'Прослушать подсказки';
+
+  @override
   String get voiceAligned => 'Лицо в кадре';
 
   @override

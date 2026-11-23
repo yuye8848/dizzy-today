@@ -436,6 +436,13 @@ class SDe extends S {
   String get promptModeOff => 'Aus';
 
   @override
+  String get cuePreviewSub =>
+      'Tippen Sie auf eine Zeile, um den eingebauten Hinweiston zu hören.';
+
+  @override
+  String get cuePreviewTitle => 'Ansagen anhören';
+
+  @override
   String get voiceAligned => 'Gesicht im Bild';
 
   @override

@@ -436,6 +436,12 @@ class SEn extends S {
   String get promptModeOff => 'Off';
 
   @override
+  String get cuePreviewSub => 'Tap any row to hear the built-in prompt sound.';
+
+  @override
+  String get cuePreviewTitle => 'Preview prompt sounds';
+
+  @override
   String get voiceAligned => 'Face in frame';
 
   @override
