@@ -376,6 +376,61 @@ class _OnboardingState extends State<Onboarding> {
 
 /// The notices content, shared by onboarding and the Learn page's
 /// Notices entry (which was a dead row through build14, audit 2-3).
+/// Static emergency red-flag card (build27 item 6): ONE shared
+/// component for the first-generation warning copy, mounted at
+/// the first-entry notices, on the SOS (safety) page, and beside
+/// the attack recording flow. The text is the settled first-entry
+/// warning verbatim (seekCareTitle/seekCareBody, or the short
+/// recordSeekCare in compact form) - no new medical content is
+/// written here, and the wording discipline of the first
+/// generation applies unchanged.
+class RedFlagCard extends StatelessWidget {
+  final bool compact;
+  const RedFlagCard({super.key, this.compact = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    if (compact) {
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFDECEA),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(children: [
+          const Icon(Icons.warning_amber, color: Color(0xFFE64B35)),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(s.recordSeekCare,
+                  style: const TextStyle(fontSize: 14))),
+        ]),
+      );
+    }
+    return Card(
+      color: const Color(0xFFFDECEA),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Icon(Icons.warning_amber, color: Color(0xFFE64B35), size: 30),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(s.seekCareTitle,
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Text(s.seekCareBody, style: const TextStyle(fontSize: 16)),
+                ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 Widget noticesBody(S s) {
     final lines = [s.notice1, s.notice2, s.notice3, s.notice4];
     return Column(
@@ -383,24 +438,7 @@ Widget noticesBody(S s) {
       children: [
         Text(s.pleaseNote, style: const TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
         const SizedBox(height: 16),
-        Card(
-          color: const Color(0xFFFDECEA),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Icon(Icons.warning_amber, color: Color(0xFFE64B35), size: 30),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(s.seekCareTitle,
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 6),
-                  Text(s.seekCareBody, style: const TextStyle(fontSize: 16)),
-                ]),
-              ),
-            ]),
-          ),
-        ),
+        const RedFlagCard(),
         const SizedBox(height: 16),
         ...lines.map((t) => Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -1869,18 +1907,7 @@ class _RecordPageState extends State<RecordPage> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.mode != 'baseline') ...[
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFDECEA),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(children: [
-                  const Icon(Icons.warning_amber, color: Color(0xFFE64B35)),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(s.recordSeekCare, style: const TextStyle(fontSize: 14))),
-                ]),
-              ),
+              const RedFlagCard(compact: true),
               const SizedBox(height: 10),
             ],
             Expanded(
@@ -4317,6 +4344,8 @@ class _SosPageState extends State<SosPage> {
           Text(s.sosSitDown, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           Text(s.sosBody),
+          const SizedBox(height: 16),
+          const RedFlagCard(),
           const SizedBox(height: 24),
           if (timeUp)
             Center(
