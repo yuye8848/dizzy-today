@@ -944,6 +944,12 @@ class SZh extends S {
 
   @override
   String get replayStepForward => '前进一帧';
+
+  @override
+  String get roiZoom => '眼部放大';
+
+  @override
+  String get roiUnavailable => '这条记录没有保存眼部关键点，无法放大';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1885,4 +1891,10 @@ class SZhHant extends SZh {
 
   @override
   String get replayStepForward => '前進一幀';
+
+  @override
+  String get roiZoom => '眼部放大';
+
+  @override
+  String get roiUnavailable => '這條記錄沒有保存眼部關鍵點，無法放大';
 }

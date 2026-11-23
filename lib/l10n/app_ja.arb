@@ -412,5 +412,7 @@
   "exportNow": "今すぐエクスポート",
   "gotIt": "わかりました",
   "replayStepBack": "1フレーム戻る",
-  "replayStepForward": "1フレーム進む"
+  "replayStepForward": "1フレーム進む",
+  "roiZoom": "目の部分を拡大",
+  "roiUnavailable": "この記録には目のランドマークが保存されていないため、拡大できません"
 }

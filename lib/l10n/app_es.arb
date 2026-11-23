@@ -412,5 +412,7 @@
   "exportNow": "Exportar ahora",
   "gotIt": "Entendido",
   "replayStepBack": "Un fotograma atrás",
-  "replayStepForward": "Un fotograma adelante"
+  "replayStepForward": "Un fotograma adelante",
+  "roiZoom": "Zoom de la zona de los ojos",
+  "roiUnavailable": "No hay puntos oculares guardados para esta grabación; el zoom no está disponible"
 }

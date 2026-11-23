@@ -412,5 +412,7 @@
   "exportNow": "Exporter maintenant",
   "gotIt": "J'ai compris",
   "replayStepBack": "Une image en arrière",
-  "replayStepForward": "Une image en avant"
+  "replayStepForward": "Une image en avant",
+  "roiZoom": "Zoom sur la zone des yeux",
+  "roiUnavailable": "Aucun repère oculaire enregistré pour cette vidéo ; zoom indisponible"
 }

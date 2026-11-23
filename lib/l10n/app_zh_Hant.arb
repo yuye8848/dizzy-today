@@ -339,5 +339,7 @@
   "exportNow": "立即匯出",
   "gotIt": "我知道了",
   "replayStepBack": "後退一幀",
-  "replayStepForward": "前進一幀"
+  "replayStepForward": "前進一幀",
+  "roiZoom": "眼部放大",
+  "roiUnavailable": "這條記錄沒有保存眼部關鍵點，無法放大"
 }

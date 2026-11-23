@@ -987,4 +987,11 @@ class SDe extends S {
 
   @override
   String get replayStepForward => 'Ein Bild vor';
+
+  @override
+  String get roiZoom => 'Augenbereich-Zoom';
+
+  @override
+  String get roiUnavailable =>
+      'Für diese Aufnahme sind keine Augen-Landmarken gespeichert – Zoom nicht verfügbar';
 }

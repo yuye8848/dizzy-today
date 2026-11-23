@@ -981,4 +981,10 @@ class SJa extends S {
 
   @override
   String get replayStepForward => '1フレーム進む';
+
+  @override
+  String get roiZoom => '目の部分を拡大';
+
+  @override
+  String get roiUnavailable => 'この記録には目のランドマークが保存されていないため、拡大できません';
 }

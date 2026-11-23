@@ -987,4 +987,11 @@ class SIt extends S {
 
   @override
   String get replayStepForward => 'Un fotogramma avanti';
+
+  @override
+  String get roiZoom => 'Zoom sulla zona degli occhi';
+
+  @override
+  String get roiUnavailable =>
+      'Per questa registrazione non sono salvati punti degli occhi; zoom non disponibile';
 }

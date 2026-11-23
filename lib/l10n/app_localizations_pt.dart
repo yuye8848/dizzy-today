@@ -987,4 +987,11 @@ class SPt extends S {
 
   @override
   String get replayStepForward => 'Um quadro para a frente';
+
+  @override
+  String get roiZoom => 'Zoom na área dos olhos';
+
+  @override
+  String get roiUnavailable =>
+      'Não há marcos oculares salvos para esta gravação; o zoom está indisponível';
 }

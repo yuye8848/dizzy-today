@@ -987,4 +987,11 @@ class SRu extends S {
 
   @override
   String get replayStepForward => 'На кадр вперёд';
+
+  @override
+  String get roiZoom => 'Масштаб области глаз';
+
+  @override
+  String get roiUnavailable =>
+      'Для этой записи не сохранены ориентиры глаз, масштаб недоступен';
 }

@@ -412,5 +412,7 @@
   "exportNow": "Jetzt exportieren",
   "gotIt": "Verstanden",
   "replayStepBack": "Ein Bild zurück",
-  "replayStepForward": "Ein Bild vor"
+  "replayStepForward": "Ein Bild vor",
+  "roiZoom": "Augenbereich-Zoom",
+  "roiUnavailable": "Für diese Aufnahme sind keine Augen-Landmarken gespeichert – Zoom nicht verfügbar"
 }

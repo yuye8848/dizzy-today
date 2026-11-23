@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import 'head_pose.dart';
+import 'iris_capture.dart';
 import 'l10n/app_localizations.dart';
 import 'record_store.dart';
 import 'replay.dart';
@@ -214,6 +215,9 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
   int _lastPosMs = -1;
   double _rate = 1.0;
   double? _fps; // the record's analysis fps (sidecar), for stepping
+  RoiRect? _roi; // fixed eye-area crop (build27 item 2)
+  bool _roiDone = false;
+  bool _zoom = false;
 
   @override
   void initState() {
@@ -312,16 +316,27 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
       // The analysis frame rate lives in the wave sidecar; the
       // frame-step length is defined by it (build27 item 1). A
       // missing sidecar leaves _fps null and stepping falls back
-      // to the 20 fps grid.
+      // to the 20 fps grid. The same sidecar's stored frame series
+      // carries the eye landmarks the ROI zoom crop is computed
+      // from (build27 item 2) - one fixed median box per record.
       final wf = File('${dir.path}/$stamp.wave.json');
       if (await wf.exists()) {
         final wj = jsonDecode(await wf.readAsString()) as Map<String, dynamic>;
         final fps = (wj['fps'] as num?)?.toDouble();
         if (fps != null && fps > 0) _fps = fps;
+        final series = wj['series'];
+        if (series is List) {
+          final frames = [
+            for (final e in series)
+              if (e is Map<String, dynamic>) frameFromJson(e)
+          ];
+          _roi = eyeRoiRect(frames);
+        }
       }
     } catch (_) {
       // A broken sidecar means no replay area, not a broken page.
     }
+    _roiDone = true;
     if (mounted) {
       setState(() => _poseDone = true);
     } else {
@@ -370,6 +385,44 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
     final track = _track;
     final posMs = c.value.position.inMilliseconds;
     final frame = track?.frameAt(posMs);
+    final roi = _roi;
+    final zooming = _zoom && roi != null;
+    // The video surface: the full frame, or - with the ROI zoom
+    // on - a fixed window onto the eye area. The crop is a single
+    // median rect for the whole record (see eyeRoiRect): the
+    // scaled video is positioned once per size, never tracked.
+    Widget surface;
+    if (zooming) {
+      final aspect = c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio;
+      surface = LayoutBuilder(
+        builder: (context, cons) {
+          final w = cons.maxWidth;
+          final scaledW = w / roi.width;
+          final scaledH = scaledW / aspect;
+          return SizedBox(
+            height: roi.height * scaledH,
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: -roi.left * scaledW,
+                    top: -roi.top * scaledH,
+                    width: scaledW,
+                    height: scaledH,
+                    child: VideoPlayer(c),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+    } else {
+      surface = AspectRatio(
+        aspectRatio: c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio,
+        child: VideoPlayer(c),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -381,11 +434,7 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                AspectRatio(
-                  aspectRatio:
-                      c.value.aspectRatio == 0 ? 3 / 4 : c.value.aspectRatio,
-                  child: VideoPlayer(c),
-                ),
+                surface,
                 if (!c.value.isPlaying)
                   const Icon(Icons.play_circle_fill,
                       color: Colors.white70, size: 64),
@@ -422,6 +471,20 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
             ),
           ],
         ),
+        // Eye-area zoom toggle (build27 item 2). Shown once the
+        // sidecar has been read; a record without stored eye
+        // landmarks gets the switch DISABLED with the reason as
+        // its subtitle - never a zoom onto an invented region.
+        if (widget.stamp != null && _roiDone)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(s.roiZoom),
+            subtitle: roi == null ? Text(s.roiUnavailable) : null,
+            value: zooming,
+            onChanged: roi == null
+                ? null
+                : (v) => setState(() => _zoom = v),
+          ),
         if (track != null && frame != null) ...[
           VideoProgressIndicator(c, allowScrubbing: true),
           const SizedBox(height: 10),

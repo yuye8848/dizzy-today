@@ -986,4 +986,11 @@ class SEn extends S {
 
   @override
   String get replayStepForward => 'Forward one frame';
+
+  @override
+  String get roiZoom => 'Eye-area zoom';
+
+  @override
+  String get roiUnavailable =>
+      'No eye landmarks are stored for this recording, so zoom is unavailable';
 }

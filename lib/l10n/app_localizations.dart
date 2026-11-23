@@ -1853,6 +1853,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Forward one frame'**
   String get replayStepForward;
+
+  /// No description provided for @roiZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Eye-area zoom'**
+  String get roiZoom;
+
+  /// No description provided for @roiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No eye landmarks are stored for this recording, so zoom is unavailable'**
+  String get roiUnavailable;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

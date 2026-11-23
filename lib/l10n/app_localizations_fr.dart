@@ -987,4 +987,11 @@ class SFr extends S {
 
   @override
   String get replayStepForward => 'Une image en avant';
+
+  @override
+  String get roiZoom => 'Zoom sur la zone des yeux';
+
+  @override
+  String get roiUnavailable =>
+      'Aucun repère oculaire enregistré pour cette vidéo ; zoom indisponible';
 }

@@ -981,4 +981,10 @@ class SKo extends S {
 
   @override
   String get replayStepForward => '한 프레임 앞으로';
+
+  @override
+  String get roiZoom => '눈 영역 확대';
+
+  @override
+  String get roiUnavailable => '이 기록에는 눈 랜드마크가 저장되어 있지 않아 확대할 수 없습니다';
 }

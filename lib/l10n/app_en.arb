@@ -565,5 +565,7 @@
   "exportNow": "Export now",
   "gotIt": "Got it",
   "replayStepBack": "Back one frame",
-  "replayStepForward": "Forward one frame"
+  "replayStepForward": "Forward one frame",
+  "roiZoom": "Eye-area zoom",
+  "roiUnavailable": "No eye landmarks are stored for this recording, so zoom is unavailable"
 }

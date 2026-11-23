@@ -412,5 +412,7 @@
   "exportNow": "Exportar agora",
   "gotIt": "Entendi",
   "replayStepBack": "Um quadro para trás",
-  "replayStepForward": "Um quadro para a frente"
+  "replayStepForward": "Um quadro para a frente",
+  "roiZoom": "Zoom na área dos olhos",
+  "roiUnavailable": "Não há marcos oculares salvos para esta gravação; o zoom está indisponível"
 }
