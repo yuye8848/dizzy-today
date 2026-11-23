@@ -591,55 +591,281 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+/// One row of the build30 home timeline: a check-in event
+/// ([checkin] non-null) or an attack record ([attack] non-null).
+typedef _DayEntry = ({
+  DateTime at,
+  Map<String, dynamic>? checkin,
+  StoredAttack? attack
+});
+
 class _HomePageState extends State<HomePage> {
-  String? todayState;
   // Persisted check-ins (record_store). Through build11 todayState
   // was memory-only, the streak was hardcoded 12 and the header date
-  // was a fixed string.
+  // was a fixed string. Through build29 the day held ONE check-in
+  // entry and the first tap replaced the three state buttons with
+  // a status card - a noon attack after a calm-morning check-in
+  // sat behind a "modify" tap, and a three-attack day kept only
+  // one label. Build30: the day is an EVENT LIST (storage v2) and
+  // attack recordings merge in at read time.
   Map<String, dynamic> checkins = {};
+  // All stored attack-mode records (newest first). Today's are
+  // merged into the timeline below; their day keys also join the
+  // streak's active-day set - a recorded attack used to write an
+  // 'attack' check-in, which is what kept such days on the
+  // streak, and the read-time merge keeps that semantics without
+  // a second write (single source of truth: record_store).
+  List<StoredAttack> attackRecords = const [];
   bool ciLoaded = false;
 
   @override
   void initState() {
     super.initState();
-    loadCheckins().then((all) {
-      if (!mounted) return;
-      final today = all[checkinDayKey(DateTime.now())];
-      setState(() {
-        checkins = all;
-        ciLoaded = true;
-        if (today is Map && today['state'] is String) {
-          todayState = today['state'] as String;
-        }
-      });
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    final all = await loadCheckins();
+    final records = await loadAttacks();
+    if (!mounted) return;
+    setState(() {
+      checkins = all;
+      attackRecords = records;
+      ciLoaded = true;
     });
   }
 
-  Future<void> _saveCheckin(Map<String, dynamic> entry) async {
+  /// Today's check-in events, oldest first (a v1 day reads as one
+  /// event via checkinEventsForDay).
+  List<Map<String, dynamic>> get _todayEvents =>
+      checkinEventsForDay(checkins, DateTime.now());
+
+  /// Today's attack records, oldest first for the timeline.
+  List<StoredAttack> get _todayAttacks {
+    final now = DateTime.now();
+    return [
+      for (final r in attackRecords)
+        if (r.startedAt.year == now.year &&
+            r.startedAt.month == now.month &&
+            r.startedAt.day == now.day)
+          r,
+    ]..sort((a, b) => a.startedAt.compareTo(b.startedAt));
+  }
+
+  /// Active days for the streak: check-in days (>= 1 event)
+  /// merged with attack-record days.
+  Set<String> get _activeDayKeys => {
+        for (final e in checkins.entries)
+          if (checkinEventsOf(e.value).isNotEmpty) e.key,
+        for (final r in attackRecords) checkinDayKey(r.startedAt),
+      };
+
+  Future<void> _appendCheckin(Map<String, dynamic> entry) async {
     final now = DateTime.now();
     final key = checkinDayKey(now);
     final full = {...entry, 'ts': now.millisecondsSinceEpoch};
-    final prevEntry = checkins[key];
-    final prevState = todayState;
+    final prev = checkins[key];
     setState(() {
-      checkins[key] = full;
-      todayState = full['state'] as String?;
+      checkins[key] = [...checkinEventsOf(prev), full];
     });
     // The optimistic UI must not survive a failed write (audit 3-1):
     // roll back and say so instead of showing a phantom check-in.
-    final ok = await saveCheckin(now, full);
+    final ok = await appendCheckin(now, full);
     if (!ok && mounted) {
       setState(() {
-        if (prevEntry == null) {
+        if (prev == null) {
           checkins.remove(key);
         } else {
-          checkins[key] = prevEntry;
+          checkins[key] = prev;
         }
-        todayState = prevState;
       });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(S.of(context).saveFailed)));
     }
+  }
+
+  /// Per-event undo (build30): removes exactly the tapped event,
+  /// replacing the old whole-day reset. Attack rows are NOT
+  /// removable here - records are managed from the archive.
+  Future<void> _removeCheckinEvent(Map<String, dynamic> event) async {
+    final now = DateTime.now();
+    final key = checkinDayKey(now);
+    final ts = (event['ts'] as num?)?.toInt();
+    final prev = checkins[key];
+    setState(() {
+      final kept = [...checkinEventsOf(prev)];
+      final i = kept.indexWhere((e) => (e['ts'] as num?)?.toInt() == ts);
+      if (i >= 0) kept.removeAt(i);
+      if (kept.isEmpty) {
+        checkins.remove(key);
+      } else {
+        checkins[key] = kept;
+      }
+    });
+    final ok = await removeCheckinEvent(now, ts);
+    if (!ok && mounted) {
+      setState(() {
+        if (prev == null) {
+          checkins.remove(key);
+        } else {
+          checkins[key] = prev;
+        }
+      });
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(S.of(context).saveFailed)));
+    }
+  }
+
+  /// Today's merged timeline: check-in events and attack records
+  /// interleaved by time, oldest first. Attack entries come from
+  /// the record store only - they are never copied into checkins
+  /// (build30 item 3, single source of truth).
+  List<_DayEntry> get _mergedToday {
+    final now = DateTime.now();
+    final dayStart = DateTime(now.year, now.month, now.day);
+    return <_DayEntry>[
+      for (final e in _todayEvents)
+        (
+          at: ((e['ts'] as num?)?.toInt() ?? 0) > 0
+              ? DateTime.fromMillisecondsSinceEpoch((e['ts'] as num).toInt())
+              : dayStart,
+          checkin: e,
+          attack: null,
+        ),
+      for (final r in _todayAttacks)
+        (at: r.startedAt, checkin: null, attack: r),
+    ]..sort((a, b) => a.at.compareTo(b.at));
+  }
+
+  String _hhmm(DateTime t) =>
+      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  String _stateLabel(S s, String? state) => switch (state) {
+        'none' => s.notDizzy,
+        'mild' => s.aBitDizzy,
+        'attack' => s.attack,
+        // Unknown values stay visible as-is (audit 2-6).
+        _ => state ?? '',
+      };
+
+  /// The one-line day summary: attacks today (from records), the
+  /// latest attack's time, and the current state = the latest
+  /// timeline entry of either kind.
+  String _summaryText(S s) {
+    final attacks = _todayAttacks;
+    final parts = <String>[s.todaySummaryAttacks(attacks.length)];
+    if (attacks.isNotEmpty) {
+      parts.add(s.todaySummaryLast(_hhmm(attacks.last.startedAt)));
+    }
+    final merged = _mergedToday;
+    if (merged.isNotEmpty) {
+      final last = merged.last;
+      parts.add(s.todaySummaryCurrent(last.checkin != null
+          ? _stateLabel(s, last.checkin!['state'] as String?)
+          : s.attack));
+    }
+    return parts.join(' · ');
+  }
+
+  /// The mild event's detail fields, shown on its timeline row
+  /// (through build29 these rendered on the status card; the
+  /// fields must never be write-only - audit 3-4).
+  String _mildDetail(S s, Map<String, dynamic> e) {
+    final parts = <String>[
+      if (e['severity'] is num)
+        '${s.severityLabel}: ${(e['severity'] as num).toInt()}/5',
+      if ((e['trigger'] as String? ?? '').isNotEmpty)
+        '${s.triggerLabel}: ${triggerLabel(s, e['trigger'] as String)}',
+      if ((e['duration'] as String? ?? '').isNotEmpty)
+        '${s.howLongLast}: ${durationLabel(s, e['duration'] as String)}',
+    ];
+    return parts.join(' · ');
+  }
+
+  Widget _stateButton(String label, Color color, VoidCallback onTap) {
+    return FilledButton(
+      style: FilledButton.styleFrom(
+          backgroundColor: color,
+          padding: const EdgeInsets.symmetric(vertical: 16)),
+      onPressed: onTap,
+      child: Text(label,
+          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+    );
+  }
+
+  Widget _timelineRow(S s, _DayEntry entry) {
+    final checkin = entry.checkin;
+    if (checkin != null) {
+      final detail =
+          checkin['state'] == 'mild' ? _mildDetail(s, checkin) : '';
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_hhmm(entry.at),
+                style: const TextStyle(fontSize: 15, color: Colors.black54)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(_stateLabel(s, checkin['state'] as String?),
+                      style: const TextStyle(fontSize: 16)),
+                  if (detail.isNotEmpty)
+                    Text(detail,
+                        style: const TextStyle(
+                            fontSize: 14, color: Colors.black54)),
+                ],
+              ),
+            ),
+            // Per-event undo (build30 item 4). Attack rows have no
+            // undo here - records are managed from the archive.
+            TextButton(
+              onPressed: () => _removeCheckinEvent(checkin),
+              child: Text(s.undoCheckin),
+            ),
+          ],
+        ),
+      );
+    }
+    final r = entry.attack!;
+    // A still-analysing or unfinished record shows its lifecycle
+    // state, never a verdict chip (build24 item A rule, same as
+    // the archive cards).
+    final Widget trailing = r.isAnalyzing
+        ? Text(s.stateAnalyzing,
+            style: const TextStyle(fontSize: 13, color: Colors.black54))
+        : r.isUnfinished
+            ? Text(s.stateUnfinished,
+                style: const TextStyle(fontSize: 13, color: Colors.black54))
+            : Chip(
+                label: Text(triLabel(s, r.triKey),
+                    style: const TextStyle(fontSize: 13)),
+                visualDensity: VisualDensity.compact,
+              );
+    return InkWell(
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute(
+              builder: (_) => AttackDetail(attack: attackFromStored(r))))
+          .then((_) => _reload()),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_hhmm(entry.at),
+                style: const TextStyle(fontSize: 15, color: Colors.black54)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(s.timelineAttackRecord,
+                  style: const TextStyle(fontSize: 16)),
+            ),
+            trailing,
+          ],
+        ),
+      ),
+    );
   }
 
   String _todayLabel(BuildContext context) {
@@ -659,14 +885,16 @@ class _HomePageState extends State<HomePage> {
     final s = S.of(context);
     return Scaffold(
       appBar: AppBar(title: Text(s.appTitle)),
-      // Build17: the home column (header + check-in card + tip
+      // Build17: the home column (header + state buttons + tip
       // card + baseline/note buttons + SOS pinned by a Spacer)
       // overflowed by 69 px on the user's phone viewport - in a
       // release build that is silent clipping of the SOS row. The
       // body now scrolls: the column keeps a minimum height equal
       // to the viewport (so the Spacer still pins SOS to the
       // bottom when everything fits) and grows past it when it
-      // does not, instead of overflowing.
+      // does not, instead of overflowing. Build30 keeps this exact
+      // structure - only the column's children changed (attack
+      // button + state buttons + summary + timeline card).
       // Build20: ConstrainedBox(minHeight:) alone passes an
       // UNBOUNDED maxHeight through to the column, and a Column
       // holding a Spacer (flex child) cannot lay out in unbounded
@@ -692,111 +920,87 @@ class _HomePageState extends State<HomePage> {
             const SizedBox(height: 6),
             Text(s.dizzyTodayQ, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            Text(ciLoaded ? s.streak(checkinStreak(checkins, DateTime.now())) : ''),
+            Text(ciLoaded ? s.streak(streakFromDayKeys(_activeDayKeys, DateTime.now())) : ''),
             const SizedBox(height: 24),
-            if (todayState == null) ...[
-              _bigStateButton(s.notDizzy, const Color(0xFF4DBBD5), () => _saveCheckin({'state': 'none'})),
-              _bigStateButton(s.aBitDizzy, const Color(0xFFE8A13A), () => _mildLog(context)),
-              _bigStateButton(s.attack, const Color(0xFFE64B35), () => _startRecording(context)),
-            ] else
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            todayState == 'none'
-                                ? s.checkedInNotDizzy
-                                : todayState == 'mild'
-                                    ? s.savedMild
-                                    : s.savedArchive,
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                          // The mild log's detail fields used to be
-                          // write-only (audit 3-4): show what was
-                          // actually recorded for today.
-                          if (todayState == 'mild') ...[
-                            Builder(builder: (context) {
-                              final e = checkins[checkinDayKey(DateTime.now())];
-                              if (e is! Map) return const SizedBox.shrink();
-                              final parts = <String>[
-                                if (e['severity'] is num)
-                                  '${s.severityLabel}: ${(e['severity'] as num).toInt()}/5',
-                                if ((e['trigger'] as String? ?? '').isNotEmpty)
-                                  '${s.triggerLabel}: ${triggerLabel(s, e['trigger'] as String)}',
-                                if ((e['duration'] as String? ?? '').isNotEmpty)
-                                  '${s.howLongLast}: ${durationLabel(s, e['duration'] as String)}',
-                              ];
-                              if (parts.isEmpty) return const SizedBox.shrink();
-                              return Padding(
-                                padding: const EdgeInsets.only(top: 8),
-                                child: Text(parts.join(' · '),
-                                    style: const TextStyle(fontSize: 15, color: Colors.black54)),
-                              );
-                            }),
-                          ],
-                          // A mistapped state used to be unfixable
-                          // until tomorrow (audit 2-5).
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: () => setState(() => todayState = null),
-                              child: Text(s.modifyToday),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+            // Build30: the attack button is ALWAYS on the home
+            // page at full size, whatever today's check-ins say.
+            // Through build29 the first check-in of the day
+            // replaced the state buttons with a status card, so
+            // recording an attack first meant undoing the
+            // morning's check-in - one tap too many at the worst
+            // moment.
+            _bigStateButton(s.attackRecordStart, const Color(0xFFE64B35), () => _startRecording(context)),
+            // The two state buttons stay available all day:
+            // every tap appends one timestamped event to today's
+            // timeline below.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _stateButton(s.notDizzy, const Color(0xFF4DBBD5), () => _appendCheckin({'state': 'none'}))),
+                const SizedBox(width: 12),
+                Expanded(child: _stateButton(s.aBitDizzy, const Color(0xFFE8A13A), () => _mildLog(context))),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (ciLoaded) ...[
+              Text(_summaryText(s), style: const TextStyle(fontSize: 16)),
+              const SizedBox(height: 10),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.todayTimeline, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 6),
+                      if (_mergedToday.isEmpty)
+                        Text(s.todayNoEvents, style: const TextStyle(color: Colors.grey, fontSize: 15))
+                      else
+                        for (final entry in _mergedToday) _timelineRow(s, entry),
+                    ],
                   ),
-                  if (todayState == 'none') ...[
-                    const SizedBox(height: 10),
-                    Card(
-                      color: const Color(0xFFF3F6FB),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          const Icon(Icons.lightbulb_outline, color: Color(0xFF3C5488)),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                              Text(s.dailyTip, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-                              Text(tipOfTheDay().title.pick(codeForLocale(localeNotifier.value)),
-                                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                              const SizedBox(height: 4),
-                              Text(tipOfTheDay().body.pick(codeForLocale(localeNotifier.value)),
-                                  style: const TextStyle(fontSize: 15)),
-                            ]),
-                          ),
-                        ]),
-                      ),
-                    ),
-                  ],
-                  if (todayState == 'none' || todayState == 'mild') ...[
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => const RecordPage(mode: 'baseline'))),
-                      icon: const Icon(Icons.videocam),
-                      label: Text(s.recordBaseline, style: const TextStyle(fontSize: 17)),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12, top: 4),
-                      child: Text(s.baselineHint, style: const TextStyle(color: Colors.grey, fontSize: 14)),
-                    ),
-                    const SizedBox(height: 6),
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const NoteEditorPage())),
-                      icon: const Icon(Icons.note_alt),
-                      label: Text(s.writeNote, style: const TextStyle(fontSize: 17)),
-                    ),
-                  ],
-                ],
+                ),
               ),
+              const SizedBox(height: 10),
+              Card(
+                color: const Color(0xFFF3F6FB),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.lightbulb_outline, color: Color(0xFF3C5488)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(s.dailyTip, style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                        Text(tipOfTheDay().title.pick(codeForLocale(localeNotifier.value)),
+                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 4),
+                        Text(tipOfTheDay().body.pick(codeForLocale(localeNotifier.value)),
+                            style: const TextStyle(fontSize: 15)),
+                      ]),
+                    ),
+                  ]),
+                ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => const RecordPage(mode: 'baseline'))),
+                icon: const Icon(Icons.videocam),
+                label: Text(s.recordBaseline, style: const TextStyle(fontSize: 17)),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(left: 12, top: 4),
+                child: Text(s.baselineHint, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+              ),
+              const SizedBox(height: 6),
+              OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const NoteEditorPage())),
+                icon: const Icon(Icons.note_alt),
+                label: Text(s.writeNote, style: const TextStyle(fontSize: 17)),
+              ),
+            ],
             const Spacer(),
             OutlinedButton.icon(
               onLongPress: () => Navigator.of(context).push(
@@ -892,7 +1096,7 @@ class _HomePageState extends State<HomePage> {
               TextButton.icon(
                 onPressed: () {
                   Navigator.pop(context);
-                  _saveCheckin({
+                  _appendCheckin({
                     'state': 'mild',
                     'severity': sev.round(),
                     'trigger': trig,
@@ -908,7 +1112,7 @@ class _HomePageState extends State<HomePage> {
               FilledButton(
                 onPressed: () {
                   Navigator.pop(context);
-                  _saveCheckin({
+                  _appendCheckin({
                     'state': 'mild',
                     'severity': sev.round(),
                     'trigger': trig,
@@ -926,11 +1130,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _startRecording(BuildContext context) {
+    // Build30: no 'attack' check-in is written on return - the
+    // record itself is the day's attack event, and the reload
+    // merges it into the timeline from the record store.
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const RecordPage()))
-        .then((saved) {
-      if (saved == true) _saveCheckin({'state': 'attack'});
-    });
+        .then((_) => _reload());
   }
 }
 
