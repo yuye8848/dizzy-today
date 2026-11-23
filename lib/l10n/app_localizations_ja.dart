@@ -975,4 +975,10 @@ class SJa extends S {
 
   @override
   String get gotIt => 'わかりました';
+
+  @override
+  String get replayStepBack => '1フレーム戻る';
+
+  @override
+  String get replayStepForward => '1フレーム進む';
 }

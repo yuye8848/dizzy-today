@@ -410,5 +410,7 @@
     }
   },
   "exportNow": "Экспортировать сейчас",
-  "gotIt": "Понятно"
+  "gotIt": "Понятно",
+  "replayStepBack": "На кадр назад",
+  "replayStepForward": "На кадр вперёд"
 }

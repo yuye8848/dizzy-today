@@ -981,4 +981,10 @@ class SDe extends S {
 
   @override
   String get gotIt => 'Verstanden';
+
+  @override
+  String get replayStepBack => 'Ein Bild zurück';
+
+  @override
+  String get replayStepForward => 'Ein Bild vor';
 }

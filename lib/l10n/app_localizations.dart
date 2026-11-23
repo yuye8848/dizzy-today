@@ -1841,6 +1841,18 @@ abstract class S {
   /// In en, this message translates to:
   /// **'Got it'**
   String get gotIt;
+
+  /// No description provided for @replayStepBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back one frame'**
+  String get replayStepBack;
+
+  /// No description provided for @replayStepForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward one frame'**
+  String get replayStepForward;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

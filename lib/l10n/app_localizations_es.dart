@@ -981,4 +981,10 @@ class SEs extends S {
 
   @override
   String get gotIt => 'Entendido';
+
+  @override
+  String get replayStepBack => 'Un fotograma atrás';
+
+  @override
+  String get replayStepForward => 'Un fotograma adelante';
 }

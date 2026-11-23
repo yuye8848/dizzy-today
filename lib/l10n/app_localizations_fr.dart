@@ -981,4 +981,10 @@ class SFr extends S {
 
   @override
   String get gotIt => 'J\'ai compris';
+
+  @override
+  String get replayStepBack => 'Une image en arrière';
+
+  @override
+  String get replayStepForward => 'Une image en avant';
 }

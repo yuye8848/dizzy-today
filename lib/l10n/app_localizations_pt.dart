@@ -981,4 +981,10 @@ class SPt extends S {
 
   @override
   String get gotIt => 'Entendi';
+
+  @override
+  String get replayStepBack => 'Um quadro para trás';
+
+  @override
+  String get replayStepForward => 'Um quadro para a frente';
 }

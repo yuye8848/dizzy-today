@@ -410,5 +410,7 @@
     }
   },
   "exportNow": "今すぐエクスポート",
-  "gotIt": "わかりました"
+  "gotIt": "わかりました",
+  "replayStepBack": "1フレーム戻る",
+  "replayStepForward": "1フレーム進む"
 }

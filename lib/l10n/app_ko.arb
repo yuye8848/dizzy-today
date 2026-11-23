@@ -410,5 +410,7 @@
     }
   },
   "exportNow": "지금 내보내기",
-  "gotIt": "확인"
+  "gotIt": "확인",
+  "replayStepBack": "한 프레임 뒤로",
+  "replayStepForward": "한 프레임 앞으로"
 }

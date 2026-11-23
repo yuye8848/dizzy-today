@@ -981,4 +981,10 @@ class SIt extends S {
 
   @override
   String get gotIt => 'Ho capito';
+
+  @override
+  String get replayStepBack => 'Un fotogramma indietro';
+
+  @override
+  String get replayStepForward => 'Un fotogramma avanti';
 }

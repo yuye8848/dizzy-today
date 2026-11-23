@@ -938,6 +938,12 @@ class SZh extends S {
 
   @override
   String get gotIt => '我知道了';
+
+  @override
+  String get replayStepBack => '后退一帧';
+
+  @override
+  String get replayStepForward => '前进一帧';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1873,4 +1879,10 @@ class SZhHant extends SZh {
 
   @override
   String get gotIt => '我知道了';
+
+  @override
+  String get replayStepBack => '後退一幀';
+
+  @override
+  String get replayStepForward => '前進一幀';
 }

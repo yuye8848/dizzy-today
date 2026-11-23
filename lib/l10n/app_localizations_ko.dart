@@ -975,4 +975,10 @@ class SKo extends S {
 
   @override
   String get gotIt => '확인';
+
+  @override
+  String get replayStepBack => '한 프레임 뒤로';
+
+  @override
+  String get replayStepForward => '한 프레임 앞으로';
 }

@@ -24,6 +24,7 @@ import 'package:video_player/video_player.dart';
 import 'head_pose.dart';
 import 'l10n/app_localizations.dart';
 import 'record_store.dart';
+import 'replay.dart';
 
 /// Head model in head-local coords (x right as seen by the viewer,
 /// y up, z out of the face toward the viewer). The outline is an
@@ -186,10 +187,20 @@ String headPoseLabel(S s, HeadPoseFrame f) {
 /// section under the video. When no track exists the widget is
 /// exactly the plain video box - the head section never renders as
 /// a placeholder.
+///
+/// Build27 (item 1): the transport row under the video adds
+/// 0.25x / 0.5x / 1x slow motion and frame stepping (one step =
+/// 1/fps of the record's own analysis rate). The head needs no
+/// transport logic of its own: its frame is frameAt(position), a
+/// pure function of the video position, so slow motion, stepping
+/// and waveform-tap seeks (which arrive through [link]) all stay
+/// in sync by construction.
 class VideoWithHeadPose extends StatefulWidget {
   final String? path;
   final int? stamp; // media filename stem; null for demo records
-  const VideoWithHeadPose({super.key, required this.path, required this.stamp});
+  final ReplayLink? link; // waveform-tap seek channel (build27)
+  const VideoWithHeadPose(
+      {super.key, required this.path, required this.stamp, this.link});
   @override
   State<VideoWithHeadPose> createState() => _VideoWithHeadPoseState();
 }
@@ -201,12 +212,15 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
   bool _poseDone = false;
   Timer? _ticker;
   int _lastPosMs = -1;
+  double _rate = 1.0;
+  double? _fps; // the record's analysis fps (sidecar), for stepping
 
   @override
   void initState() {
     super.initState();
     _initVideo();
     _loadPose();
+    widget.link?.seekRequestMs.addListener(_onSeekRequest);
     // The platform only pushes position updates a few times a
     // second; a 50 ms ticker keeps the head on the ~20 Hz pose grid
     // while playing (and costs nothing when paused: the tick
@@ -236,10 +250,48 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
     final c = VideoPlayerController.file(f);
     _ctl = c;
     c.initialize().then((_) {
+      // Publish the real duration: waveform taps convert through
+      // it, and before this moment a tap is honestly a no-op.
+      final link = widget.link;
+      if (link != null && c.value.duration.inMilliseconds > 0) {
+        link.durationMs = c.value.duration.inMilliseconds;
+      }
       if (mounted) setState(() {});
     }).catchError((_) {
       if (mounted) setState(() => _missing = true);
     });
+  }
+
+  /// A waveform tap arrived through the link: seek the video; the
+  /// head follows because its frame is a function of position.
+  void _onSeekRequest() {
+    final ms = widget.link?.seekRequestMs.value;
+    final c = _ctl;
+    if (ms == null || c == null || !c.value.isInitialized) return;
+    c.seekTo(Duration(milliseconds: ms));
+    if (mounted) setState(() {});
+  }
+
+  void _setRate(double r) {
+    final c = _ctl;
+    if (c == null) return;
+    setState(() => _rate = r);
+    c.setPlaybackSpeed(r);
+  }
+
+  /// Frame stepping only makes sense on a held frame: stepping
+  /// pauses first, then moves exactly one analysis frame.
+  void _step(int dir) {
+    final c = _ctl;
+    if (c == null || !c.value.isInitialized) return;
+    if (c.value.isPlaying) c.pause();
+    final step = frameStepMsForFps(_fps ?? 20);
+    final dur = c.value.duration.inMilliseconds;
+    var target = c.value.position.inMilliseconds + dir * step;
+    if (target < 0) target = 0;
+    if (dur > 0 && target > dur) target = dur;
+    c.seekTo(Duration(milliseconds: target));
+    if (mounted) setState(() {});
   }
 
   Future<void> _loadPose() async {
@@ -257,6 +309,16 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
         final track = reconstructHeadPose(gyro: imu.gyro, accel: imu.accel);
         if (track.available) _track = track;
       }
+      // The analysis frame rate lives in the wave sidecar; the
+      // frame-step length is defined by it (build27 item 1). A
+      // missing sidecar leaves _fps null and stepping falls back
+      // to the 20 fps grid.
+      final wf = File('${dir.path}/$stamp.wave.json');
+      if (await wf.exists()) {
+        final wj = jsonDecode(await wf.readAsString()) as Map<String, dynamic>;
+        final fps = (wj['fps'] as num?)?.toDouble();
+        if (fps != null && fps > 0) _fps = fps;
+      }
     } catch (_) {
       // A broken sidecar means no replay area, not a broken page.
     }
@@ -269,6 +331,7 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
 
   @override
   void dispose() {
+    widget.link?.seekRequestMs.removeListener(_onSeekRequest);
     _ticker?.cancel();
     _ctl?.dispose();
     super.dispose();
@@ -329,6 +392,35 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
               ],
             ),
           ),
+        ),
+        // Transport row (build27 item 1): frame stepping + slow
+        // motion. Present for every initialized video, with or
+        // without a pose track - the controls act on the video
+        // position, and everything downstream (head, scrub bar)
+        // derives from that position.
+        Row(
+          children: [
+            IconButton(
+              tooltip: s.replayStepBack,
+              icon: const Icon(Icons.skip_previous),
+              onPressed: () => _step(-1),
+            ),
+            const Spacer(),
+            for (final r in const [0.25, 0.5, 1.0]) ...[
+              ChoiceChip(
+                label: Text(r == 1.0 ? '1×' : '$r×'),
+                selected: _rate == r,
+                onSelected: (_) => _setRate(r),
+              ),
+              const SizedBox(width: 6),
+            ],
+            const Spacer(),
+            IconButton(
+              tooltip: s.replayStepForward,
+              icon: const Icon(Icons.skip_next),
+              onPressed: () => _step(1),
+            ),
+          ],
         ),
         if (track != null && frame != null) ...[
           VideoProgressIndicator(c, allowScrubbing: true),

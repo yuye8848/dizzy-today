@@ -337,5 +337,7 @@
     }
   },
   "exportNow": "立即匯出",
-  "gotIt": "我知道了"
+  "gotIt": "我知道了",
+  "replayStepBack": "後退一幀",
+  "replayStepForward": "前進一幀"
 }

@@ -981,4 +981,10 @@ class SRu extends S {
 
   @override
   String get gotIt => 'Понятно';
+
+  @override
+  String get replayStepBack => 'На кадр назад';
+
+  @override
+  String get replayStepForward => 'На кадр вперёд';
 }

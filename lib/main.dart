@@ -33,6 +33,7 @@ import 'iris_recorder.dart';
 import 'video_frames.dart';
 import 'iris_waveform.dart';
 import 'head_pose_view.dart';
+import 'replay.dart';
 import 'nv21.dart';
 import 'qc_logic.dart';
 import 'voice_guide.dart';
@@ -2491,7 +2492,15 @@ class WaveCard extends StatelessWidget {
   /// killed/failed analysis read as "quality too low, 0 frames").
   final WaveExtractInfo? extract;
 
-  const WaveCard({super.key, required this.wave, this.extract});
+  /// Waveform-tap seek (build27 item 1): when set, tapping the
+  /// waveform reports the tap position as a fraction of the card
+  /// width; the detail page routes it to its video/head-pose
+  /// player through a ReplayLink. Null everywhere no synced video
+  /// exists (saved page, PDF preview) - the card is then inert,
+  /// exactly as before.
+  final ValueChanged<double>? onSeekFraction;
+
+  const WaveCard({super.key, required this.wave, this.extract, this.onSeekFraction});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -2515,10 +2524,23 @@ class WaveCard extends StatelessWidget {
             const SizedBox(height: 10),
             SizedBox(
               height: 110,
-              child: CustomPaint(
-                painter: _WavePainter(wave.seriesH),
-                size: Size.infinite,
-              ),
+              child: onSeekFraction == null
+                  ? CustomPaint(
+                      painter: _WavePainter(wave.seriesH),
+                      size: Size.infinite,
+                    )
+                  : LayoutBuilder(
+                      builder: (context, cons) => GestureDetector(
+                        onTapDown: (d) => onSeekFraction!(
+                            cons.maxWidth > 0
+                                ? d.localPosition.dx / cons.maxWidth
+                                : 0),
+                        child: CustomPaint(
+                          painter: _WavePainter(wave.seriesH),
+                          size: Size.infinite,
+                        ),
+                      ),
+                    ),
             ),
             const SizedBox(height: 10),
             if (failed) ...[
@@ -3332,6 +3354,15 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
   late StoredAttack _baseline = widget.baseline;
   late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture = _loadWave();
 
+  /// Waveform-tap seek channel to this page's player (build27).
+  final ReplayLink _link = ReplayLink();
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
   // Waveform re-derived from the stored sidecar, plus its extract
   // block (build17: a failed baseline analysis must show its
   // failure reason, not a zero-frame quality verdict).
@@ -3381,7 +3412,8 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          VideoWithHeadPose(path: baseline.videoPath, stamp: baseline.stamp),
+          VideoWithHeadPose(
+              path: baseline.videoPath, stamp: baseline.stamp, link: _link),
           const SizedBox(height: 12),
           Text(
             '${baseline.dateLabel} · ${s.qcVerdict(qcLabel(s, baseline.qcCode))}',
@@ -3404,7 +3436,8 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
                   ),
                 );
               }
-              return WaveCard(wave: w, extract: snap.data?.$2);
+              return WaveCard(
+                  wave: w, extract: snap.data?.$2, onSeekFraction: _link.seekToFraction);
             },
           ),
           const SizedBox(height: 10),
@@ -3441,6 +3474,19 @@ class AttackDetail extends StatefulWidget {
 
 class _AttackDetailState extends State<AttackDetail> {
   bool compare = false;
+
+  /// Waveform-tap seek channel to this page's player (build27).
+  /// Only THIS attack's own card is wired to it - the baseline
+  /// comparison card belongs to a different recording and stays
+  /// inert.
+  final ReplayLink _link = ReplayLink();
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
   late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture = _loadWave();
   late final Future<(List<double>, double, double)?> _gyroFuture = _loadGyro();
   late final Future<(CaptureAnalysis, StoredAttack, WaveExtractInfo?)?>
@@ -3567,7 +3613,9 @@ class _AttackDetailState extends State<AttackDetail> {
           // record has gyro data; plain video box otherwise (demo
           // records pass a null stamp and get the plain box).
           VideoWithHeadPose(
-              path: attack.stored?.videoPath, stamp: attack.stored?.stamp),
+              path: attack.stored?.videoPath,
+              stamp: attack.stored?.stamp,
+              link: _link),
           if (attack.stored == null) ...[
             const SizedBox(height: 8),
             // The demo banner must survive INTO the detail page
@@ -3611,7 +3659,10 @@ class _AttackDetailState extends State<AttackDetail> {
                     ),
                   );
                 }
-                return WaveCard(wave: w, extract: snap.data?.$2);
+                return WaveCard(
+                    wave: w,
+                    extract: snap.data?.$2,
+                    onSeekFraction: _link.seekToFraction);
               },
             ),
             const SizedBox(height: 10),

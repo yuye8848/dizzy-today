@@ -563,5 +563,7 @@
     }
   },
   "exportNow": "Export now",
-  "gotIt": "Got it"
+  "gotIt": "Got it",
+  "replayStepBack": "Back one frame",
+  "replayStepForward": "Forward one frame"
 }

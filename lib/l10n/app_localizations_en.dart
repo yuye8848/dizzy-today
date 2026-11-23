@@ -980,4 +980,10 @@ class SEn extends S {
 
   @override
   String get gotIt => 'Got it';
+
+  @override
+  String get replayStepBack => 'Back one frame';
+
+  @override
+  String get replayStepForward => 'Forward one frame';
 }

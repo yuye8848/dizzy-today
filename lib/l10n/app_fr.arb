@@ -410,5 +410,7 @@
     }
   },
   "exportNow": "Exporter maintenant",
-  "gotIt": "J'ai compris"
+  "gotIt": "J'ai compris",
+  "replayStepBack": "Une image en arrière",
+  "replayStepForward": "Une image en avant"
 }
