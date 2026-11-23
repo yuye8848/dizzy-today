@@ -357,9 +357,10 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
 
 /// The .wave.json sidecar: analysis summary + the full frame series,
 /// so any reported number can be re-derived offline. Direction values
-/// are IMAGE-frame (axis-local); anatomical left/right mapping waits
-/// on the front-camera mirror check and is deliberately not resolved
-/// here.
+/// are IMAGE-frame (axis-local). The anatomical reading of the
+/// horizontal value is the mirror of the image value - see
+/// [anatomicalFastPhaseDirection] and the build28 sign audit
+/// (镜面方向核对_2026-11-23.md in the project archive).
 Map<String, dynamic> waveSidecar(
   List<FrameLandmarks> frames,
   CaptureAnalysis a, {
@@ -414,6 +415,52 @@ Map<String, dynamic> waveSidecar(
       'dir_v_image': a.result.vertical.fastPhaseDirection,
       'series': [for (final f in frames) frameToJson(f)],
     };
+
+/// Anatomical fast-phase direction for a stored IMAGE-frame
+/// direction (build28, item 8 - the mirror audit; full text in the
+/// project archive: 镜面方向核对_2026-11-23.md).
+///
+/// The audit traced every transform between the front camera's
+/// sensor and the detector's label: both acquisition chains hand
+/// the FaceMesh pipeline UNMIRRORED frames (the camera plugin's
+/// stream and the recorded mp4 are raw sensor geometry; the
+/// extractor applies rotation only; the plugin's mirrorHorizontal
+/// defaults to false at every layer and is never overridden), and
+/// every transform in the chain is a proper rotation or a uniform
+/// scale - no reflection exists in code. The analysed image
+/// therefore keeps the sensor's chirality: the subject's own left
+/// appears on the image's RIGHT, exactly as in a rear-camera photo
+/// of the subject. Consequences:
+///
+///  * horizontal: the anatomical direction is the MIRROR of the
+///    image value - dir_h_image 'right' (fast phase toward image
+///    right) is a fast phase toward the subject's anatomical
+///    LEFT, and vice versa. Reading the stored value as anatomy
+///    without this flip states the direction backwards.
+///  * vertical: image down is anatomical down for an upright
+///    face, so 'down'/'up' pass through unchanged.
+///
+/// Status: this is the code audit's PREDICTION, pinned by unit
+/// tests at the label level. The one link code cannot settle -
+/// whether a given handset's camera stack really delivers
+/// unmirrored front frames - is adjudicated by the 20-second
+/// directed-gaze protocol in the audit report; until the user
+/// runs it, NO user-facing surface consumes this function (none
+/// presents a direction today: the detail card and the PDF print
+/// beats/fps/sigma only, and the sidecar keeps the image-frame
+/// fields under their honest names). The detector itself is
+/// untouched: its labels stay image-frame, as its frozen sweep
+/// defined them.
+String? anatomicalFastPhaseDirection(String? imageDirection,
+    {required bool horizontal}) {
+  if (imageDirection == null) return null;
+  if (!horizontal) return imageDirection;
+  return switch (imageDirection) {
+    'right' => 'left',
+    'left' => 'right',
+    _ => imageDirection,
+  };
+}
 
 /// The route-A extract block of a .wave.json sidecar, read back for
 /// display (build17). Through build16 the block was written but
