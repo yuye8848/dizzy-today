@@ -1011,4 +1011,7 @@ class SFr extends S {
 
   @override
   String get repTrendDhi => 'Score DHI';
+
+  @override
+  String get repCompareTitle => 'Référence et crise : tracés (même échelle)';
 }

@@ -967,6 +967,9 @@ class SZh extends S {
 
   @override
   String get repTrendDhi => 'DHI 评分';
+
+  @override
+  String get repCompareTitle => '基线与发作波形对比（同尺度）';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1931,4 +1934,7 @@ class SZhHant extends SZh {
 
   @override
   String get repTrendDhi => 'DHI 評分';
+
+  @override
+  String get repCompareTitle => '基線與發作波形對比（同尺度）';
 }

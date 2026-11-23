@@ -579,5 +579,6 @@
   },
   "repTrendFreq": "Attacks per week",
   "repTrendDur": "Attack duration",
-  "repTrendDhi": "DHI score"
+  "repTrendDhi": "DHI score",
+  "repCompareTitle": "Baseline vs attack waveform (same scale)"
 }

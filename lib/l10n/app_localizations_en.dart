@@ -1010,4 +1010,7 @@ class SEn extends S {
 
   @override
   String get repTrendDhi => 'DHI score';
+
+  @override
+  String get repCompareTitle => 'Baseline vs attack waveform (same scale)';
 }

@@ -1011,4 +1011,7 @@ class SIt extends S {
 
   @override
   String get repTrendDhi => 'Punteggio DHI';
+
+  @override
+  String get repCompareTitle => 'Basale e crisi: tracciati (stessa scala)';
 }

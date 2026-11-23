@@ -1011,4 +1011,8 @@ class SDe extends S {
 
   @override
   String get repTrendDhi => 'DHI-Wert';
+
+  @override
+  String get repCompareTitle =>
+      'Basislinie und Anfall: Wellenform (gleiche Skala)';
 }

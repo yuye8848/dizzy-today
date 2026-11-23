@@ -1895,6 +1895,12 @@ abstract class S {
   /// In en, this message translates to:
   /// **'DHI score'**
   String get repTrendDhi;
+
+  /// No description provided for @repCompareTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Baseline vs attack waveform (same scale)'**
+  String get repCompareTitle;
 }
 
 class _SDelegate extends LocalizationsDelegate<S> {

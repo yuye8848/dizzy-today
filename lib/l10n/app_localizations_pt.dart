@@ -1011,4 +1011,8 @@ class SPt extends S {
 
   @override
   String get repTrendDhi => 'Pontuação DHI';
+
+  @override
+  String get repCompareTitle =>
+      'Linha de base e crise: formas de onda (mesma escala)';
 }

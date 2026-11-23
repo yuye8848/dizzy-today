@@ -419,5 +419,6 @@
   "repTrendSummary": "Anfälle in den letzten 30 Tagen: {attacks30} · in den letzten 90 Tagen: {attacks90} · DHI-Einträge im Zeitraum: {dhi}",
   "repTrendFreq": "Anfälle pro Woche",
   "repTrendDur": "Anfallsdauer",
-  "repTrendDhi": "DHI-Wert"
+  "repTrendDhi": "DHI-Wert",
+  "repCompareTitle": "Basislinie und Anfall: Wellenform (gleiche Skala)"
 }

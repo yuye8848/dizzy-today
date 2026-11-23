@@ -50,6 +50,7 @@ ReportStrings strings() => ReportStrings(
       trendDurLabel: 'Attack duration',
       trendDhiLabel: 'DHI score',
       durationLabel: (k) => k,
+      compareTitle: 'Waveform comparison',
       factLine: (a) => 'sev ${a.severity}',
       waveLine: (a) => '',
       dhiLine: (d) => 'DHI ${d.total}',

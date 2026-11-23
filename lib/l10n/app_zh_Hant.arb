@@ -346,5 +346,6 @@
   "repTrendSummary": "近 30 天發作 {attacks30} 次 · 近 90 天發作 {attacks90} 次 · 窗口內 DHI 記錄 {dhi} 份",
   "repTrendFreq": "每週發作次數",
   "repTrendDur": "發作持續時間",
-  "repTrendDhi": "DHI 評分"
+  "repTrendDhi": "DHI 評分",
+  "repCompareTitle": "基線與發作波形對比（同尺度）"
 }

@@ -1004,4 +1004,7 @@ class SKo extends S {
 
   @override
   String get repTrendDhi => 'DHI 점수';
+
+  @override
+  String get repCompareTitle => '기준선과 발작 파형 비교 (동일 축척)';
 }

@@ -1011,4 +1011,7 @@ class SRu extends S {
 
   @override
   String get repTrendDhi => 'Балл DHI';
+
+  @override
+  String get repCompareTitle => 'Фон и приступ: волны (один масштаб)';
 }

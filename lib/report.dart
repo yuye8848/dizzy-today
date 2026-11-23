@@ -14,6 +14,7 @@
 
 import 'dart:typed_data';
 
+import 'iris_capture.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -41,6 +42,8 @@ class ReportStrings {
   final String trendDurLabel;
   final String trendDhiLabel;
   final String Function(String key) durationLabel;
+  // Same-scale waveform comparison (build27 item 4).
+  final String compareTitle;
   final String Function(StoredAttack a) factLine;
   final String Function(StoredAttack a) waveLine;
   final String Function(StoredDhi d) dhiLine;
@@ -61,6 +64,7 @@ class ReportStrings {
     required this.trendDurLabel,
     required this.trendDhiLabel,
     required this.durationLabel,
+    required this.compareTitle,
     required this.factLine,
     required this.waveLine,
     required this.dhiLine,
@@ -260,6 +264,82 @@ void _paintDhiLine(PdfGraphics canvas, PdfPoint size, TrendData t,
   }
 }
 
+/// Same-scale baseline-vs-attack waveform comparison (build27
+/// item 4). Both thumbnails plot CaptureAnalysis.seriesH - the
+/// exact series the app itself displays - against ONE shared y
+/// range, so a quiet baseline and a beating attack read honestly
+/// side by side; per-chart autoscaling would make them look
+/// identical, which is the failure this block exists to avoid.
+/// Labels (date + sigma) are composed by the page; the block is
+/// omitted entirely when there is no baseline (buildWaveCompare
+/// returns null), never rendered half-empty.
+class WaveCompare {
+  final List<double> attackU;
+  final List<double> baselineU;
+  final String attackLabel;
+  final String baselineLabel;
+  const WaveCompare({
+    required this.attackU,
+    required this.baselineU,
+    required this.attackLabel,
+    required this.baselineLabel,
+  });
+}
+
+WaveCompare? buildWaveCompare({
+  required CaptureAnalysis? attack,
+  required CaptureAnalysis? baseline,
+  required String attackLabel,
+  required String baselineLabel,
+}) {
+  if (attack == null || baseline == null) return null;
+  if (attack.seriesH.length < 2 || baseline.seriesH.length < 2) {
+    return null;
+  }
+  return WaveCompare(
+    attackU: attack.seriesH,
+    baselineU: baseline.seriesH,
+    attackLabel: attackLabel,
+    baselineLabel: baselineLabel,
+  );
+}
+
+/// One y range spanning BOTH series, padded by 10% of the span
+/// plus a small absolute floor so a perfectly flat pair still
+/// gets a visible band. Empty/flat fallback is +-0.05 u.
+(double, double) sharedWaveRange(List<double> a, List<double> b) {
+  var lo = double.infinity, hi = double.negativeInfinity;
+  for (final v in [...a, ...b]) {
+    if (!v.isFinite) continue;
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (!lo.isFinite) return (-0.05, 0.05);
+  final pad = (hi - lo) * 0.1 + 0.005;
+  return (lo - pad, hi + pad);
+}
+
+void _paintWaveLine(PdfGraphics canvas, PdfPoint size, List<double> u,
+    (double, double) range, PdfColor color, PdfColor axis) {
+  final (lo, hi) = range;
+  double x(int i) => size.x * i / (u.length - 1);
+  double y(double v) => (v - lo) / (hi - lo) * size.y;
+  if (lo < 0 && hi > 0) {
+    canvas
+      ..setStrokeColor(axis)
+      ..setLineWidth(0.6)
+      ..drawLine(0, y(0), size.x, y(0))
+      ..strokePath();
+  }
+  canvas
+    ..setStrokeColor(color)
+    ..setLineWidth(1.0);
+  for (var i = 0; i + 1 < u.length; i++) {
+    canvas.drawLine(x(i), y(u[i]), x(i + 1), y(u[i + 1]));
+  }
+  canvas.strokePath();
+}
+
 /// Render the PDF. [fontBytes] is the embedded subset CJK font (the
 /// system fonts are not available to the PDF renderer; Latin-only
 /// built-ins would drop every Chinese character). [wavePng] is the
@@ -273,6 +353,7 @@ Future<Uint8List> buildReportPdf(
   Uint8List? wavePng,
   String? waveCaption,
   TrendData? trend,
+  WaveCompare? waveCompare,
 }) async {
   final font = pw.Font.ttf(fontBytes.buffer.asByteData());
   final theme = pw.ThemeData.withFont(base: font, bold: font);
@@ -397,6 +478,41 @@ Future<Uint8List> buildReportPdf(
               ],
             ),
           ],
+        ],
+        // Same-scale comparison (build27 item 4): both series on
+        // ONE shared y range; the whole block vanishes without a
+        // baseline.
+        if (waveCompare != null) ...[
+          sectionTitle(s.compareTitle),
+          pw.Text(waveCompare.attackLabel,
+              style: pw.TextStyle(fontSize: 10, color: grey)),
+          pw.SizedBox(height: 3),
+          pw.CustomPaint(
+            size: PdfPoint(PdfPageFormat.a4.width - 80, 58),
+            painter: (canvas, size) => _paintWaveLine(
+                canvas,
+                size,
+                waveCompare.attackU,
+                sharedWaveRange(
+                    waveCompare.attackU, waveCompare.baselineU),
+                navy,
+                PdfColor.fromHex('#B0BEC5')),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Text(waveCompare.baselineLabel,
+              style: pw.TextStyle(fontSize: 10, color: grey)),
+          pw.SizedBox(height: 3),
+          pw.CustomPaint(
+            size: PdfPoint(PdfPageFormat.a4.width - 80, 58),
+            painter: (canvas, size) => _paintWaveLine(
+                canvas,
+                size,
+                waveCompare.baselineU,
+                sharedWaveRange(
+                    waveCompare.attackU, waveCompare.baselineU),
+                navy,
+                PdfColor.fromHex('#B0BEC5')),
+          ),
         ],
         if (data.isEmpty)
           pw.Padding(

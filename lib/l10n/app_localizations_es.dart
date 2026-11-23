@@ -1011,4 +1011,8 @@ class SEs extends S {
 
   @override
   String get repTrendDhi => 'Puntuación DHI';
+
+  @override
+  String get repCompareTitle =>
+      'Línea base y crisis: forma de onda (misma escala)';
 }

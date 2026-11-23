@@ -419,5 +419,6 @@
   "repTrendSummary": "Crises sur 30 jours : {attacks30} · sur 90 jours : {attacks90} · relevés DHI sur la période : {dhi}",
   "repTrendFreq": "Crises par semaine",
   "repTrendDur": "Durée des crises",
-  "repTrendDhi": "Score DHI"
+  "repTrendDhi": "Score DHI",
+  "repCompareTitle": "Référence et crise : tracés (même échelle)"
 }

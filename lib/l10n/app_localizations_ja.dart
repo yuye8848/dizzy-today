@@ -1004,4 +1004,7 @@ class SJa extends S {
 
   @override
   String get repTrendDhi => 'DHIスコア';
+
+  @override
+  String get repCompareTitle => 'ベースラインと発作の波形比較（同スケール）';
 }

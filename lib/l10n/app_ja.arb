@@ -419,5 +419,6 @@
   "repTrendSummary": "直近30日の発作 {attacks30} 回 · 直近90日 {attacks90} 回 · 期間内のDHI記録 {dhi} 件",
   "repTrendFreq": "週ごとの発作回数",
   "repTrendDur": "発作の持続時間",
-  "repTrendDhi": "DHIスコア"
+  "repTrendDhi": "DHIスコア",
+  "repCompareTitle": "ベースラインと発作の波形比較（同スケール）"
 }

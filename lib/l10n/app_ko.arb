@@ -419,5 +419,6 @@
   "repTrendSummary": "최근 30일 발작 {attacks30}회 · 최근 90일 {attacks90}회 · 기간 내 DHI 기록 {dhi}건",
   "repTrendFreq": "주별 발작 횟수",
   "repTrendDur": "발작 지속 시간",
-  "repTrendDhi": "DHI 점수"
+  "repTrendDhi": "DHI 점수",
+  "repCompareTitle": "기준선과 발작 파형 비교 (동일 축척)"
 }

@@ -3971,6 +3971,8 @@ class _PdfPreviewState extends State<PdfPreview> {
   List<StoredDhi> dhi = const [];
   CaptureAnalysis? repWave;
   StoredAttack? repAttack;
+  CaptureAnalysis? baseWave;
+  StoredAttack? baseRec;
   TrendData? trend;
   Uint8List? fontBytes;
 
@@ -4012,6 +4014,28 @@ class _PdfPreviewState extends State<PdfPreview> {
         break;
       }
     } catch (_) {}
+    // Comparison baseline (build27 item 4): the newest baseline
+    // with a stored frame series, loaded the same way. Absent or
+    // unreadable -> the PDF simply omits the comparison block.
+    CaptureAnalysis? bWave;
+    StoredAttack? bRec;
+    try {
+      final dir = await mediaProtoDir();
+      for (final b in await loadBaselines()) {
+        final f = File('${dir.path}/${b.stamp}.wave.json');
+        if (!await f.exists()) continue;
+        final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+        final frames = [
+          for (final e in (j['series'] as List))
+            frameFromJson(e as Map<String, dynamic>)
+        ];
+        if (frames.length < 10) continue;
+        bWave = analyzeCapture(frames,
+            source: frameSourceFromSidecar(j), captureQc: b.qcCode);
+        bRec = b;
+        break;
+      }
+    } catch (_) {}
     if (!mounted) return;
     setState(() {
       attacks = a;
@@ -4021,6 +4045,8 @@ class _PdfPreviewState extends State<PdfPreview> {
       fontBytes = fb;
       repWave = wave;
       repAttack = waveAttack;
+      baseWave = bWave;
+      baseRec = bRec;
       trend = computeTrend(attacks: a, dhiHistory: d, now: DateTime.now());
       data = buildReportData(
           attacks: a, checkins: c, notes: n, dhiResults: d);
@@ -4072,6 +4098,7 @@ class _PdfPreviewState extends State<PdfPreview> {
       trendDurLabel: s.repTrendDur,
       trendDhiLabel: s.repTrendDhi,
       durationLabel: (k) => durationLabel(s, k),
+      compareTitle: s.repCompareTitle,
       factLine: factLine,
       waveLine: waveLine,
       dhiLine: (dd) =>
@@ -4091,12 +4118,26 @@ class _PdfPreviewState extends State<PdfPreview> {
       final caption = repAttack == null
           ? null
           : DateFormat.yMMMd(locale).add_Hm().format(repAttack!.startedAt);
+      String sigmaOf(CaptureAnalysis a) =>
+          a.sigmaAbstained ? '—' : 'σ̂ ${a.sigmaU.toStringAsFixed(4)} u';
+      final dtf = DateFormat('yyyy-MM-dd HH:mm');
+      final compare = buildWaveCompare(
+        attack: repWave,
+        baseline: baseWave,
+        attackLabel: repAttack == null
+            ? ''
+            : '${dtf.format(repAttack!.startedAt)} · ${sigmaOf(repWave!)}',
+        baselineLabel: baseRec == null
+            ? ''
+            : '${s.baselineTitlePlain} ${dtf.format(baseRec!.startedAt)} · ${sigmaOf(baseWave!)}',
+      );
       final bytes = await buildReportPdf(d, _strings(s, d, locale),
           fontBytes: fontBytes!,
           locale: locale,
           wavePng: png,
           waveCaption: caption,
-          trend: trend);
+          trend: trend,
+          waveCompare: compare);
       await Printing.sharePdf(bytes: bytes, filename: 'dizzy-today-report.pdf');
     } catch (_) {
       if (mounted) {
