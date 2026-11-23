@@ -234,6 +234,177 @@ class FaceVerdictTracker {
       isFreshAt(nowMs) ? _grade! : FaceGrade.noFace;
 }
 
+/// Asymmetric-hysteresis stabiliser over the raw face verdict
+/// (build29, item 4). Device evidence 2026-11-23 (build28): with
+/// the face plainly in frame, the chip intermittently flashed
+/// "no face" and the voice/haptic guidance never fired. The
+/// chain: on-device inference is slow, so completed checks age
+/// past the FaceVerdictTracker's 1500 ms freshness window
+/// between completions; the raw effective grade therefore
+/// blips to noFace for a few hundred ms at a time - long enough
+/// to flash the chip, too short (< the voice logic's 700 ms
+/// stability rule) to ever be announced. The raw grade was
+/// doing two jobs - freshness bookkeeping AND display - and
+/// the display job needs the opposite temperament:
+///
+///  * entering noFace is CONFIRMED, never instant: either
+///    [confirmCompletions] consecutive completed checks say
+///    noFace, or the raw grade stays noFace continuously for
+///    [confirmMs] (the clock path covers checks that stop
+///    completing altogether - a hung detector still ends in an
+///    honest noFace, just without the flicker);
+///  * leaving a bad state is INSTANT: the first completed
+///    check that sees a face again restores its grade at once;
+///  * a single expiry blip can do neither: the pending clock
+///    resets the moment a face grade completes or reads fresh.
+///
+/// This layer consumes the raw grade (completions + tracker
+/// reads) and produces the DISPLAYED grade. The chips and the
+/// voice guide both read the display grade, so a flash that
+/// never reaches the display never reaches the speaker either.
+/// The underlying counters (nNoFace for the record's QC code)
+/// keep counting RAW grades - the recording-quality label is
+/// not this layer's business.
+class StableFaceVerdict {
+  StableFaceVerdict({this.confirmCompletions = 2, this.confirmMs = 1500});
+  final int confirmCompletions;
+  final int confirmMs;
+
+  FaceGrade _display = FaceGrade.noFace;
+  int _noFaceStreak = 0;
+  int? _pendingSinceMs;
+
+  FaceGrade get display => _display;
+
+  /// A check completed with [grade] (already through the
+  /// LatestCallGate). Face-present grades apply immediately;
+  /// noFace only counts toward confirmation.
+  FaceGrade onCompleted(FaceGrade grade, int nowMs) {
+    if (grade != FaceGrade.noFace) {
+      _display = grade;
+      _noFaceStreak = 0;
+      _pendingSinceMs = null;
+    } else {
+      _noFaceStreak++;
+      _pendingSinceMs ??= nowMs;
+      if (_noFaceStreak >= confirmCompletions) {
+        _display = FaceGrade.noFace;
+      }
+    }
+    return _display;
+  }
+
+  /// Clock tick with the tracker's current raw grade (freshness
+  /// already applied by the tracker). A fresh face grade clears
+  /// any pending noFace clock; a sustained raw noFace confirms
+  /// the display after [confirmMs].
+  FaceGrade onRawTick(FaceGrade raw, int nowMs) {
+    if (raw != FaceGrade.noFace) {
+      _pendingSinceMs = null;
+    } else if (_display != FaceGrade.noFace) {
+      _pendingSinceMs ??= nowMs;
+      if (nowMs - _pendingSinceMs! >= confirmMs) {
+        _display = FaceGrade.noFace;
+      }
+    }
+    return _display;
+  }
+
+  void reset() {
+    _display = FaceGrade.noFace;
+    _noFaceStreak = 0;
+    _pendingSinceMs = null;
+  }
+}
+
+/// Per-session QC diagnostics, landed in the recording's gyro
+/// sidecar (build29, item 4b). The 2026-11-23 flicker was
+/// diagnosed by inference from screenshots because nothing
+/// about the live QC path was recorded; this collector makes
+/// the next such report a lookup instead: how long face checks
+/// actually take on the device (count / mean / max + coarse
+/// buckets), how often the DISPLAYED grade changed, and how
+/// long it dwelt in each state. Pure bookkeeping - it consumes
+/// timestamps and grades, decides nothing.
+class QcDiagnostics {
+  final List<int> _latencyMs = [];
+  int _transitions = 0;
+  FaceGrade? _current;
+  int _sinceMs = 0;
+  final Map<String, int> _dwellMs = {};
+
+  void reset(int nowMs) {
+    _latencyMs.clear();
+    _transitions = 0;
+    _current = null;
+    _sinceMs = nowMs;
+    _dwellMs.clear();
+  }
+
+  void onCheckCompleted(int latencyMs) {
+    _latencyMs.add(latencyMs);
+  }
+
+  /// Feed the DISPLAYED grade whenever it is (re)computed; the
+  /// collector accounts dwell and counts only real changes.
+  void onDisplayGrade(FaceGrade grade, int nowMs) {
+    if (_current == null) {
+      _current = grade;
+      _sinceMs = nowMs;
+      return;
+    }
+    if (grade == _current) return;
+    _dwellMs[_current!.name] =
+        (_dwellMs[_current!.name] ?? 0) + (nowMs - _sinceMs);
+    _transitions++;
+    _current = grade;
+    _sinceMs = nowMs;
+  }
+
+  Map<String, dynamic> toJson(int nowMs,
+      {bool? ttsAvailable, String? promptMode}) {
+    final dwell = Map<String, int>.from(_dwellMs);
+    if (_current != null) {
+      dwell[_current!.name] =
+          (dwell[_current!.name] ?? 0) + (nowMs - _sinceMs);
+    }
+    var sum = 0, max = 0;
+    final buckets = <String, int>{
+      'lt250': 0,
+      '250_500': 0,
+      '500_1000': 0,
+      '1000_2000': 0,
+      'gte2000': 0,
+    };
+    for (final v in _latencyMs) {
+      sum += v;
+      if (v > max) max = v;
+      if (v < 250) {
+        buckets['lt250'] = buckets['lt250']! + 1;
+      } else if (v < 500) {
+        buckets['250_500'] = buckets['250_500']! + 1;
+      } else if (v < 1000) {
+        buckets['500_1000'] = buckets['500_1000']! + 1;
+      } else if (v < 2000) {
+        buckets['1000_2000'] = buckets['1000_2000']! + 1;
+      } else {
+        buckets['gte2000'] = buckets['gte2000']! + 1;
+      }
+    }
+    return {
+      'checks': _latencyMs.length,
+      'latency_mean_ms':
+          _latencyMs.isEmpty ? null : (sum / _latencyMs.length).round(),
+      'latency_max_ms': _latencyMs.isEmpty ? null : max,
+      'latency_buckets': buckets,
+      'grade_transitions': _transitions,
+      'grade_dwell_ms': dwell,
+      'tts_available': ?ttsAvailable,
+      'prompt_mode': ?promptMode,
+    };
+  }
+}
+
 /// Publish gate for overlapping async checks (build26): each
 /// started check takes the next sequence number; a completion is
 /// published only when it belongs to the most recently STARTED

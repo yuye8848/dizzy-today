@@ -975,6 +975,18 @@ class _RecordPageState extends State<RecordPage> {
   FaceGrade faceGrade = FaceGrade.noFace;
   final FaceVerdictTracker _faceTracker = FaceVerdictTracker();
   final LatestCallGate _faceGate = LatestCallGate();
+  // Build29 (item 4): the DISPLAYED grade runs through
+  // asymmetric hysteresis - the raw tracker grade blips to
+  // noFace whenever slow on-device inference lets a completion
+  // age past the freshness window, which flashed the chip and
+  // starved the voice guide (its bad states never lasted long
+  // enough to announce). Chips and voice read _stableFace's
+  // display grade; the raw counters below still count raw
+  // grades for the record's QC code. _qcDiag records the
+  // session's inference latencies and display-grade dwell for
+  // the recording's sidecar.
+  final StableFaceVerdict _stableFace = StableFaceVerdict();
+  final QcDiagnostics _qcDiag = QcDiagnostics();
   Timer? _qcExpiryTimer;
   // Build26 (workflow C): voice + haptic framing guidance, fed
   // from the same published grades the chips show.
@@ -1205,6 +1217,12 @@ class _RecordPageState extends State<RecordPage> {
         Timer.periodic(const Duration(milliseconds: 500), (_) {
       if (mounted) _refreshFaceGrade();
     });
+    // Build29 (item 4b): diagnostics accounting starts with the
+    // page (preview framing included - that is where the
+    // guidance does its work) at the honest initial grade.
+    final initNow = DateTime.now().millisecondsSinceEpoch;
+    _qcDiag.reset(initNow);
+    _qcDiag.onDisplayGrade(faceGrade, initNow);
     if (voiceGuideEnabled && !kIsWeb) {
       _voice.init(codeForLocale(localeNotifier.value));
     }
@@ -1317,18 +1335,19 @@ class _RecordPageState extends State<RecordPage> {
       _publishLuma(stats);
       _runFaceCheck(img).then((res) {
         if (!mounted || res == null) return;
-        final (seq, grade) = res;
+        final (seq, grade, latencyMs) = res;
         if (!_faceGate.accept(seq)) return; // a newer check owns the chip
-        _faceTracker.onCompleted(
-            grade, DateTime.now().millisecondsSinceEpoch);
+        final nowMs = DateTime.now().millisecondsSinceEpoch;
+        _faceTracker.onCompleted(grade, nowMs);
+        // Build29 (item 4): the completion feeds the hysteresis
+        // layer and the diagnostics; the DISPLAYED grade (and
+        // the voice guide, fed from _refreshFaceGrade) only ever
+        // sees the stabilised result.
+        _stableFace.onCompleted(grade, nowMs);
+        _qcDiag.onCheckCompleted(latencyMs);
         nFaceChecks++;
         if (grade != FaceGrade.ok) nNoFace++;
         _refreshFaceGrade();
-        // Build26 (workflow C): the same published grade feeds
-        // the voice/haptic guide; its logic decides whether this
-        // grade is stable and new enough to be worth speaking.
-        _announceCue(_voice.logic.onGrade(
-            grade, DateTime.now().millisecondsSinceEpoch));
       });
     } catch (_) {}
   }
@@ -1377,18 +1396,26 @@ class _RecordPageState extends State<RecordPage> {
     }
   }
 
-  // Recompute the chip's effective face grade from the tracker
-  // and repaint on change. Called when a check completes and,
-  // from a 500 ms timer, as time passes - the timer is what flips
-  // the chip to "no face" when checks STOP completing (hung
-  // detector, busy wedge), the case no completion callback can
-  // ever report.
+  // Recompute the chip's displayed face grade and repaint on
+  // change. Called when a check completes and, from a 500 ms
+  // timer, as time passes. Build29 (item 4): the raw tracker
+  // grade passes through StableFaceVerdict first - the timer
+  // path is what confirms a SUSTAINED raw noFace (hung detector,
+  // busy wedge) after the hysteresis window, while a lone
+  // expiry blip between slow completions never reaches the
+  // chip. The voice guide is fed the DISPLAYED grade on every
+  // refresh (completions and timer ticks alike), so its
+  // stability clock runs on grades the user can actually see.
   void _refreshFaceGrade() {
-    final eff =
-        _faceTracker.gradeAt(DateTime.now().millisecondsSinceEpoch);
-    if (eff == faceGrade) return;
-    faceGrade = eff;
-    if (mounted) setState(() {});
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
+    final raw = _faceTracker.gradeAt(nowMs);
+    final display = _stableFace.onRawTick(raw, nowMs);
+    if (display != faceGrade) {
+      faceGrade = display;
+      _qcDiag.onDisplayGrade(display, nowMs);
+      if (mounted) setState(() {});
+    }
+    _announceCue(_voice.logic.onGrade(display, nowMs));
   }
 
   // Apply (or release) the preview exposure+focus lock and remember
@@ -1436,7 +1463,7 @@ class _RecordPageState extends State<RecordPage> {
   // sequence number is taken only when a check really starts:
   // samples skipped by the busy guard must not advance it, or
   // they would disown the in-flight check's completion.
-  Future<(int, FaceGrade)?> _runFaceCheck(CameraImage img) async {
+  Future<(int, FaceGrade, int)?> _runFaceCheck(CameraImage img) async {
     if (faceDetector == null) return null;
     // Busy guard with a wedge escape (build26): a processImage
     // call that never returns used to hold this flag forever,
@@ -1454,9 +1481,16 @@ class _RecordPageState extends State<RecordPage> {
     _faceBusySince = DateTime.now();
     final busyStamp = _faceBusySince;
     final seq = _faceGate.begin();
+    // Build29 (item 4b): the check's wall-clock latency rides
+    // back with the grade - the sidecar diagnostics are how the
+    // next "inference is slow on this handset" report gets
+    // numbers instead of impressions.
+    final t0 = DateTime.now().millisecondsSinceEpoch;
     try {
       final grade = await _gradeFaceFrame(img);
-      return grade == null ? null : (seq, grade);
+      return grade == null
+          ? null
+          : (seq, grade, DateTime.now().millisecondsSinceEpoch - t0);
     } finally {
       // Clear the busy flag only if this call still owns it: a
       // wedged call that returns after the 3 s escape must not
@@ -1807,6 +1841,15 @@ class _RecordPageState extends State<RecordPage> {
           // this take (0-3); 'fill_on' above stays as level > 0
           // for older readers.
           'fill_level': _recFillLevel,
+          // Build29 (item 4b): live-QC diagnostics for the page
+          // session that produced this recording - inference
+          // latency distribution, displayed-grade transitions
+          // and dwell, and whether speech was actually available
+          // (the TTS self-check result; build29 item 6 extends
+          // this with the prompt mode). Old readers ignore it.
+          'qc_diag': _qcDiag.toJson(
+              DateTime.now().millisecondsSinceEpoch,
+              ttsAvailable: _voice.speechReady),
         }));
       } catch (_) {}
     }
