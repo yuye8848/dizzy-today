@@ -36,6 +36,13 @@ enum VoiceCue {
   aligned,
   recStarted,
   recStopped,
+
+  /// Face present but too far away (build29, item 5): the
+  /// framing tier's cue - "move closer". tooClose doubles as
+  /// the tier's near cue (the grade channel announces it when
+  /// the face is cropped; the tier channel when the distance
+  /// alone says so).
+  tooFar,
 }
 
 class VoiceGuideLogic {
@@ -113,11 +120,55 @@ class VoiceGuideLogic {
   VoiceCue? onRecordStart(int nowMs) => _emit(VoiceCue.recStarted, nowMs);
   VoiceCue? onRecordStop(int nowMs) => _emit(VoiceCue.recStopped, nowMs);
 
+  FramingTier? _tier;
+  int _tierSinceMs = 0;
+  bool _tierBadAnnounced = false;
+
+  /// Feed the framing tier of every completed face check
+  /// (build29, item 5), with the check's face grade alongside.
+  /// Same announcement discipline as onGrade: a tier must be
+  /// stable for stableMs before it speaks, repeats are
+  /// throttled, and the aligned confirmation fires only when
+  /// an announced bad tier clears. One overlap is arbitrated
+  /// here: a tier of tooClose while the GRADE is also tooClose
+  /// stays silent - the grade channel already announced the
+  /// cropped face, and the same words twice in one breath
+  /// would be a bug, not emphasis. A distance-only tooClose
+  /// (face in frame, grade ok) announces through this channel.
+  VoiceCue? onTier(FramingTier? tier, FaceGrade grade, int nowMs) {
+    if (tier != _tier) {
+      _tier = tier;
+      _tierSinceMs = nowMs;
+      return null;
+    }
+    if (tier == null || nowMs - _tierSinceMs < stableMs) return null;
+    switch (tier) {
+      case FramingTier.tooFar:
+        final cue = _emit(VoiceCue.tooFar, nowMs);
+        if (cue != null) _tierBadAnnounced = true;
+        return cue;
+      case FramingTier.tooClose:
+        if (grade == FaceGrade.tooClose) return null;
+        final cue = _emit(VoiceCue.tooClose, nowMs);
+        if (cue != null) _tierBadAnnounced = true;
+        return cue;
+      case FramingTier.good:
+        if (_tierBadAnnounced && _lastCue != VoiceCue.aligned) {
+          final cue = _emit(VoiceCue.aligned, nowMs);
+          if (cue != null) _tierBadAnnounced = false;
+          return cue;
+        }
+        return null;
+    }
+  }
+
   void reset() {
     _grade = null;
     _lastCue = null;
     _lastCueMs = -1 << 30;
     _cueLastMs.clear();
+    _tier = null;
+    _tierBadAnnounced = false;
   }
 }
 
@@ -156,6 +207,9 @@ List<Future<void> Function()> hapticPatternFor(VoiceCue cue) =>
       VoiceCue.aligned => [HapticFeedback.selectionClick],
       VoiceCue.recStarted => [HapticFeedback.mediumImpact],
       VoiceCue.recStopped => [HapticFeedback.heavyImpact, HapticFeedback.heavyImpact],
+      // Two lights for too-far (too-close is three): the pair
+      // reads as "come closer" against its sibling's "back off".
+      VoiceCue.tooFar => [HapticFeedback.lightImpact, HapticFeedback.lightImpact],
     };
 
 class VoiceGuide {

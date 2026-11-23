@@ -600,6 +600,23 @@ class SRu extends S {
   String get qcTooClose => 'Отодвиньте телефон немного дальше';
 
   @override
+  String get qcTooFar => 'Слишком далеко — подойдите ближе';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm см';
+  }
+
+  @override
+  String get distGood => 'Расстояние хорошее';
+
+  @override
+  String get distFar => 'Далеко';
+
+  @override
+  String get distClose => 'Близко';
+
+  @override
   String get qcEyesClosed => 'Откройте глаза и посмотрите в камеру';
 
   @override

@@ -600,6 +600,23 @@ class SEs extends S {
   String get qcTooClose => 'Aleje un poco el teléfono';
 
   @override
+  String get qcTooFar => 'Demasiado lejos: acérquese';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm cm';
+  }
+
+  @override
+  String get distGood => 'Distancia buena';
+
+  @override
+  String get distFar => 'Muy lejos';
+
+  @override
+  String get distClose => 'Muy cerca';
+
+  @override
   String get qcEyesClosed => 'Abra los ojos y mire a la cámara';
 
   @override

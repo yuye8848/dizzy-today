@@ -58,6 +58,26 @@ import 'iris_waveform.dart';
 import 'nv21.dart';
 
 const _channel = MethodChannel('dizzy_today/video_frames');
+
+/// The front camera's physical focal data (build29, item 5):
+/// (focalMm, sensorWidthMm) from CameraCharacteristics via the
+/// native side, or null when the device does not report them -
+/// the framing distance then uses its nominal-FOV estimate and
+/// is labelled approximate either way.
+Future<(double focalMm, double sensorWidthMm)?>
+    cameraFocalPhysical() async {
+  try {
+    final r = await _channel.invokeMethod<Object?>('cameraFocal');
+    if (r is Map) {
+      final f = (r['focalMm'] as num?)?.toDouble();
+      final w = (r['sensorWidthMm'] as num?)?.toDouble();
+      if (f != null && w != null && f > 0 && w > 0) return (f, w);
+    }
+  } catch (_) {
+    // Missing channel (tests, older native build): nominal.
+  }
+  return null;
+}
 // Build18 (audit proposal 3, signed off 2026-11-22): the width cap
 // was 640 through build17. The route-A chain's noise floor is the
 // project's top sensitivity risk (audit: at the real chain noise

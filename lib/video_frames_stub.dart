@@ -7,3 +7,9 @@ import 'frame_sampling.dart';
 Future<OfflineIrisResult?> analyzeRecordedVideo(String videoPath,
         {AnalysisProgressCallback? onProgress}) async =>
     null;
+
+/// No camera characteristics on this platform: the framing
+/// distance falls back to its nominal-FOV estimate (build29,
+/// item 5).
+Future<(double focalMm, double sensorWidthMm)?>
+    cameraFocalPhysical() async => null;

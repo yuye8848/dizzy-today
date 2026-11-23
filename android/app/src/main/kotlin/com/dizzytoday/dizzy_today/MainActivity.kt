@@ -1,11 +1,14 @@
 package com.dizzytoday.dizzy_today
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.ImageFormat
 import android.graphics.Matrix
 import android.graphics.Rect
 import android.graphics.YuvImage
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.media.MediaMetadataRetriever
 import android.os.Handler
 import android.os.Looper
@@ -97,6 +100,41 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "dizzy_today/video_frames")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    // Build29 (item 5): the front camera's physical
+                    // focal data for the framing distance estimate.
+                    // Answers {focalMm, sensorWidthMm} or null -
+                    // any failure is a null, never an error: the
+                    // Dart side falls back to its nominal estimate.
+                    "cameraFocal" -> {
+                        try {
+                            val cm = getSystemService(Context.CAMERA_SERVICE)
+                                as CameraManager
+                            var out: Map<String, Double>? = null
+                            for (id in cm.cameraIdList) {
+                                val ch = cm.getCameraCharacteristics(id)
+                                if (ch.get(CameraCharacteristics.LENS_FACING) !=
+                                    CameraCharacteristics.LENS_FACING_FRONT) {
+                                    continue
+                                }
+                                val focals = ch.get(
+                                    CameraCharacteristics
+                                        .LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
+                                val size = ch.get(
+                                    CameraCharacteristics
+                                        .SENSOR_INFO_PHYSICAL_SIZE)
+                                if (focals != null && focals.isNotEmpty() &&
+                                    size != null) {
+                                    out = mapOf(
+                                        "focalMm" to focals[0].toDouble(),
+                                        "sensorWidthMm" to size.width.toDouble())
+                                }
+                                break
+                            }
+                            result.success(out)
+                        } catch (e: Exception) {
+                            result.success(null)
+                        }
+                    }
                     "probe" -> {
                         val path = call.argument<String>("path")
                         if (path == null) {

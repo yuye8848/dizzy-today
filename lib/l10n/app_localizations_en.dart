@@ -599,6 +599,23 @@ class SEn extends S {
   String get qcTooClose => 'Move the phone a little farther away';
 
   @override
+  String get qcTooFar => 'Too far — move closer';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm cm';
+  }
+
+  @override
+  String get distGood => 'Good distance';
+
+  @override
+  String get distFar => 'Too far';
+
+  @override
+  String get distClose => 'Too close';
+
+  @override
   String get qcEyesClosed => 'Open your eyes and look at the camera';
 
   @override

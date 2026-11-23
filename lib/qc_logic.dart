@@ -24,6 +24,8 @@
 //    frame edges (the actual blocker in both screenshots) was
 //    misreported as "eyes not found".
 
+import 'dart:math' as math;
+
 /// Luminance/sharpness statistics of one sampled frame's Y plane.
 class LumaStats {
   final double mean;
@@ -428,6 +430,109 @@ class LatestCallGate {
     _published = seq;
     return true;
   }
+}
+
+/// One face check's framing evidence (build29, item 5): the
+/// detected face box width and the frame width, both in the raw
+/// analysis frame's pixels, plus whether the box touches/spans
+/// the frame edges (the same evidence gradeFace graded
+/// tooClose on). Produced with every completed check that saw
+/// a face; null when no face was seen.
+class FramingReading {
+  final double faceWidthPx;
+  final double frameWidthPx;
+  final bool edgeTouch;
+  const FramingReading({
+    required this.faceWidthPx,
+    required this.frameWidthPx,
+    required this.edgeTouch,
+  });
+
+  double get faceWidthFraction =>
+      frameWidthPx > 0 ? faceWidthPx / frameWidthPx : 0.0;
+}
+
+/// Nominal adult face width (bizygomatic breadth) the pinhole
+/// estimate divides by. Faces vary (±1.5 cm across adults is
+/// normal), which is one of the two reasons every distance the
+/// UI shows is labelled approximate - the other is the focal
+/// fallback below.
+const double kNominalFaceWidthCm = 14.0;
+
+/// Nominal horizontal field of view assumed when the camera
+/// reports no focal data. Front cameras cluster around
+/// 55-70 degrees; 60 is the round middle. Under this assumption
+/// the fraction bands in [framingTierFor] and the centimetre
+/// bands agree by construction (see the calibration test).
+const double kNominalHorizontalFovDeg = 60.0;
+
+/// Working-distance bands (cm) for the framing tiers: the
+/// capture guidance has always aimed at roughly arm's length
+/// (30-40 cm); the good band leaves generous room around it.
+const double kFramingTooFarCm = 55.0;
+const double kFramingTooCloseCm = 24.0;
+
+/// Focal length in pixels from the camera's physical data:
+/// focalPx = focalMm / sensorWidthMm * frameWidthPx.
+double focalPxFromPhysical({
+  required double focalMm,
+  required double sensorWidthMm,
+  required double frameWidthPx,
+}) =>
+    focalMm / sensorWidthMm * frameWidthPx;
+
+/// The nominal focal length in pixels for a frame of
+/// [frameWidthPx] under the assumed horizontal FOV.
+double nominalFocalPx(double frameWidthPx,
+    {double fovDeg = kNominalHorizontalFovDeg}) {
+  final halfRad = fovDeg * math.pi / 180.0 / 2;
+  return frameWidthPx / (2 * math.tan(halfRad));
+}
+
+/// Pinhole distance estimate in centimetres:
+/// distance = focalPx * faceRealWidth / faceWidthPx. Uses the
+/// camera's real [focalPx] when the caller has it and the
+/// nominal FOV focal otherwise - either way the result is an
+/// estimate and the UI labels it as such. Null when the inputs
+/// cannot support any estimate.
+double? estimateDistanceCm({
+  required double faceWidthPx,
+  required double frameWidthPx,
+  double? focalPx,
+  double faceWidthCm = kNominalFaceWidthCm,
+}) {
+  if (faceWidthPx <= 0 || frameWidthPx <= 0) return null;
+  final f = focalPx ?? nominalFocalPx(frameWidthPx);
+  if (f <= 0) return null;
+  return f * faceWidthCm / faceWidthPx;
+}
+
+/// Framing quality of one reading, in three tiers.
+enum FramingTier { tooFar, good, tooClose }
+
+/// Grade one framing reading. Edge evidence wins outright: a
+/// face cut by the frame edge is too close whatever the
+/// distance estimate says (it is also the failure the chips
+/// already name). Otherwise the centimetre bands decide when
+/// a distance exists; the fraction bands - calibrated to the
+/// nominal model so the two agree - decide when it does not.
+FramingTier framingTierFor({
+  required double faceWidthFraction,
+  required bool edgeTouch,
+  double? distanceCm,
+}) {
+  if (edgeTouch) return FramingTier.tooClose;
+  if (distanceCm != null) {
+    if (distanceCm > kFramingTooFarCm) return FramingTier.tooFar;
+    if (distanceCm < kFramingTooCloseCm) return FramingTier.tooClose;
+    return FramingTier.good;
+  }
+  // Nominal calibration: fraction = nominalFocal * 14 /
+  // (distance * frameWidth) = 12.12 / distance(cm), so 55 cm
+  // sits at 0.220 and 24 cm at 0.505.
+  if (faceWidthFraction < 0.220) return FramingTier.tooFar;
+  if (faceWidthFraction > 0.505) return FramingTier.tooClose;
+  return FramingTier.good;
 }
 
 /// What the exposure stabiliser wants the page to do after a sample.

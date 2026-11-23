@@ -271,6 +271,18 @@
   "qcShaky": "Hold steadier",
   "qcNoFace": "No face found",
   "qcTooClose": "Move the phone a little farther away",
+  "qcTooFar": "Too far — move closer",
+  "distApprox": "≈{cm} cm",
+  "@distApprox": {
+    "placeholders": {
+      "cm": {
+        "type": "int"
+      }
+    }
+  },
+  "distGood": "Good distance",
+  "distFar": "Too far",
+  "distClose": "Too close",
   "qcEyesClosed": "Open your eyes and look at the camera",
   "qcVerdict": "Quality: {label}",
   "qcGood": "good",

@@ -987,6 +987,15 @@ class _RecordPageState extends State<RecordPage> {
   // the recording's sidecar.
   final StableFaceVerdict _stableFace = StableFaceVerdict();
   final QcDiagnostics _qcDiag = QcDiagnostics();
+  // Build29 (item 5): live framing distance. The latest
+  // completed check's estimate (centimetres, always labelled
+  // approximate in the UI) and its tier; the camera's physical
+  // focal data when the platform reported it (null -> the
+  // nominal-FOV estimate inside estimateDistanceCm).
+  double? _distanceCm;
+  FramingTier? _framingTier;
+  double? _focalMm;
+  double? _sensorWidthMm;
   Timer? _qcExpiryTimer;
   // Build26 (workflow C): voice + haptic framing guidance, fed
   // from the same published grades the chips show.
@@ -1255,6 +1264,7 @@ class _RecordPageState extends State<RecordPage> {
         VoiceCue.aligned => s.voiceAligned,
         VoiceCue.recStarted => s.voiceRecStarted,
         VoiceCue.recStopped => s.voiceRecStopped,
+        VoiceCue.tooFar => s.qcTooFar,
       };
 
   void _announceCue(VoiceCue? cue) {
@@ -1273,6 +1283,16 @@ class _RecordPageState extends State<RecordPage> {
           orElse: () => cams.first);
       cam = CameraController(front, ResolutionPreset.medium, enableAudio: false);
       await cam!.initialize();
+      // Build29 (item 5): the front camera's physical focal data
+      // for the framing distance estimate. Best-effort: absent
+      // data leaves the nominal-FOV estimate in charge.
+      try {
+        final phys = await cameraFocalPhysical();
+        if (phys != null) {
+          _focalMm = phys.$1;
+          _sensorWidthMm = phys.$2;
+        }
+      } catch (_) {}
       try {
         await cam!.lockCaptureOrientation(DeviceOrientation.portraitUp);
       } catch (_) {}
@@ -1335,7 +1355,7 @@ class _RecordPageState extends State<RecordPage> {
       _publishLuma(stats);
       _runFaceCheck(img).then((res) {
         if (!mounted || res == null) return;
-        final (seq, grade, latencyMs) = res;
+        final (seq, grade, latencyMs, reading) = res;
         if (!_faceGate.accept(seq)) return; // a newer check owns the chip
         final nowMs = DateTime.now().millisecondsSinceEpoch;
         _faceTracker.onCompleted(grade, nowMs);
@@ -1348,6 +1368,32 @@ class _RecordPageState extends State<RecordPage> {
         nFaceChecks++;
         if (grade != FaceGrade.ok) nNoFace++;
         _refreshFaceGrade();
+        // Build29 (item 5): the same completion carries the
+        // framing reading - distance estimate + tier for the
+        // chip, and the tier channel of the voice guide.
+        if (reading != null) {
+          final dist = estimateDistanceCm(
+              faceWidthPx: reading.faceWidthPx,
+              frameWidthPx: reading.frameWidthPx,
+              focalPx: _focalPxFor(reading.frameWidthPx));
+          final tier = framingTierFor(
+              faceWidthFraction: reading.faceWidthFraction,
+              edgeTouch: reading.edgeTouch,
+              distanceCm: dist);
+          if (dist != _distanceCm || tier != _framingTier) {
+            _distanceCm = dist;
+            _framingTier = tier;
+            if (mounted) setState(() {});
+          }
+          _announceCue(_voice.logic.onTier(tier, grade, nowMs));
+        } else {
+          if (_distanceCm != null || _framingTier != null) {
+            _distanceCm = null;
+            _framingTier = null;
+            if (mounted) setState(() {});
+          }
+          _voice.logic.onTier(null, grade, nowMs);
+        }
       });
     } catch (_) {}
   }
@@ -1463,7 +1509,18 @@ class _RecordPageState extends State<RecordPage> {
   // sequence number is taken only when a check really starts:
   // samples skipped by the busy guard must not advance it, or
   // they would disown the in-flight check's completion.
-  Future<(int, FaceGrade, int)?> _runFaceCheck(CameraImage img) async {
+  /// Focal length in pixels for a frame of [frameWidthPx], from
+  /// the camera's physical data when _initCam obtained it
+  /// (build29, item 5); null -> estimateDistanceCm's nominal.
+  double? _focalPxFor(double frameWidthPx) {
+    final f = _focalMm, w = _sensorWidthMm;
+    if (f == null || w == null) return null;
+    return focalPxFromPhysical(
+        focalMm: f, sensorWidthMm: w, frameWidthPx: frameWidthPx);
+  }
+
+  Future<(int, FaceGrade, int, FramingReading?)?> _runFaceCheck(
+      CameraImage img) async {
     if (faceDetector == null) return null;
     // Busy guard with a wedge escape (build26): a processImage
     // call that never returns used to hold this flag forever,
@@ -1487,10 +1544,15 @@ class _RecordPageState extends State<RecordPage> {
     // numbers instead of impressions.
     final t0 = DateTime.now().millisecondsSinceEpoch;
     try {
-      final grade = await _gradeFaceFrame(img);
-      return grade == null
+      final graded = await _gradeFaceFrame(img);
+      return graded == null
           ? null
-          : (seq, grade, DateTime.now().millisecondsSinceEpoch - t0);
+          : (
+              seq,
+              graded.$1,
+              DateTime.now().millisecondsSinceEpoch - t0,
+              graded.$2
+            );
     } finally {
       // Clear the busy flag only if this call still owns it: a
       // wedged call that returns after the 3 s escape must not
@@ -1505,7 +1567,8 @@ class _RecordPageState extends State<RecordPage> {
   // caller then publishes nothing and the previous grade ages out
   // under the tracker's freshness rule. The rotation
   // self-calibration is unchanged from the binary era.
-  Future<FaceGrade?> _gradeFaceFrame(CameraImage img) async {
+  Future<(FaceGrade, FramingReading?)?> _gradeFaceFrame(
+      CameraImage img) async {
     try {
       final nv21 = nv21FromYuv420(img);
       final input = InputImage.fromBytes(
@@ -1539,13 +1602,13 @@ class _RecordPageState extends State<RecordPage> {
           }
           emptyFaceStreak = 0;
         }
-        return FaceGrade.noFace;
+        return (FaceGrade.noFace, null);
       }
       faceEverSeen = true;
       emptyFaceStreak = 0;
       final f = faces.first;
       final bb = f.boundingBox;
-      return gradeFace(
+      final grade = gradeFace(
         facePresent: true,
         left: bb.left,
         top: bb.top,
@@ -1555,6 +1618,18 @@ class _RecordPageState extends State<RecordPage> {
         frameHeight: img.height.toDouble(),
         leftEyeOpen: f.leftEyeOpenProbability,
         rightEyeOpen: f.rightEyeOpenProbability,
+      );
+      // Build29 (item 5): the framing reading rides with the
+      // grade - box width in the same raw frame space gradeFace
+      // just used; edgeTouch is exactly the box evidence the
+      // tooClose grade fired on.
+      return (
+        grade,
+        FramingReading(
+          faceWidthPx: bb.width,
+          frameWidthPx: img.width.toDouble(),
+          edgeTouch: grade == FaceGrade.tooClose,
+        )
       );
     } catch (_) {
       // Face QC is best-effort: a failed check publishes nothing,
@@ -1605,6 +1680,18 @@ class _RecordPageState extends State<RecordPage> {
         'good' => s.qcGood,
         _ => s.qcMarginal,
       };
+
+  /// The framing chip's text (build29, item 5): the approximate
+  /// distance - the value itself carries the "approx" marker in
+  /// every locale - plus the tier word.
+  String _framingText(S s) {
+    final tierWord = switch (_framingTier!) {
+      FramingTier.tooFar => s.distFar,
+      FramingTier.tooClose => s.distClose,
+      FramingTier.good => s.distGood,
+    };
+    return '${s.distApprox(_distanceCm!.round())} · $tierWord';
+  }
 
   @override
   void dispose() {
@@ -2193,6 +2280,17 @@ class _RecordPageState extends State<RecordPage> {
                       _ => s.qcNoFace,
                     },
                     qcActive && faceGrade != FaceGrade.ok),
+                // Build29 (item 5): approximate distance + framing
+                // tier from the latest completed check. Shown only
+                // while the stabilised grade says a face is being
+                // seen - a stale distance next to a "no face" chip
+                // would contradict it.
+                if (qcActive &&
+                    faceGrade != FaceGrade.noFace &&
+                    _framingTier != null &&
+                    _distanceCm != null)
+                  _qcChip(s, _framingText(s), _framingText(s),
+                      _framingTier != FramingTier.good),
                 _qcChip(s, s.qcLight, s.qcDark, qcActive && dark),
                 _qcChip(s, s.qcSteady, s.qcShaky, shaky),
                 if (qcActive && blurry) _qcChip(s, '', s.qcBlurry, true),

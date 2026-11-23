@@ -599,6 +599,23 @@ class SDe extends S {
   String get qcTooClose => 'Halten Sie das Telefon etwas weiter weg';
 
   @override
+  String get qcTooFar => 'Zu weit — bitte näher kommen';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm cm';
+  }
+
+  @override
+  String get distGood => 'Abstand gut';
+
+  @override
+  String get distFar => 'Zu weit';
+
+  @override
+  String get distClose => 'Zu nah';
+
+  @override
   String get qcEyesClosed =>
       'Öffnen Sie die Augen und schauen Sie in die Kamera';
 

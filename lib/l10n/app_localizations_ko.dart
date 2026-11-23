@@ -598,6 +598,23 @@ class SKo extends S {
   String get qcTooClose => '휴대폰을 조금 더 멀리 들어 주세요';
 
   @override
+  String get qcTooFar => '너무 멉니다. 가까이 오세요';
+
+  @override
+  String distApprox(int cm) {
+    return '약 ${cm}cm';
+  }
+
+  @override
+  String get distGood => '거리 적당';
+
+  @override
+  String get distFar => '너무 멀어요';
+
+  @override
+  String get distClose => '너무 가까워요';
+
+  @override
   String get qcEyesClosed => '눈을 뜨고 카메라를 봐 주세요';
 
   @override

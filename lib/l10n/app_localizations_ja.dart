@@ -598,6 +598,23 @@ class SJa extends S {
   String get qcTooClose => 'スマートフォンをもう少し離してください';
 
   @override
+  String get qcTooFar => '遠すぎます。近づいてください';
+
+  @override
+  String distApprox(int cm) {
+    return '約${cm}cm';
+  }
+
+  @override
+  String get distGood => '距離はちょうどよい';
+
+  @override
+  String get distFar => '遠い';
+
+  @override
+  String get distClose => '近い';
+
+  @override
   String get qcEyesClosed => '目を開けてカメラを見てください';
 
   @override

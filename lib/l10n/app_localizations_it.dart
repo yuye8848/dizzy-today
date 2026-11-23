@@ -600,6 +600,23 @@ class SIt extends S {
   String get qcTooClose => 'Allontani un po\' il telefono';
 
   @override
+  String get qcTooFar => 'Troppo lontano — avvicinati';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm cm';
+  }
+
+  @override
+  String get distGood => 'Distanza buona';
+
+  @override
+  String get distFar => 'Troppo lontano';
+
+  @override
+  String get distClose => 'Troppo vicino';
+
+  @override
   String get qcEyesClosed => 'Apra gli occhi e guardi la fotocamera';
 
   @override

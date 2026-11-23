@@ -573,6 +573,23 @@ class SZh extends S {
   String get qcTooClose => '请把手机拿远一点';
 
   @override
+  String get qcTooFar => '太远了，请靠近一点';
+
+  @override
+  String distApprox(int cm) {
+    return '约${cm}cm';
+  }
+
+  @override
+  String get distGood => '距离正好';
+
+  @override
+  String get distFar => '太远';
+
+  @override
+  String get distClose => '太近';
+
+  @override
   String get qcEyesClosed => '请睁开眼睛，看向镜头';
 
   @override
@@ -1556,6 +1573,23 @@ class SZhHant extends SZh {
 
   @override
   String get qcTooClose => '請把手機拿遠一點';
+
+  @override
+  String get qcTooFar => '太遠了，請靠近一點';
+
+  @override
+  String distApprox(int cm) {
+    return '約${cm}cm';
+  }
+
+  @override
+  String get distGood => '距離正好';
+
+  @override
+  String get distFar => '太遠';
+
+  @override
+  String get distClose => '太近';
 
   @override
   String get qcEyesClosed => '請睜開眼睛，看向鏡頭';

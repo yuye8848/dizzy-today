@@ -1200,6 +1200,36 @@ abstract class S {
   /// **'Move the phone a little farther away'**
   String get qcTooClose;
 
+  /// No description provided for @qcTooFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Too far — move closer'**
+  String get qcTooFar;
+
+  /// No description provided for @distApprox.
+  ///
+  /// In en, this message translates to:
+  /// **'≈{cm} cm'**
+  String distApprox(int cm);
+
+  /// No description provided for @distGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good distance'**
+  String get distGood;
+
+  /// No description provided for @distFar.
+  ///
+  /// In en, this message translates to:
+  /// **'Too far'**
+  String get distFar;
+
+  /// No description provided for @distClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Too close'**
+  String get distClose;
+
   /// No description provided for @qcEyesClosed.
   ///
   /// In en, this message translates to:

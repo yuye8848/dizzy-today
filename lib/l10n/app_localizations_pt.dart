@@ -600,6 +600,23 @@ class SPt extends S {
   String get qcTooClose => 'Afaste um pouco o telefone';
 
   @override
+  String get qcTooFar => 'Longe demais — aproxime-se';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm cm';
+  }
+
+  @override
+  String get distGood => 'Distância boa';
+
+  @override
+  String get distFar => 'Muito longe';
+
+  @override
+  String get distClose => 'Muito perto';
+
+  @override
   String get qcEyesClosed => 'Abra os olhos e olhe para a câmera';
 
   @override

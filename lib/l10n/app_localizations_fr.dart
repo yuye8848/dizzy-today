@@ -600,6 +600,23 @@ class SFr extends S {
   String get qcTooClose => 'Éloignez un peu le téléphone';
 
   @override
+  String get qcTooFar => 'Trop loin — rapprochez-vous';
+
+  @override
+  String distApprox(int cm) {
+    return '≈$cm cm';
+  }
+
+  @override
+  String get distGood => 'Bonne distance';
+
+  @override
+  String get distFar => 'Trop loin';
+
+  @override
+  String get distClose => 'Trop près';
+
+  @override
   String get qcEyesClosed => 'Ouvrez les yeux et regardez l\'objectif';
 
   @override
