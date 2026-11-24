@@ -509,7 +509,13 @@ class QcDiagnostics {
       String? promptMode,
       String? capturePath,
       int? recAnalysisFrames,
-      int? recInferencesCompleted}) {
+      int? recInferencesCompleted,
+      bool? cxBindOk,
+      int? cxFirstFrameMs,
+      bool? cxStartOk,
+      bool? cxStartFailed,
+      String? cxFinalizeError,
+      int? cxCameraStateError}) {
     final dwell = Map<String, int>.from(_dwellMs);
     if (_currentKey != null) {
       dwell[_currentKey!] =
@@ -585,6 +591,23 @@ class QcDiagnostics {
       'capture_path': ?capturePath,
       'rec_analysis_frames': ?recAnalysisFrames,
       'rec_inferences_completed': ?recInferencesCompleted,
+      // Build34 (item 4): the CameraX attempt's vital signs,
+      // so a session that fails again names its own failure.
+      // Build32's sidecar could not distinguish "start
+      // returned false" from "start ok, finalize errored" -
+      // these fields are exactly that distinction, plus the
+      // bind's own report, the first frame's arrival offset
+      // (the liveness gate's evidence), and the asynchronous
+      // camera-open error code the native side observed.
+      // Each is omitted when the page has nothing to report
+      // (plugin chain, older call sites); cx_start_failed is
+      // a flag and is emitted only when true.
+      'cx_bind_ok': ?cxBindOk,
+      'cx_first_frame_ms': ?cxFirstFrameMs,
+      'cx_start_ok': ?cxStartOk,
+      'cx_start_failed': ?(cxStartFailed == true ? true : null),
+      'cx_finalize_error': ?cxFinalizeError,
+      'cx_camera_state_error': ?cxCameraStateError,
     };
   }
 }

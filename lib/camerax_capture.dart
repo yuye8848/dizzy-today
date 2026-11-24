@@ -157,6 +157,20 @@ class CxFrame {
   }
 }
 
+/// The native Recorder's stop outcome (build34, item 4):
+/// whether the Finalize event confirmed a complete file,
+/// and the Finalize error string when it did not
+/// ('record_error_<code>', 'finalize_timeout',
+/// 'not_recording', ...). Build32's Dart side read only the
+/// bool and threw the error away - one of the reasons its
+/// failure could not describe itself. A channel-level
+/// failure reads as ok=false with a null error.
+class CxStopResult {
+  final bool ok;
+  final String? error;
+  const CxStopResult({required this.ok, this.error});
+}
+
 /// Client for the native session. One instance per record
 /// page; [startSession] is called once the platform view
 /// exists (the native side binds its Preview to that view).
@@ -209,16 +223,35 @@ class CameraXCapture {
     }
   }
 
-  /// Stop recording; true only when the native side's Finalize
+  /// Stop recording; ok only when the native side's Finalize
   /// event confirmed a complete file at the requested path.
-  Future<bool> stopRecording() async {
+  /// The Finalize error string rides along (item 4) - the
+  /// caller lands it in qc_diag.
+  Future<CxStopResult> stopRecording() async {
     try {
       final r = await _method
           .invokeMethod<Map<dynamic, dynamic>>('stopRecording')
           .timeout(const Duration(seconds: 10));
-      return r?['ok'] == true;
+      return CxStopResult(
+          ok: r?['ok'] == true, error: r?['error'] as String?);
     } catch (_) {
-      return false;
+      return const CxStopResult(ok: false);
+    }
+  }
+
+  /// The asynchronous camera-open error code the native side
+  /// observed from CameraState (item 1's observer), or null
+  /// when the camera reported no error - or the session is
+  /// gone, in which case there is nothing to add to what the
+  /// caller already harvested.
+  Future<int?> cameraStateError() async {
+    try {
+      final r = await _method
+          .invokeMethod<Map<dynamic, dynamic>>('sessionDiag')
+          .timeout(const Duration(seconds: 3));
+      return (r?['camera_error'] as num?)?.toInt();
+    } catch (_) {
+      return null;
     }
   }
 

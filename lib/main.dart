@@ -2302,6 +2302,13 @@ class _RecordPageState extends State<RecordPage> {
     // Build32: recording-window delivery counters for qc_diag.
     _recAnalysisFrames = 0;
     _recFaceChecksAtStart = nFaceChecks;
+    // Build34 (item 4): per-take Cx telemetry starts clean -
+    // a previous take's start/finalize outcome must never be
+    // credited to this one. (Bind/first-frame/camera-state
+    // are session-level and intentionally kept.)
+    _cxStartOk = null;
+    _cxStartFailed = false;
+    _cxFinalizeError = null;
     waveAnalysis = null;
     lastDraft = null;
     // Build24 (item F): write the 'recording'-state draft meta NOW.
@@ -2466,6 +2473,14 @@ class _RecordPageState extends State<RecordPage> {
   /// lock flags reset - the sidecar must not credit this
   /// take with a lock it never had.
   Future<void> _flipCxToPluginForTake() async {
+    // Build34 (item 4): harvest the camera-state error BEFORE
+    // teardown - once the session is disposed, its evidence
+    // is gone, and the flipped take's qc_diag is exactly
+    // where the failure must describe itself.
+    try {
+      _cxCameraStateError =
+          await _cx?.cameraStateError() ?? _cxCameraStateError;
+    } catch (_) {}
     _cxWatchdog?.cancel();
     _cxQualifyTimer?.cancel();
     _cxFailed = true;
@@ -2588,7 +2603,13 @@ class _RecordPageState extends State<RecordPage> {
     // below, minus its temp-file copy.
     var cxStopped = false;
     if (_cxReady && _cx != null && videoLive) {
-      final ok = await _cx!.stopRecording();
+      final stopRes = await _cx!.stopRecording();
+      // Build34 (item 4): the Finalize error is evidence -
+      // keep it for qc_diag instead of reading only the bool
+      // (build32 threw it away, one reason its failure could
+      // not describe itself).
+      _cxFinalizeError = stopRes.error;
+      final ok = stopRes.ok;
       videoLive = false;
       cxStopped = true;
       if (ok && _cxVideoPath != null) {
@@ -2626,6 +2647,16 @@ class _RecordPageState extends State<RecordPage> {
         focusLocked = false;
       } catch (_) {}
       _exposure.reset();
+    }
+    // Build34 (item 4): read the session's camera-state
+    // error while the session is still alive - after the
+    // page tears it down, the evidence is gone. (The flip
+    // path harvests the same value before its teardown.)
+    if (_cx != null) {
+      try {
+        _cxCameraStateError =
+            await _cx!.cameraStateError() ?? _cxCameraStateError;
+      } catch (_) {}
     }
     // Build34 (item 3): probe the take's video BEFORE anything
     // lands. A path in savedVideoPath is a claim, not a fact -
@@ -2707,7 +2738,19 @@ class _RecordPageState extends State<RecordPage> {
               // frames ~0 / completions ~0 across the recording).
               capturePath: capturePathCode(_capturePath),
               recAnalysisFrames: _recAnalysisFrames,
-              recInferencesCompleted: nFaceChecks - _recFaceChecksAtStart),
+              recInferencesCompleted: nFaceChecks - _recFaceChecksAtStart,
+              // Build34 (item 4): the CameraX attempt's vital
+              // signs - bind report, first-frame offset, start
+              // result/flip flag, Finalize error, camera-state
+              // error. On the plugin chain most stay null and
+              // are omitted; after a flip, the harvested values
+              // still land, so the failure describes itself.
+              cxBindOk: _cxBindOk,
+              cxFirstFrameMs: _cxFirstFrameMs,
+              cxStartOk: _cxStartOk,
+              cxStartFailed: _cxStartFailed,
+              cxFinalizeError: _cxFinalizeError,
+              cxCameraStateError: _cxCameraStateError),
         }));
       } catch (_) {}
     }

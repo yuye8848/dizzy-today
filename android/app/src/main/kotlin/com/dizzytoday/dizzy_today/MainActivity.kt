@@ -172,6 +172,17 @@ class MainActivity : FlutterActivity() {
                             call.argument<Boolean>("locked") ?: false
                         result.success(cx.lockCapture(locked))
                     }
+                    "sessionDiag" -> {
+                        // Build34 (item 4): the asynchronous
+                        // camera-open error code observed from
+                        // CameraState (null while the camera
+                        // reports no error). The Dart side reads
+                        // it at stop time and lands it in the
+                        // recording's qc_diag, so a session that
+                        // fails again names its own failure.
+                        result.success(
+                            mapOf("camera_error" to cx.cameraErrorCode))
+                    }
                     "stopSession" -> {
                         cx.stopSession()
                         result.success(null)

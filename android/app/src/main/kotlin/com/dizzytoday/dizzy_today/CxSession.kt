@@ -54,6 +54,14 @@ import java.util.concurrent.atomic.AtomicReference
 //     lockCapture({locked})     -> bool (best-effort AE/AF hold
 //                                  via a centre metering point
 //                                  with auto-cancel disabled)
+//     sessionDiag()             -> {camera_error: Int?} - the
+//                                  asynchronous camera-open
+//                                  error code observed from
+//                                  CameraState (build34: the
+//                                  bind's success is not
+//                                  evidence the camera opened;
+//                                  this is where its failure
+//                                  reports, for qc_diag)
 //     stopSession()             -> null
 //   EventChannel "dizzy_today/camerax_frames"
 //     {nv21: ByteArray, width, height, rotation, tsMs} - the
