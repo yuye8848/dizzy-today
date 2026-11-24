@@ -85,6 +85,20 @@ class CxSessionManager(private val activity: MainActivity) {
     @Volatile
     private var sessionLive = false
 
+    // Build34 (item 1): the asynchronous camera-open error,
+    // observed from CameraState after every bind.
+    // bindToLifecycle returning without throwing is NOT
+    // evidence the camera opened - CameraX reports open
+    // failures asynchronously through CameraState, and
+    // build32 had no observer, so on the user's handset the
+    // failure (whatever it was) arrived unnamed and the page
+    // trusted the bind. Kept on the manager so the Dart side
+    // can read it back (sessionDiag) and land it in qc_diag;
+    // null while the camera reports no error.
+    @Volatile
+    var cameraErrorCode: Int? = null
+        private set
+
     @Volatile
     private var lastForwardNs = 0L
 
@@ -145,6 +159,17 @@ class CxSessionManager(private val activity: MainActivity) {
                     activity,
                     CameraSelector.DEFAULT_FRONT_CAMERA,
                     preview, analysis, vc)
+                // Build34 (item 1): watch the camera's own
+                // state from here on. A bind that "succeeded"
+                // can still be followed by an asynchronous
+                // open error; the latest error code is kept
+                // for the Dart side's qc_diag (sessionDiag).
+                // Cleared first, so a previous session's error
+                // can never be credited to this one.
+                cameraErrorCode = null
+                camera?.cameraInfo?.cameraState?.observe(activity) { state ->
+                    state?.error?.let { cameraErrorCode = it.code }
+                }
                 sessionLive = true
                 result.success(mapOf("ok" to true))
             } catch (e: Exception) {

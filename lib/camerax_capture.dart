@@ -22,22 +22,25 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
-/// Build33: the CameraX session is DISABLED by hard switch.
-///
-/// Device evidence (2026-11-24, build32 on the user's handset):
-/// the session reported a successful bind - so the build32
-/// watchdog, which only watched the start signal, never fell
-/// back - yet the preview stayed black, the Recorder produced
-/// no file at all and zero analysis frames arrived. A started
-/// session is not a live pipeline, and a watchdog keyed on the
-/// start signal cannot tell the difference. Until the session
-/// can be re-qualified against a liveness signal (frames
-/// actually flowing, a finalized recording file), the record
-/// page must never select it. [cxSessionAttemptAllowed] is
-/// the single gate the page consults and it is pinned shut
-/// here; the session code stays in the tree for that future
-/// re-qualification, unreachable from the record page.
-const bool kCxSessionEnabled = false;
+/// Build34: the CameraX session is ENABLED again - but the
+/// switch no longer qualifies it. Build32 shipped this path
+/// keyed on the bind result alone and the user's handset
+/// answered with a "successful" bind that delivered a black
+/// preview, no video file and zero analysis frames: a started
+/// session is not a live pipeline (device evidence
+/// 2026-11-24; the parent-side code audit of the same day is
+/// in the project archive). Build33 pinned this switch shut
+/// as the emergency rollback. Build34 restores it as what it
+/// should always have been - a KILL SWITCH, not a
+/// qualification: the record page may attempt the session
+/// through [cxSessionAttemptAllowed], but the session owns
+/// the page only after the liveness gate ([cxGateVerdict])
+/// sees real frames flowing: >= [kCxQualifyFrames] frames
+/// inside [kCxQualifyWindowMs] of the bind. Anything less and
+/// the page tears the session down and runs the plugin chain,
+/// invisibly to the user. Pin this shut again only as a
+/// fuse; qualification lives in the gate, never here.
+const bool kCxSessionEnabled = true;
 
 /// Whether the record page may even attempt the native
 /// session - the ONLY route to CameraX goes through this
@@ -53,8 +56,13 @@ enum CapturePath { camerax, pluginFallback }
 
 /// The fallback decision, pure and unit-tested: the native
 /// session is Android-only, and it owns the page only when it
-/// actually started. Anything else - iOS, a bind failure, a
-/// missing preview view - is the plugin path, unchanged.
+/// actually started. Build34 semantics: "started" means
+/// QUALIFIED - the liveness gate below saw frames flowing.
+/// A bind that merely returned ok never reaches this call
+/// with sessionStarted true; the page qualifies first, then
+/// asks. Anything else - iOS, a bind failure, a missing
+/// preview view, a silent session - is the plugin path,
+/// unchanged.
 CapturePath capturePathFor({
   required bool isAndroid,
   required bool sessionStarted,
@@ -67,6 +75,37 @@ String capturePathCode(CapturePath p) => switch (p) {
       CapturePath.camerax => 'camerax',
       CapturePath.pluginFallback => 'plugin_fallback',
     };
+
+/// Build34 (item 1): the liveness gate's terms. A bound
+/// session must deliver at least this many analysis frames
+/// within this many milliseconds of the bind before it may
+/// own the record page. The native side throttles frames to
+/// ~15 fps, so a live session crosses 3 frames in ~200 ms;
+/// 3000 ms is generous headroom for a slow camera open, and
+/// far too short for a user to notice the plugin preview
+/// arriving instead when the session is dead.
+const int kCxQualifyFrames = 3;
+const int kCxQualifyWindowMs = 3000;
+
+/// The liveness gate's verdict at one observation point,
+/// pure so the boundary cases are unit-tested: [qualified]
+/// only when enough frames arrived inside the window;
+/// [failed] once the window has passed without them (the
+/// page's qualification timer reaches the same conclusion on
+/// its own when no further frame ever arrives); [pending]
+/// while the window is still open.
+enum CxGateState { pending, qualified, failed }
+
+CxGateState cxGateVerdict({
+  required int framesReceived,
+  required int elapsedMs,
+}) {
+  if (framesReceived >= kCxQualifyFrames && elapsedMs <= kCxQualifyWindowMs) {
+    return CxGateState.qualified;
+  }
+  if (elapsedMs > kCxQualifyWindowMs) return CxGateState.failed;
+  return CxGateState.pending;
+}
 
 /// One analysis frame from the native session: NV21 bytes in
 /// sensor orientation, with the platform-reported rotation

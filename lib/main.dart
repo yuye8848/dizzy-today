@@ -1299,20 +1299,36 @@ class _RecordPageState extends State<RecordPage> {
   // failed. [_capturePath] is written to every recording's
   // qc_diag, with the recording-window frame/inference counts
   // that settle which chain actually delivered.
-  // Build33: the attempt is hard-switched OFF
-  // (kCxSessionEnabled in camerax_capture.dart). On the
-  // user's handset the session bound "successfully" yet
-  // delivered a black preview, no video file and zero
-  // analysis frames - the watchdog below watched only the
-  // start signal and never fell back. The plugin path owns
-  // this page unconditionally again, exactly as in build31;
-  // the CameraX fields and handlers below stay in the tree,
-  // unreachable, for a future liveness-based re-qualification.
+  // Build34 (item 1): the attempt is back ON, but the
+  // session is qualified by LIVENESS, never by the bind
+  // result: after a successful bind the page counts real
+  // frames off the session's own EventChannel, and only
+  // >= kCxQualifyFrames inside kCxQualifyWindowMs lights
+  // [_cxReady] (see _cxNoteQualifyingFrame). A session that
+  // binds and then stays silent - build32's failure exactly -
+  // is torn down by the qualification timer and the plugin
+  // path takes the page, invisibly to the user. The hard
+  // switch (kCxSessionEnabled) remains only as a fuse.
+  // Build34 (item 4): the attempt's vital signs are kept for
+  // qc_diag - whether the bind returned ok, when the first
+  // frame landed relative to the bind, and (filled in by the
+  // capture/stop paths) the recording start/finalize/camera-
+  // state outcomes - so a session that fails again names its
+  // own failure in the sidecar instead of going silent.
   CameraXCapture? _cx;
   bool _cxWanted = false; // platform view mounted (Android attempt)
-  bool _cxReady = false; // session bound, frames flowing
+  bool _cxReady = false; // session QUALIFIED (frames flowing)
   bool _cxFailed = false; // attempt over -> plugin path owns the page
   Timer? _cxWatchdog;
+  Timer? _cxQualifyTimer;
+  bool? _cxBindOk; // the bind's own report (not readiness)
+  int? _cxQualifyAnchorMs; // bind-success moment, gate epoch
+  int _cxFramesSinceBind = 0; // frames seen since the bind
+  int? _cxFirstFrameMs; // first frame's offset from the bind
+  bool? _cxStartOk; // the take's Cx recording-start result
+  bool _cxStartFailed = false; // the take had to flip chains
+  String? _cxFinalizeError; // the Recorder's Finalize error
+  int? _cxCameraStateError; // async camera-open error code
   StreamSubscription<CxFrame>? _cxSub;
   String? _cxVideoPath; // the take's own media file (records in place)
   int _cxRotationDeg = 270; // latest frame's platform-reported rotation
@@ -1558,12 +1574,13 @@ class _RecordPageState extends State<RecordPage> {
     // it while [_cxWanted]) triggers _onCxViewCreated, which
     // binds the session; a watchdog falls the page back to the
     // plugin path if the view never reports or the bind fails.
-    // Build33: the attempt goes through the hard switch
-    // (cxSessionAttemptAllowed) and is disabled - see the
-    // build33 note on the fields above. With the gate shut
-    // this method is exactly build31's: straight to the
-    // plugin init, _cxWanted never set, the platform view
-    // never mounted.
+    // Build34 (item 1): the attempt is live again, but the
+    // bind no longer qualifies the session - the liveness
+    // gate in _onCxViewCreated/_cxNoteQualifyingFrame does,
+    // on real frames. With the fuse shut
+    // (cxSessionAttemptAllowed false) this method is exactly
+    // build31's: straight to the plugin init, _cxWanted never
+    // set, the platform view never mounted.
     if (!kIsWeb &&
         !_cxFailed &&
         cxSessionAttemptAllowed(isAndroid: Platform.isAndroid)) {
@@ -1584,10 +1601,12 @@ class _RecordPageState extends State<RecordPage> {
   Future<void> _onCxViewCreated(int viewId) async {
     if (_cxFailed || _cxReady) return;
     if (!kCxSessionEnabled) {
-      // Build33: unreachable by construction - the view is
-      // only mounted while _cxWanted, which the hard switch
-      // keeps false. If a stale view ever reports anyway, the
-      // plugin path takes the page, never the session.
+      // The fuse: if the hard switch is ever pinned shut
+      // again, a stale view report falls back to the plugin
+      // path instead of binding. (The view is only mounted
+      // while _cxWanted, which the attempt gate keeps false
+      // whenever the switch is off - this is the second lock
+      // on the same door.)
       _fallbackToPlugin();
       return;
     }
@@ -1595,6 +1614,9 @@ class _RecordPageState extends State<RecordPage> {
     _cx = cx;
     _initQcSideChannels();
     final ok = await cx.startSession();
+    // Build34 (item 4): the bind's own report is evidence,
+    // kept for qc_diag whatever happens next.
+    _cxBindOk = ok;
     if (_cxFailed) {
       // The watchdog fell back while the bind was in flight;
       // the plugin path owns the page now.
@@ -1609,11 +1631,51 @@ class _RecordPageState extends State<RecordPage> {
       _fallbackToPlugin();
       return;
     }
+    // Build34 (item 1): a successful bind is NOT readiness -
+    // build32's session bound "successfully" and delivered
+    // nothing at all. The session qualifies only when real
+    // frames arrive: subscribe now, count them in
+    // _cxNoteQualifyingFrame, and let the qualification
+    // timer tear the session down if the count never comes.
+    // Until then _cxReady stays false, so the page cannot
+    // record on an unproven chain.
+    _cxQualifyAnchorMs = DateTime.now().millisecondsSinceEpoch;
+    _cxFramesSinceBind = 0;
+    _cxFirstFrameMs = null;
+    _cxSub = cx.frames.listen(_onCxFrame);
+    _cxQualifyTimer =
+        Timer(const Duration(milliseconds: kCxQualifyWindowMs), () {
+      if (!_cxReady && !_cxFailed) _fallbackToPlugin();
+    });
+  }
+
+  /// Build34 (item 1): one frame's evidence toward the
+  /// liveness gate. Runs on every session frame until the
+  /// session qualifies; the verdict itself is the pure
+  /// [cxGateVerdict], so the boundary cases live in tests,
+  /// not in this wiring.
+  void _cxNoteQualifyingFrame() {
+    final anchor = _cxQualifyAnchorMs;
+    if (anchor == null) return;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    _cxFramesSinceBind++;
+    _cxFirstFrameMs ??= now - anchor;
+    if (cxGateVerdict(
+            framesReceived: _cxFramesSinceBind, elapsedMs: now - anchor) ==
+        CxGateState.qualified) {
+      _qualifyCx();
+    }
+  }
+
+  /// The session proved it is alive: it owns the page. This
+  /// is the ONLY place _cxReady is set - frame flow lights
+  /// it, never the bind.
+  void _qualifyCx() {
+    _cxQualifyTimer?.cancel();
     _cxWatchdog?.cancel();
     _capturePath = capturePathFor(isAndroid: true, sessionStarted: true);
-    _cxSub = cx.frames.listen(_onCxFrame);
     qcActive = true;
-    setState(() => _cxReady = true);
+    if (mounted) setState(() => _cxReady = true);
     _fetchFocal();
   }
 
@@ -1621,6 +1683,7 @@ class _RecordPageState extends State<RecordPage> {
   /// plugin init exactly as builds up to 31 did.
   void _fallbackToPlugin() {
     _cxWatchdog?.cancel();
+    _cxQualifyTimer?.cancel();
     if (_cxFailed) return;
     _cxFailed = true;
     _cxWanted = false;
@@ -1640,6 +1703,9 @@ class _RecordPageState extends State<RecordPage> {
   /// plugin path's calibration exists because the plugin's
   /// sensor orientation needed second-guessing).
   void _onCxFrame(CxFrame f) {
+    // Build34 (item 1): until the session qualifies, every
+    // frame is first of all liveness evidence.
+    if (!_cxReady && !_cxFailed) _cxNoteQualifyingFrame();
     _cxRotationDeg = f.rotationDegrees;
     if (recording) {
       _recAnalysisFrames++;
@@ -2165,6 +2231,7 @@ class _RecordPageState extends State<RecordPage> {
     timer?.cancel();
     _qcExpiryTimer?.cancel();
     _cxWatchdog?.cancel();
+    _cxQualifyTimer?.cancel();
     _cxSub?.cancel();
     _cx?.dispose();
     _voice.dispose();

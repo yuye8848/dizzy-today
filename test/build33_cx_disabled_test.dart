@@ -8,48 +8,59 @@
 // frames arrived. The take came back with 0 frames and no
 // verdict: a started session is not a live pipeline.
 //
-// The rollback restores the build31 plugin chain wholesale
-// (CameraController + startVideoRecording + startImageStream
-// guidance). The CxSession code stays in the tree but the
-// record page's single gate to it, cxSessionAttemptAllowed,
-// is pinned shut by the kCxSessionEnabled hard switch. What
-// is pinned here is exactly that gate and its consequence for
-// the path the page can land on; the native session itself
-// is not exercised (it is unreachable, which is the point).
+// Build33 pinned the attempt shut (kCxSessionEnabled false)
+// and restored the build31 plugin chain wholesale. Build34
+// superseded that pin: the switch is back on as a kill
+// switch only, and qualification moved to the liveness gate
+// (cxGateVerdict - pinned in build34_liveness_gate_test.dart).
+// This file now pins the build34 semantics of the same
+// surface it pinned for build33: the attempt gate, and the
+// landing path the page can reach through it. The native
+// session itself is not exercised off-device.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dizzy_today/camerax_capture.dart';
 
 void main() {
-  group('build33 hard switch (CameraX unreachable)', () {
-    test('the switch itself is off', () {
-      expect(kCxSessionEnabled, isFalse);
+  group('build34 kill switch + attempt gate (was: build33 pin)', () {
+    test('the switch is on - it is a fuse, not the qualification', () {
+      expect(kCxSessionEnabled, isTrue);
     });
 
-    test('the attempt gate is shut on android', () {
-      expect(cxSessionAttemptAllowed(isAndroid: true), isFalse);
+    test('the attempt gate is open on android', () {
+      expect(cxSessionAttemptAllowed(isAndroid: true), isTrue);
     });
 
-    test('the attempt gate is shut off android', () {
+    test('the attempt gate stays shut off android', () {
       expect(cxSessionAttemptAllowed(isAndroid: false), isFalse);
     });
 
-    test('with the gate shut the page can only land on the plugin path',
-        () {
-      // The composition the record page lives by: it attempts
-      // the native session only through the gate; with no
-      // attempt, no session can start, and the path stays the
-      // field's initial pluginFallback - even a hypothetical
-      // "started" session cannot be selected, because the
-      // selection is never reached.
+    test('an attempt alone lands nowhere: qualification decides', () {
+      // The composition the record page lives by in build34:
+      // it may ATTEMPT the session through the gate, but the
+      // camerax chain is selected only when the liveness gate
+      // qualifies the session (real frames inside the
+      // window). An attempt whose frames never come - or a
+      // platform that never attempts - lands on the plugin
+      // path, and qc_diag names it honestly.
       for (final isAndroid in [true, false]) {
-        final landed = cxSessionAttemptAllowed(isAndroid: isAndroid)
-            ? capturePathFor(isAndroid: isAndroid, sessionStarted: true)
-            : CapturePath.pluginFallback;
-        expect(landed, CapturePath.pluginFallback,
-            reason: 'isAndroid=$isAndroid must land on the plugin path');
-        expect(capturePathCode(landed), 'plugin_fallback',
-            reason: 'qc_diag must name the plugin chain honestly');
+        final attempted = cxSessionAttemptAllowed(isAndroid: isAndroid);
+        for (final qualified in [true, false]) {
+          final landed = (attempted && qualified)
+              ? capturePathFor(isAndroid: isAndroid, sessionStarted: true)
+              : CapturePath.pluginFallback;
+          if (isAndroid && qualified) {
+            expect(landed, CapturePath.camerax,
+                reason: 'android + qualified session is the native chain');
+            expect(capturePathCode(landed), 'camerax');
+          } else {
+            expect(landed, CapturePath.pluginFallback,
+                reason:
+                    'isAndroid=$isAndroid qualified=$qualified must land on the plugin path');
+            expect(capturePathCode(landed), 'plugin_fallback',
+                reason: 'qc_diag must name the plugin chain honestly');
+          }
+        }
       }
     });
   });
