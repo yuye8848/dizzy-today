@@ -510,6 +510,48 @@ Future<bool> updateNote(StoredNote n) async {
   }
 }
 
+/// What the stop path may do with a finished take (build34,
+/// item 3: save integrity). Judged from two facts only: whether
+/// the take's video file is actually on disk (present and
+/// non-empty), and whether the record store answered - the
+/// pending meta write is the witness, because a store that
+/// cannot write a small JSON cannot be blamed for a missing
+/// video, and a store that CAN must not be blamed for a chain
+/// that produced nothing.
+enum TakeSaveVerdict {
+  /// Video on disk: land the record normally.
+  intact,
+
+  /// Store healthy, video missing/empty: the capture chain
+  /// produced nothing (build32's phantom take). The take is
+  /// declared failed - no record lands, the draft meta is
+  /// removed, the user gets the blocking failure page.
+  takeFailed,
+
+  /// Store did not answer: the video question is unanswerable
+  /// (its copy may have failed for the same storage reason),
+  /// so the build24 semantics govern - saved=false with the
+  /// in-memory draft kept for the retry channel.
+  storeFailed,
+}
+
+/// The verdict, pure so both chains' counterexamples are
+/// unit-tested: a CameraX take whose stop reported ok but
+/// whose file is missing/empty on a healthy store is
+/// [TakeSaveVerdict.takeFailed]; a plugin take whose copy
+/// failed because the store was blocked is
+/// [TakeSaveVerdict.storeFailed], never a phantom and never
+/// a deleted take.
+TakeSaveVerdict takeSaveVerdict({
+  required bool videoIntact,
+  required bool storeHealthy,
+}) =>
+    videoIntact
+        ? TakeSaveVerdict.intact
+        : storeHealthy
+            ? TakeSaveVerdict.takeFailed
+            : TakeSaveVerdict.storeFailed;
+
 /// Returns write success. On web / no documents dir the record
 /// lives only in memory for this session's saved page and this
 /// returns false - callers surface that instead of pretending the

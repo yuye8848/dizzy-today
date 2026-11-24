@@ -1285,6 +1285,13 @@ class _RecordPageState extends State<RecordPage> {
   // behind the already-open next page. Every start/stop/retake bumps
   // the token and the start path re-checks it after each await.
   int _captureToken = 0;
+  // Build34 (item 3): the in-flight start sequence, kept so
+  // the stop path can let it settle before judging the take
+  // (see _settleStartThenStop); [_stopping] latches the stop
+  // branch for the duration of that settle, so a second stop
+  // tap inside the window cannot run the stop sequence twice.
+  Future<void>? _startFuture;
+  bool _stopping = false;
   bool videoLive = false; // startVideoRecording actually succeeded
 
   // --- Build32 (item A): the native CameraX capture session.
@@ -2265,8 +2272,21 @@ class _RecordPageState extends State<RecordPage> {
         cam?.setFocusMode(FocusMode.auto).catchError((_) {});
       } catch (_) {}
     }
+    // Build34 (item 3): stop the image stream only while the
+    // controller says it is streaming. startVideoRecording
+    // (called without an image callback, as this app does)
+    // clears isStreamingImages, so after any real take the
+    // unconditional call this used to be threw a
+    // CameraException - asynchronously, past the old
+    // try/catch, as an unhandled error in dispose. The settle
+    // change in _settleStartThenStop is what first made takes
+    // actually reach the recording state in the page-level
+    // tests and exposed it; on device it was latent noise on
+    // every recorded take's page exit.
     try {
-      cam?.stopImageStream();
+      if (cam?.value.isStreamingImages ?? false) {
+        cam?.stopImageStream().catchError((_) {});
+      }
     } catch (_) {}
     faceDetector?.close();
     irisRec?.dispose();
@@ -2527,13 +2547,15 @@ class _RecordPageState extends State<RecordPage> {
     );
   }
 
-  /// Runs the stop sequence. Returns the user-facing summary AND
+  /// Runs the stop sequence. Returns the user-facing summary,
   /// whether the final meta actually reached disk (build24 item
-  /// E): through build23 the save outcome travelled inside the
-  /// summary string as a trailing clause under a green "saved"
+  /// E), and whether the take itself failed (build34 item 3: no
+  /// usable video on a healthy store - a failed take, not a save
+  /// failure). Through build23 the save outcome travelled inside
+  /// the summary string as a trailing clause under a green "saved"
   /// title, where it was effectively invisible. Callers now branch
-  /// on [saved] structurally.
-  Future<({String summary, bool saved})> _stopCapture() async {
+  /// on [saved]/[takeFailed] structurally.
+  Future<({String summary, bool saved, bool takeFailed})> _stopCapture() async {
     await gyroSub?.cancel();
     await accelSub?.cancel();
     // Live-stream frames: through build15 these were the analysis
@@ -2605,6 +2627,21 @@ class _RecordPageState extends State<RecordPage> {
       } catch (_) {}
       _exposure.reset();
     }
+    // Build34 (item 3): probe the take's video BEFORE anything
+    // lands. A path in savedVideoPath is a claim, not a fact -
+    // the file must exist and hold bytes. (The Cx chain records
+    // in place, so its file can be absent or empty even when
+    // the stop reported ok; the plugin chain's copy can have
+    // failed silently into the catch above.)
+    var videoIntact = false;
+    if (savedVideoPath != null) {
+      try {
+        final vf = File(savedVideoPath!);
+        if (await vf.exists()) {
+          videoIntact = await vf.length() > 0;
+        }
+      } catch (_) {}
+    }
     // --- Build17: the RECORD lands before the offline analysis.
     // The video file was copied into mediaDir above; index the
     // meta NOW, with the wave summary explicitly marked
@@ -2627,7 +2664,11 @@ class _RecordPageState extends State<RecordPage> {
       videoPath: savedVideoPath,
       waveSummary: const {'analysis_state': 'pending'},
     );
-    await saveMeta(lastDraft!);
+    // Build34 (item 3): the pending write's result is kept -
+    // it is the store-health witness for the integrity
+    // verdict below. (Through build33 it was fire-and-forget;
+    // only the final write's result travelled.)
+    final pendingOk = await saveMeta(lastDraft!);
     if (mediaDir != null) {
       try {
         await File('${mediaDir.path}/$stamp.gyro.json').writeAsString(jsonEncode({
@@ -2670,6 +2711,19 @@ class _RecordPageState extends State<RecordPage> {
         }));
       } catch (_) {}
     }
+    // Build34 (item 3): the save-integrity verdict. Web has
+    // no video by design (mock flow) and keeps the historical
+    // path; on device, a healthy store + no intact video is a
+    // FAILED TAKE (the chain produced nothing - build32's
+    // phantom), while a store that did not answer keeps the
+    // build24 reading (the copy may have failed for the same
+    // storage reason; the draft stays retryable). The sidecars
+    // above and below still land either way - they are the
+    // forensic record of the failure, qc_diag included.
+    final saveVerdict = kIsWeb
+        ? TakeSaveVerdict.intact
+        : takeSaveVerdict(videoIntact: videoIntact, storeHealthy: pendingOk);
+    final takeFailed = saveVerdict == TakeSaveVerdict.takeFailed;
     // --- Route A: analyse the recorded video file, not the live
     // stream. The mp4 is complete even though the stream starved.
     // When route A ran at all (non-null result), its outcome is
@@ -2769,13 +2823,30 @@ class _RecordPageState extends State<RecordPage> {
       'sigma_gate': sidecar['sigma_gate'],
       'frames': sidecar['frames'],
     });
-    final metaOk = await saveMeta(lastDraft!);
+    var metaOk = false;
+    if (takeFailed) {
+      // Build34 (item 3): the record must NOT land. Remove
+      // the pending meta written above (a single file - it
+      // overwrote the start-of-take draft), and drop the
+      // in-memory draft so the retry channel has nothing to
+      // resurrect: there is no take to retry-save, only a
+      // take to re-record. The sidecars stay - they are the
+      // failure's forensic record.
+      await deleteMetaByStamp(stamp);
+      lastDraft = null;
+    } else {
+      metaOk = await saveMeta(lastDraft!);
+    }
     final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
     final withQc = qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
     // The summary no longer carries a save-failure tail (item E):
     // failure is reported by the completion page's blocking state,
     // driven by the structural flag, not by fine print.
-    return (summary: withQc, saved: metaOk);
+    return (
+      summary: takeFailed ? s.recordFailedBody : withQc,
+      saved: metaOk,
+      takeFailed: takeFailed
+    );
   }
 
   /// Retry for the completion page's blocking failure state
@@ -2801,29 +2872,58 @@ class _RecordPageState extends State<RecordPage> {
         recording = true;
         seconds = 0;
       });
-      _startCapture();
+      _stopping = false;
+      _startFuture = _startCapture();
       _announceCue(_voice.logic
           .onRecordStart(DateTime.now().millisecondsSinceEpoch));
       timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() => seconds++));
     } else {
+      if (_stopping) return; // a stop is already settling
+      _stopping = true;
       _announceCue(_voice.logic
           .onRecordStop(DateTime.now().millisecondsSinceEpoch));
-      _captureToken++;
       timer?.cancel();
-      // The recording flag was never reset anywhere (audit 5-1).
-      setState(() {
-        recording = false;
-        analyzing = true; // route A offline pass runs inside _stopCapture
-        analysisStage = null;
-        analysisDone = 0;
-        analysisTotal = 0;
-        analysisElapsedSec = 0;
-      });
-      _analysisTimer?.cancel();
-      _analysisTimer = Timer.periodic(const Duration(seconds: 1), (_) {
-        if (mounted) setState(() => analysisElapsedSec++);
-      });
-      _stopCapture().then((res) {
+      _settleStartThenStop();
+    }
+  }
+
+  /// Build34 (item 3): stop, but only once the start sequence
+  /// has settled. A stop tap inside the start window (the
+  /// settle/lock awaits) used to bump the capture token at
+  /// once, making the start abandon the take mid-flight - and
+  /// the stop path then filed a record with no video behind
+  /// it. Now the token stays put until the start finishes:
+  /// a fast-stopped take still gets its (short) real video
+  /// and lands normally, and the integrity verdict in
+  /// _stopCapture judges a take that actually ran. If the
+  /// start sequence aborted the take itself (item 2's hard
+  /// gate - it deleted the draft, left the recording state
+  /// and told the user), there is nothing left to stop.
+  Future<void> _settleStartThenStop() async {
+    try {
+      await _startFuture?.timeout(const Duration(seconds: 6));
+    } catch (_) {}
+    if (!mounted) return;
+    if (_recStamp == null) {
+      // The start sequence already declared this take over.
+      _stopping = false;
+      return;
+    }
+    _captureToken++;
+    // The recording flag was never reset anywhere (audit 5-1).
+    setState(() {
+      recording = false;
+      analyzing = true; // route A offline pass runs inside _stopCapture
+      analysisStage = null;
+      analysisDone = 0;
+      analysisTotal = 0;
+      analysisElapsedSec = 0;
+    });
+    _analysisTimer?.cancel();
+    _analysisTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() => analysisElapsedSec++);
+    });
+    _stopCapture().then((res) {
         _analysisTimer?.cancel();
         // Build28: the take has ended - the fill unfreezes and
         // the preview policy steers it again.
@@ -2833,7 +2933,29 @@ class _RecordPageState extends State<RecordPage> {
           analyzing = false;
           analysisStage = null;
         });
-        if (widget.mode == 'baseline') {
+        if (res.takeFailed) {
+          // Build34 (item 3): the take produced no video, so
+          // there is nothing to backfill and nothing to
+          // retry-save - in BOTH modes the blocking failure
+          // page is the whole outcome, carrying the
+          // take-failure strings (not the save-failure ones:
+          // the store is healthy; the take is what failed).
+          final fs = S.of(context);
+          Navigator.of(context)
+              .push(MaterialPageRoute(
+                  builder: (_) => BaselineDonePage(
+                      summary: null,
+                      saved: false,
+                      failureTitle: fs.recordFailedTitle,
+                      failureBody: fs.recordFailedBody,
+                      onRetrySave: null)))
+              .then((_) {
+            // Same canPop guard as the branches below.
+            if (mounted && Navigator.of(context).canPop()) {
+              Navigator.of(context).pop(true);
+            }
+          });
+        } else if (widget.mode == 'baseline') {
           Navigator.of(context)
               .push(MaterialPageRoute(
                   builder: (_) => BaselineDonePage(
@@ -2878,7 +3000,6 @@ class _RecordPageState extends State<RecordPage> {
           });
         }
       });
-    }
   }
 
   /// "Re-record" used to call the same _toggle as Stop, i.e. it
@@ -3137,8 +3258,21 @@ class BaselineDonePage extends StatefulWidget {
   final String? summary;
   final bool saved;
   final Future<bool> Function()? onRetrySave;
+  // Build34 (item 3): a take that FAILED (no video produced)
+  // is not a save failure - the store may be perfectly
+  // healthy and there is nothing to retry. The failure state
+  // then carries the take-failure strings instead of the
+  // save-failure ones, and [onRetrySave] is null, which hides
+  // the retry button entirely.
+  final String? failureTitle;
+  final String? failureBody;
   const BaselineDonePage(
-      {super.key, this.summary, this.saved = true, this.onRetrySave});
+      {super.key,
+      this.summary,
+      this.saved = true,
+      this.onRetrySave,
+      this.failureTitle,
+      this.failureBody});
   @override
   State<BaselineDonePage> createState() => _BaselineDonePageState();
 }
@@ -3170,7 +3304,7 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
     final s = S.of(context);
     if (!saved) {
       return Scaffold(
-        appBar: AppBar(title: Text(s.saveFailedTitle)),
+        appBar: AppBar(title: Text(widget.failureTitle ?? s.saveFailedTitle)),
         body: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
@@ -3178,12 +3312,13 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
             children: [
               const Icon(Icons.error, color: Color(0xFFE64B35), size: 72),
               const SizedBox(height: 16),
-              Text(s.saveFailedTitle,
+              Text(widget.failureTitle ?? s.saveFailedTitle,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                       fontSize: 21, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              Text(s.saveFailedBody, textAlign: TextAlign.center),
+              Text(widget.failureBody ?? s.saveFailedBody,
+                  textAlign: TextAlign.center),
               if (widget.summary != null) ...[
                 const SizedBox(height: 10),
                 Text(widget.summary!,
@@ -3191,14 +3326,17 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
                     style: const TextStyle(color: Colors.grey, fontSize: 14)),
               ],
               const Spacer(),
-              FilledButton(
-                onPressed: retrying ? null : _retry,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Text(s.retrySave, style: const TextStyle(fontSize: 20)),
+              if (widget.onRetrySave != null) ...[
+                FilledButton(
+                  onPressed: retrying ? null : _retry,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child:
+                        Text(s.retrySave, style: const TextStyle(fontSize: 20)),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
+              ],
               OutlinedButton(
                 onPressed: () => Navigator.of(context).pop(),
                 child: Padding(
