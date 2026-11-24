@@ -1299,6 +1299,15 @@ class _RecordPageState extends State<RecordPage> {
   // failed. [_capturePath] is written to every recording's
   // qc_diag, with the recording-window frame/inference counts
   // that settle which chain actually delivered.
+  // Build33: the attempt is hard-switched OFF
+  // (kCxSessionEnabled in camerax_capture.dart). On the
+  // user's handset the session bound "successfully" yet
+  // delivered a black preview, no video file and zero
+  // analysis frames - the watchdog below watched only the
+  // start signal and never fell back. The plugin path owns
+  // this page unconditionally again, exactly as in build31;
+  // the CameraX fields and handlers below stay in the tree,
+  // unreachable, for a future liveness-based re-qualification.
   CameraXCapture? _cx;
   bool _cxWanted = false; // platform view mounted (Android attempt)
   bool _cxReady = false; // session bound, frames flowing
@@ -1549,7 +1558,15 @@ class _RecordPageState extends State<RecordPage> {
     // it while [_cxWanted]) triggers _onCxViewCreated, which
     // binds the session; a watchdog falls the page back to the
     // plugin path if the view never reports or the bind fails.
-    if (!kIsWeb && Platform.isAndroid && !_cxFailed) {
+    // Build33: the attempt goes through the hard switch
+    // (cxSessionAttemptAllowed) and is disabled - see the
+    // build33 note on the fields above. With the gate shut
+    // this method is exactly build31's: straight to the
+    // plugin init, _cxWanted never set, the platform view
+    // never mounted.
+    if (!kIsWeb &&
+        !_cxFailed &&
+        cxSessionAttemptAllowed(isAndroid: Platform.isAndroid)) {
       _cxWanted = true;
       if (mounted) setState(() {});
       _cxWatchdog = Timer(const Duration(seconds: 6), () {
@@ -1566,6 +1583,14 @@ class _RecordPageState extends State<RecordPage> {
   /// the plugin path's cue, never a dead page.
   Future<void> _onCxViewCreated(int viewId) async {
     if (_cxFailed || _cxReady) return;
+    if (!kCxSessionEnabled) {
+      // Build33: unreachable by construction - the view is
+      // only mounted while _cxWanted, which the hard switch
+      // keeps false. If a stale view ever reports anyway, the
+      // plugin path takes the page, never the session.
+      _fallbackToPlugin();
+      return;
+    }
     final cx = CameraXCapture();
     _cx = cx;
     _initQcSideChannels();

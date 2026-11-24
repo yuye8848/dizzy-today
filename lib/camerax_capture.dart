@@ -22,6 +22,30 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 
+/// Build33: the CameraX session is DISABLED by hard switch.
+///
+/// Device evidence (2026-11-24, build32 on the user's handset):
+/// the session reported a successful bind - so the build32
+/// watchdog, which only watched the start signal, never fell
+/// back - yet the preview stayed black, the Recorder produced
+/// no file at all and zero analysis frames arrived. A started
+/// session is not a live pipeline, and a watchdog keyed on the
+/// start signal cannot tell the difference. Until the session
+/// can be re-qualified against a liveness signal (frames
+/// actually flowing, a finalized recording file), the record
+/// page must never select it. [cxSessionAttemptAllowed] is
+/// the single gate the page consults and it is pinned shut
+/// here; the session code stays in the tree for that future
+/// re-qualification, unreachable from the record page.
+const bool kCxSessionEnabled = false;
+
+/// Whether the record page may even attempt the native
+/// session - the ONLY route to CameraX goes through this
+/// gate. False on every platform while [kCxSessionEnabled]
+/// is false, whatever the platform or the session state.
+bool cxSessionAttemptAllowed({required bool isAndroid}) =>
+    kCxSessionEnabled && isAndroid;
+
 /// Which capture chain the record page is running. Written to
 /// every recording's qc_diag as 'capture_path', so the next
 /// live-QC report names its chain instead of guessing.
