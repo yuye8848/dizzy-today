@@ -132,15 +132,44 @@ void main() {
         .setMockMethodCallHandler(
             const MethodChannel('google_mlkit_face_detector'),
             (call) async => null);
+    // Build34: the stop path now lets an in-flight start
+    // settle before judging the take (_settleStartThenStop),
+    // which moves the start sequence's sensor subscription
+    // into the fake zone - where sensors_plus' unawaited
+    // sampling-period call (no host implementation in tests)
+    // would land as an unhandled MissingPluginException.
+    // Mock the sensors channels; no assertion changes.
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('dev.fluttercommunity.plus/sensors/method'),
+        (call) async => null);
+    for (final name in [
+      'dev.fluttercommunity.plus/sensors/gyroscope',
+      'dev.fluttercommunity.plus/sensors/accelerometer',
+    ]) {
+      messenger.setMockStreamHandler(
+          EventChannel(name),
+          MockStreamHandler.inline(
+              onListen: (args, events) {}, onCancel: (args) {}));
+    }
   });
 
   tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-            const MethodChannel('plugins.flutter.io/path_provider'), null);
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-            const MethodChannel('google_mlkit_face_detector'), null);
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('plugins.flutter.io/path_provider'), null);
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('google_mlkit_face_detector'), null);
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('dev.fluttercommunity.plus/sensors/method'), null);
+    for (final name in [
+      'dev.fluttercommunity.plus/sensors/gyroscope',
+      'dev.fluttercommunity.plus/sensors/accelerometer',
+    ]) {
+      messenger.setMockStreamHandler(EventChannel(name), null);
+    }
     if (await docsDir.exists()) await docsDir.delete(recursive: true);
   });
 
