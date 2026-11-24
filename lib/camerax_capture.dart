@@ -107,6 +107,17 @@ CxGateState cxGateVerdict({
   return CxGateState.pending;
 }
 
+/// Build34 (item 2): which chain owns a take after a CameraX
+/// recording-start attempt. A start that returned ok keeps
+/// the take on the native chain; a start that returned false
+/// or threw moves THIS take to the plugin chain (the page
+/// tears the session down and records through the plugin) -
+/// the take is never left running without a recorder behind
+/// it, which is exactly how build32 produced a phantom
+/// recording with no video file.
+CapturePath takeChainAfterCxStart({required bool cxStartOk}) =>
+    cxStartOk ? CapturePath.camerax : CapturePath.pluginFallback;
+
 /// One analysis frame from the native session: NV21 bytes in
 /// sensor orientation, with the platform-reported rotation
 /// that makes them upright - the same shape the plugin's

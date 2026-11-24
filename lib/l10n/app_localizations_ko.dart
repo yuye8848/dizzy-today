@@ -1056,6 +1056,12 @@ class SKo extends S {
       '이 기록을 보관함에 저장하지 못했습니다. 영상은 이 기기에 남아 있으니 «다시 저장»을 눌러 주세요. 계속 실패하면 보관함 페이지에서 기록을 내보내 주세요.';
 
   @override
+  String get recordFailedTitle => '녹화 실패';
+
+  @override
+  String get recordFailedBody => '영상이 촬영되지 않아 이 기록은 저장되지 않았습니다. 다시 녹화해 주세요.';
+
+  @override
   String get retrySave => '다시 저장';
 
   @override

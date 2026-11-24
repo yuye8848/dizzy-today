@@ -427,6 +427,8 @@
   "stateUnfinished": "Nicht abgeschlossen",
   "saveFailedTitle": "Speichern fehlgeschlagen",
   "saveFailedBody": "Diese Aufnahme konnte nicht im Archiv gespeichert werden. Das Video ist noch auf diesem Gerät – tippe auf „Erneut speichern“. Schlägt es weiter fehl, exportiere deine Aufzeichnungen von der Archivseite.",
+  "recordFailedTitle": "Aufnahme fehlgeschlagen",
+  "recordFailedBody": "Es wurde kein Video aufgenommen, daher wurde nichts gespeichert. Bitte nimm erneut auf.",
   "retrySave": "Erneut speichern",
   "viewInArchive": "Im Archiv ansehen",
   "plungeTitle": "Aufzeichnungen fehlen",

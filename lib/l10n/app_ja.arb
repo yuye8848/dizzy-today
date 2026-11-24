@@ -427,6 +427,8 @@
   "stateUnfinished": "未完了",
   "saveFailedTitle": "保存できませんでした",
   "saveFailedBody": "この記録をアーカイブに保存できませんでした。動画はこの端末に残っています。「保存を再試行」をタップしてください。繰り返し失敗する場合は、アーカイブページから記録をエクスポートしてください。",
+  "recordFailedTitle": "録画に失敗しました",
+  "recordFailedBody": "動画が撮影できなかったため、この記録は保存されませんでした。もう一度録画してください。",
   "retrySave": "保存を再試行",
   "viewInArchive": "アーカイブで見る",
   "plungeTitle": "記録が減っています",

@@ -1066,6 +1066,13 @@ class SIt extends S {
       'Questa registrazione non è stata salvata nell\'archivio. Il video è ancora su questo dispositivo: tocca «Riprova a salvare». Se continua a fallire, esporta le registrazioni dalla pagina dell\'archivio.';
 
   @override
+  String get recordFailedTitle => 'Registrazione non riuscita';
+
+  @override
+  String get recordFailedBody =>
+      'Nessun video è stato acquisito, quindi non è stato salvato nulla. Registra di nuovo.';
+
+  @override
   String get retrySave => 'Riprova a salvare';
 
   @override

@@ -427,6 +427,8 @@
   "stateUnfinished": "미완료",
   "saveFailedTitle": "저장하지 못했습니다",
   "saveFailedBody": "이 기록을 보관함에 저장하지 못했습니다. 영상은 이 기기에 남아 있으니 «다시 저장»을 눌러 주세요. 계속 실패하면 보관함 페이지에서 기록을 내보내 주세요.",
+  "recordFailedTitle": "녹화 실패",
+  "recordFailedBody": "영상이 촬영되지 않아 이 기록은 저장되지 않았습니다. 다시 녹화해 주세요.",
   "retrySave": "다시 저장",
   "viewInArchive": "보관함에서 보기",
   "plungeTitle": "기록이 줄었습니다",

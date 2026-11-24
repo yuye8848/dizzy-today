@@ -1063,6 +1063,13 @@ class SEn extends S {
       'This recording could not be written to the archive. The video is still on this device — tap “Retry save”. If it keeps failing, export your records from the archive page.';
 
   @override
+  String get recordFailedTitle => 'Recording failed';
+
+  @override
+  String get recordFailedBody =>
+      'No video was captured, so this take was not saved. Please record again.';
+
+  @override
   String get retrySave => 'Retry save';
 
   @override

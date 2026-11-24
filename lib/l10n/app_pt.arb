@@ -427,6 +427,8 @@
   "stateUnfinished": "Não concluído",
   "saveFailedTitle": "Não foi possível salvar",
   "saveFailedBody": "Esta gravação não pôde ser salva no arquivo. O vídeo ainda está neste dispositivo — toque em «Tentar salvar de novo». Se continuar falhando, exporte seus registros na página do arquivo.",
+  "recordFailedTitle": "A gravação falhou",
+  "recordFailedBody": "Nenhum vídeo foi capturado, então nada foi salvo. Grave novamente.",
   "retrySave": "Tentar salvar de novo",
   "viewInArchive": "Ver no arquivo",
   "plungeTitle": "Registros desaparecidos",

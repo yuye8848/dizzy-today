@@ -427,6 +427,8 @@
   "stateUnfinished": "Sin terminar",
   "saveFailedTitle": "No se pudo guardar",
   "saveFailedBody": "Esta grabación no se pudo guardar en el archivo. El video sigue en este dispositivo: toca «Reintentar guardar». Si sigue fallando, exporta tus registros desde la página de archivo.",
+  "recordFailedTitle": "La grabación falló",
+  "recordFailedBody": "No se capturó ningún video, así que no se guardó nada. Vuelve a grabar.",
   "retrySave": "Reintentar guardar",
   "viewInArchive": "Ver en el archivo",
   "plungeTitle": "Faltan registros",

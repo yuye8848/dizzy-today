@@ -354,6 +354,8 @@
   "stateUnfinished": "未完成",
   "saveFailedTitle": "儲存失敗",
   "saveFailedBody": "這條記錄未能存入檔案。錄影還在本機，請點「重試儲存」。若反覆失敗，請到檔案頁匯出記錄備份。",
+  "recordFailedTitle": "錄製失敗",
+  "recordFailedBody": "這次沒有錄到影片，所以沒有儲存任何記錄。請重新錄製。",
   "retrySave": "重試儲存",
   "viewInArchive": "去檔案查看",
   "plungeTitle": "記錄數量異常減少",

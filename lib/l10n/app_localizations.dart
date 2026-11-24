@@ -1998,6 +1998,18 @@ abstract class S {
   /// **'This recording could not be written to the archive. The video is still on this device — tap “Retry save”. If it keeps failing, export your records from the archive page.'**
   String get saveFailedBody;
 
+  /// No description provided for @recordFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Recording failed'**
+  String get recordFailedTitle;
+
+  /// No description provided for @recordFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No video was captured, so this take was not saved. Please record again.'**
+  String get recordFailedBody;
+
   /// No description provided for @retrySave.
   ///
   /// In en, this message translates to:

@@ -2374,41 +2374,157 @@ class _RecordPageState extends State<RecordPage> {
       // Build32: the CameraX session records straight into the
       // record's own media file - the stop side needs no temp
       // copy, and route A reads the same path as always.
+      var started = false;
       try {
         final dir = await getApplicationDocumentsDirectory();
         final md = Directory('${dir.path}/media/proto');
         await md.create(recursive: true);
         _cxVideoPath = '${md.path}/${_recStamp!}.mp4';
-        videoLive = await _cx!.startRecording(_cxVideoPath!);
-        if (!videoLive) _cxVideoPath = null;
+        started = await _cx!.startRecording(_cxVideoPath!);
       } catch (_) {
-        videoLive = false;
-        _cxVideoPath = null;
+        started = false;
       }
-      if (token != _captureToken && videoLive) {
-        // Stop raced the video start: discard the clip nobody owns.
-        try {
-          await _cx!.stopRecording();
-          final p = _cxVideoPath;
-          if (p != null) await File(p).delete();
-        } catch (_) {}
-        videoLive = false;
+      // Build34 (item 4): the start's own report is evidence,
+      // kept for qc_diag whatever happens next.
+      _cxStartOk = started;
+      if (started) {
+        videoLive = true;
+        if (token != _captureToken) {
+          // Stop raced the video start: discard the clip
+          // nobody owns.
+          try {
+            await _cx!.stopRecording();
+            final p = _cxVideoPath;
+            if (p != null) await File(p).delete();
+          } catch (_) {}
+          videoLive = false;
+          _cxVideoPath = null;
+        }
+      } else {
+        // Build34 (item 2): the start HARD GATE. Build32 let
+        // a failed start slide - videoLive false, path
+        // nulled - and the take ran on regardless, producing
+        // a phantom record with no video behind it. A failed
+        // Cx start now flips THIS take to the plugin chain on
+        // the spot: the session is torn down, the plugin
+        // camera initialised and started, and qc_diag names
+        // the flip (capture_path plugin_fallback +
+        // cx_start_failed). The take's timing and guidance
+        // are owned by _toggle and never notice.
+        _cxStartFailed = true;
         _cxVideoPath = null;
+        _capturePath = takeChainAfterCxStart(cxStartOk: false);
+        await _flipCxToPluginForTake();
+        if (token == _captureToken) {
+          await _startPluginRecording(token);
+        }
       }
     } else if (camReady && cam != null) {
-      try {
-        await cam!.startVideoRecording();
-        videoLive = true;
-      } catch (_) {}
-      if (token != _captureToken && videoLive) {
-        // Stop raced the video start: discard the clip nobody owns.
-        try {
-          final f = await cam!.stopVideoRecording();
-          await File(f.path).delete();
-        } catch (_) {}
-        videoLive = false;
-      }
+      await _startPluginRecording(token);
     }
+    // Build34 (item 2): a take whose video never started on
+    // EITHER chain is a failed take, declared now - not a
+    // "recording" the user performs a gaze protocol for, and
+    // not a phantom the stop path files away. (Web keeps its
+    // mock flow: no chain exists there by design. A take the
+    // user already stopped mid-start belongs to the stop
+    // path, not to this gate.)
+    if (!kIsWeb && token == _captureToken && !videoLive) {
+      await _abortTakeStartFailure();
+    }
+  }
+
+  /// Build34 (item 2): tear the CameraX session down
+  /// mid-start and initialise the plugin camera, so a take
+  /// whose native recording start failed can still record -
+  /// through the plugin chain. The page-level
+  /// [_fallbackToPlugin] is the fire-and-forget cousin used
+  /// before any take begins; this one is awaited, because
+  /// the take records through the camera it initialises.
+  /// Capture-condition honesty: the native metering hold
+  /// does not transfer to the fresh plugin camera, so the
+  /// lock flags reset - the sidecar must not credit this
+  /// take with a lock it never had.
+  Future<void> _flipCxToPluginForTake() async {
+    _cxWatchdog?.cancel();
+    _cxQualifyTimer?.cancel();
+    _cxFailed = true;
+    _cxReady = false;
+    _cxWanted = false;
+    _cxSub?.cancel();
+    _cxSub = null;
+    _cx?.dispose();
+    _cx = null;
+    exposureLocked = false;
+    focusLocked = false;
+    _recExposureLocked = false;
+    _recFocusLocked = false;
+    if (mounted) setState(() {});
+    await _initCamPlugin();
+  }
+
+  /// Start the plugin chain's video recording, with the
+  /// stop-raced-the-start discard the inline branch used to
+  /// carry. Leaves [videoLive] false when the start failed -
+  /// the hard gate in [_startCapture] decides what a
+  /// video-less take means; this helper never hides it.
+  Future<void> _startPluginRecording(int token) async {
+    if (!(camReady && cam != null)) return;
+    try {
+      await cam!.startVideoRecording();
+      videoLive = true;
+    } catch (_) {
+      videoLive = false;
+    }
+    if (token != _captureToken && videoLive) {
+      // Stop raced the video start: discard the clip nobody owns.
+      try {
+        final f = await cam!.stopVideoRecording();
+        await File(f.path).delete();
+      } catch (_) {}
+      videoLive = false;
+    }
+  }
+
+  /// Build34 (item 2): declare a take whose video never
+  /// started. The draft meta goes (the take produced nothing
+  /// the archive may hold), the page leaves the recording
+  /// state, the fill unfreezes, and a blocking dialog says
+  /// plainly that nothing was recorded - the user must not
+  /// discover the failure from an empty record afterwards,
+  /// and must not keep performing a protocol for a dead
+  /// take.
+  Future<void> _abortTakeStartFailure() async {
+    await gyroSub?.cancel();
+    gyroSub = null;
+    await accelSub?.cancel();
+    accelSub = null;
+    irisRec?.end(); // frames dropped with the take
+    final stamp = _recStamp;
+    _recStamp = null;
+    if (stamp != null) await deleteMetaByStamp(stamp);
+    timer?.cancel();
+    _unfreezeFill();
+    if (!mounted) return;
+    setState(() {
+      recording = false;
+      seconds = 0;
+    });
+    final s = S.of(context);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.recordFailedTitle),
+        content: Text(s.recordFailedBody),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(s.done),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Runs the stop sequence. Returns the user-facing summary AND

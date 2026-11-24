@@ -1065,6 +1065,13 @@ class SEs extends S {
       'Esta grabación no se pudo guardar en el archivo. El video sigue en este dispositivo: toca «Reintentar guardar». Si sigue fallando, exporta tus registros desde la página de archivo.';
 
   @override
+  String get recordFailedTitle => 'La grabación falló';
+
+  @override
+  String get recordFailedBody =>
+      'No se capturó ningún video, así que no se guardó nada. Vuelve a grabar.';
+
+  @override
   String get retrySave => 'Reintentar guardar';
 
   @override

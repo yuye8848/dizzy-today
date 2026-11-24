@@ -1066,6 +1066,13 @@ class SFr extends S {
       'Cet enregistrement n\'a pas pu être écrit dans l\'archive. La vidéo est toujours sur cet appareil : touchez « Réessayer ». Si l\'échec persiste, exportez vos enregistrements depuis la page d\'archive.';
 
   @override
+  String get recordFailedTitle => 'Échec de l\'enregistrement';
+
+  @override
+  String get recordFailedBody =>
+      'Aucune vidéo n\'a été capturée, donc rien n\'a été enregistré. Veuillez réessayer.';
+
+  @override
   String get retrySave => 'Réessayer';
 
   @override

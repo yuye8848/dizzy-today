@@ -1066,6 +1066,13 @@ class SDe extends S {
       'Diese Aufnahme konnte nicht im Archiv gespeichert werden. Das Video ist noch auf diesem Gerät – tippe auf „Erneut speichern“. Schlägt es weiter fehl, exportiere deine Aufzeichnungen von der Archivseite.';
 
   @override
+  String get recordFailedTitle => 'Aufnahme fehlgeschlagen';
+
+  @override
+  String get recordFailedBody =>
+      'Es wurde kein Video aufgenommen, daher wurde nichts gespeichert. Bitte nimm erneut auf.';
+
+  @override
   String get retrySave => 'Erneut speichern';
 
   @override

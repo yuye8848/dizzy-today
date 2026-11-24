@@ -1055,6 +1055,12 @@ class SJa extends S {
       'この記録をアーカイブに保存できませんでした。動画はこの端末に残っています。「保存を再試行」をタップしてください。繰り返し失敗する場合は、アーカイブページから記録をエクスポートしてください。';
 
   @override
+  String get recordFailedTitle => '録画に失敗しました';
+
+  @override
+  String get recordFailedBody => '動画が撮影できなかったため、この記録は保存されませんでした。もう一度録画してください。';
+
+  @override
   String get retrySave => '保存を再試行';
 
   @override

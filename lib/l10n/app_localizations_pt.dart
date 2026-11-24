@@ -1065,6 +1065,13 @@ class SPt extends S {
       'Esta gravação não pôde ser salva no arquivo. O vídeo ainda está neste dispositivo — toque em «Tentar salvar de novo». Se continuar falhando, exporte seus registros na página do arquivo.';
 
   @override
+  String get recordFailedTitle => 'A gravação falhou';
+
+  @override
+  String get recordFailedBody =>
+      'Nenhum vídeo foi capturado, então nada foi salvo. Grave novamente.';
+
+  @override
   String get retrySave => 'Tentar salvar de novo';
 
   @override

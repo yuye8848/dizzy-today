@@ -587,6 +587,8 @@
   "stateUnfinished": "Unfinished",
   "saveFailedTitle": "Couldn't save",
   "saveFailedBody": "This recording could not be written to the archive. The video is still on this device — tap “Retry save”. If it keeps failing, export your records from the archive page.",
+  "recordFailedTitle": "Recording failed",
+  "recordFailedBody": "No video was captured, so this take was not saved. Please record again.",
   "retrySave": "Retry save",
   "viewInArchive": "View in archive",
   "plungeTitle": "Some records are missing",

@@ -427,6 +427,8 @@
   "stateUnfinished": "Non terminé",
   "saveFailedTitle": "Échec de l'enregistrement",
   "saveFailedBody": "Cet enregistrement n'a pas pu être écrit dans l'archive. La vidéo est toujours sur cet appareil : touchez « Réessayer ». Si l'échec persiste, exportez vos enregistrements depuis la page d'archive.",
+  "recordFailedTitle": "Échec de l'enregistrement",
+  "recordFailedBody": "Aucune vidéo n'a été capturée, donc rien n'a été enregistré. Veuillez réessayer.",
   "retrySave": "Réessayer",
   "viewInArchive": "Voir dans l'archive",
   "plungeTitle": "Des enregistrements manquent",

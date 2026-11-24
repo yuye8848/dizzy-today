@@ -1018,6 +1018,12 @@ class SZh extends S {
   String get saveFailedBody => '这条记录没能存进档案。录像还在本机，请点「重试保存」。如果反复失败，请到档案页导出记录备份。';
 
   @override
+  String get recordFailedTitle => '录制失败';
+
+  @override
+  String get recordFailedBody => '这次没有录到视频，所以没有保存任何记录。请重新录制。';
+
+  @override
   String get retrySave => '重试保存';
 
   @override
@@ -2114,6 +2120,12 @@ class SZhHant extends SZh {
 
   @override
   String get saveFailedBody => '這條記錄未能存入檔案。錄影還在本機，請點「重試儲存」。若反覆失敗，請到檔案頁匯出記錄備份。';
+
+  @override
+  String get recordFailedTitle => '錄製失敗';
+
+  @override
+  String get recordFailedBody => '這次沒有錄到影片，所以沒有儲存任何記錄。請重新錄製。';
 
   @override
   String get retrySave => '重試儲存';
