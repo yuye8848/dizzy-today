@@ -351,6 +351,8 @@
   "analyzingElapsed": "已用时：{sec} 秒",
   "analyzingEta": "预计还需约 {sec} 秒",
   "stateAnalyzing": "分析中",
+  "analysisPendingHint": "报告约 2 分钟后生成，可先离开本页，进度可在档案里查看。",
+  "savedAnalyzingTitle": "已保存 · 分析进行中",
   "stateUnfinished": "未完成",
   "saveFailedTitle": "保存失败",
   "saveFailedBody": "这条记录没能存进档案。录像还在本机，请点「重试保存」。如果反复失败，请到档案页导出记录备份。",

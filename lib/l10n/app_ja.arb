@@ -424,6 +424,8 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "分析中",
+  "analysisPendingHint": "レポートは約2分後に生成されます。このページを離れてもかまいません。進捗はアーカイブで確認できます。",
+  "savedAnalyzingTitle": "保存済み・分析中",
   "stateUnfinished": "未完了",
   "saveFailedTitle": "保存できませんでした",
   "saveFailedBody": "この記録をアーカイブに保存できませんでした。動画はこの端末に残っています。「保存を再試行」をタップしてください。繰り返し失敗する場合は、アーカイブページから記録をエクスポートしてください。",

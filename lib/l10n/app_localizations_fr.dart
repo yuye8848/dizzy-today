@@ -1056,6 +1056,13 @@ class SFr extends S {
   String get stateAnalyzing => 'Analyse en cours';
 
   @override
+  String get analysisPendingHint =>
+      'Le rapport sera prêt dans environ 2 minutes. Vous pouvez quitter cette page : la progression s\'affiche dans l\'archive.';
+
+  @override
+  String get savedAnalyzingTitle => 'Enregistré · Analyse en cours';
+
+  @override
   String get stateUnfinished => 'Non terminé';
 
   @override

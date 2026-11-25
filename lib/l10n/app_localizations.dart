@@ -1980,6 +1980,18 @@ abstract class S {
   /// **'Analysing'**
   String get stateAnalyzing;
 
+  /// No description provided for @analysisPendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The report will be ready in about 2 minutes. You can leave this page — progress is shown in the archive.'**
+  String get analysisPendingHint;
+
+  /// No description provided for @savedAnalyzingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved · Analysing'**
+  String get savedAnalyzingTitle;
+
   /// No description provided for @stateUnfinished.
   ///
   /// In en, this message translates to:

@@ -1055,6 +1055,13 @@ class SPt extends S {
   String get stateAnalyzing => 'Analisando';
 
   @override
+  String get analysisPendingHint =>
+      'O relatório ficará pronto em cerca de 2 minutos. Pode sair desta página — o progresso aparece no arquivo.';
+
+  @override
+  String get savedAnalyzingTitle => 'Guardado · A analisar';
+
+  @override
   String get stateUnfinished => 'Não concluído';
 
   @override

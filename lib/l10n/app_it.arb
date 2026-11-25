@@ -424,6 +424,8 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "Analisi in corso",
+  "analysisPendingHint": "Il rapporto sarà pronto tra circa 2 minuti. Puoi lasciare questa pagina: l'avanzamento è mostrato nell'archivio.",
+  "savedAnalyzingTitle": "Salvato · Analisi in corso",
   "stateUnfinished": "Non completato",
   "saveFailedTitle": "Salvataggio non riuscito",
   "saveFailedBody": "Questa registrazione non è stata salvata nell'archivio. Il video è ancora su questo dispositivo: tocca «Riprova a salvare». Se continua a fallire, esporta le registrazioni dalla pagina dell'archivio.",

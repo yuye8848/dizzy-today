@@ -1056,6 +1056,13 @@ class SDe extends S {
   String get stateAnalyzing => 'Analyse läuft';
 
   @override
+  String get analysisPendingHint =>
+      'Der Bericht ist in etwa 2 Minuten fertig. Sie können diese Seite verlassen – der Fortschritt steht im Archiv.';
+
+  @override
+  String get savedAnalyzingTitle => 'Gespeichert · Analyse läuft';
+
+  @override
   String get stateUnfinished => 'Nicht abgeschlossen';
 
   @override

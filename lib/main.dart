@@ -24,6 +24,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:printing/printing.dart';
 import 'package:video_player/video_player.dart';
 import 'l10n/app_localizations.dart';
+import 'analysis_queue.dart';
 import 'archive_guard.dart';
 import 'content.dart';
 import 'report.dart';
@@ -2570,7 +2571,7 @@ class _RecordPageState extends State<RecordPage> {
   /// the summary string as a trailing clause under a green "saved"
   /// title, where it was effectively invisible. Callers now branch
   /// on [saved]/[takeFailed] structurally.
-  Future<({String summary, bool saved, bool takeFailed})> _stopCapture() async {
+  Future<({String summary, bool saved, bool takeFailed, int stamp, Future<AnalysisOutcome>? job})> _stopCapture() async {
     await gyroSub?.cancel();
     await accelSub?.cancel();
     // Live-stream frames: through build15 these were the analysis
@@ -2680,8 +2681,9 @@ class _RecordPageState extends State<RecordPage> {
     // Through build16 the meta was only written after the analysis
     // finished, so leaving the page (or the app being killed)
     // during a multi-minute pass orphaned a video nobody could
-    // find in the archive. The saveMeta at the end of this method
-    // overwrites this entry with the real summary ('done').
+    // find in the archive. Build35: the background finisher
+    // (analysis_queue.dart) overwrites this entry with the real
+    // summary ('done') when the pass completes.
     lastDraft = StoredAttack(
       stamp: stamp,
       startedAt: recStart ?? DateTime.now(),
@@ -2767,6 +2769,42 @@ class _RecordPageState extends State<RecordPage> {
         ? TakeSaveVerdict.intact
         : takeSaveVerdict(videoIntact: videoIntact, storeHealthy: pendingOk);
     final takeFailed = saveVerdict == TakeSaveVerdict.takeFailed;
+    final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
+    final withQc = qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
+    if (!takeFailed) {
+      // Build35 (item A): the take has landed (the pending meta
+      // above) - the analysis no longer runs inline. It is
+      // enqueued on the serial background queue and this method
+      // returns NOW: the completion pages open in their
+      // "saved - analysing" state and flip in place when the job
+      // lands (AnalysisCoordinator.completions), the archive and
+      // detail pages refresh from the same event, and the user
+      // is free to navigate - or leave the app entirely; a
+      // killed app leaves the record 'pending' with its video
+      // intact, completable from its detail page.
+      final job = AnalysisCoordinator.instance.enqueue(AnalysisJobSpec(
+        stamp: stamp,
+        mode: widget.mode,
+        videoPath: savedVideoPath,
+        liveFrames: liveFrames,
+        liveStats: liveStats,
+        captureQc: _qcCode(),
+        onProgress: _onAnalysisProgress,
+      ));
+      return (
+        summary: withQc,
+        saved: pendingOk,
+        takeFailed: false,
+        stamp: stamp,
+        job: job
+      );
+    }
+    // A FAILED take (build34 item 3) keeps its build34 flow
+    // verbatim below: there is no video to background-analyse,
+    // so the failure settles synchronously - the live frames are
+    // still analysed for the forensic sidecar, the sidecar still
+    // lands, and the pending meta is removed so the record does
+    // NOT land.
     // --- Route A: analyse the recorded video file, not the live
     // stream. The mp4 is complete even though the stream starved.
     // When route A ran at all (non-null result), its outcome is
@@ -2845,50 +2883,24 @@ class _RecordPageState extends State<RecordPage> {
             .writeAsString(jsonEncode(sidecar));
       } catch (_) {}
     }
-    // Overwrite the pending meta with the real summary. Indexing a
-    // draft meta before this point matters twice over (audit 3-5):
-    // if the user leaves the backfill page without saving, the
-    // recording still exists in the archive with its capture
-    // fields; the backfill save overwrites this meta with the
-    // filled-in fields.
-    lastDraft = lastDraft!.copyWith(waveSummary: {
-      'analysis_state': 'done',
-      'gate': sidecar['gate'],
-      'tri_display': sidecar['tri_display'],
-      'dir_h_image': sidecar['dir_h_image'],
-      'dir_v_image': sidecar['dir_v_image'],
-      'beats_h': sidecar['beats_h'],
-      'beats_v': sidecar['beats_v'],
-      'fps': sidecar['fps'],
-      'fps_basis': sidecar['fps_basis'],
-      'sigma_u_h': sidecar['sigma_u_h'],
-      'sigma_u_v': sidecar['sigma_u_v'],
-      'sigma_gate': sidecar['sigma_gate'],
-      'frames': sidecar['frames'],
-    });
-    var metaOk = false;
-    if (takeFailed) {
-      // Build34 (item 3): the record must NOT land. Remove
-      // the pending meta written above (a single file - it
-      // overwrote the start-of-take draft), and drop the
-      // in-memory draft so the retry channel has nothing to
-      // resurrect: there is no take to retry-save, only a
-      // take to re-record. The sidecars stay - they are the
-      // failure's forensic record.
-      await deleteMetaByStamp(stamp);
-      lastDraft = null;
-    } else {
-      metaOk = await saveMeta(lastDraft!);
-    }
-    final base = videoNote == 'video' ? s.recSummary(seconds, gyro.length) : s.cameraOff;
-    final withQc = qcActive ? '$base · ${s.qcVerdict(_qcVerdict(s))}' : base;
+    // Build34 (item 3): the failed take must NOT land. Remove
+    // the pending meta written above (a single file - it
+    // overwrote the start-of-take draft), and drop the
+    // in-memory draft so the retry channel has nothing to
+    // resurrect: there is no take to retry-save, only a take
+    // to re-record. The sidecars stay - they are the failure's
+    // forensic record.
+    await deleteMetaByStamp(stamp);
+    lastDraft = null;
     // The summary no longer carries a save-failure tail (item E):
     // failure is reported by the completion page's blocking state,
     // driven by the structural flag, not by fine print.
     return (
-      summary: takeFailed ? s.recordFailedBody : withQc,
-      saved: metaOk,
-      takeFailed: takeFailed
+      summary: s.recordFailedBody,
+      saved: false,
+      takeFailed: true,
+      stamp: stamp,
+      job: null
     );
   }
 
@@ -2956,7 +2968,8 @@ class _RecordPageState extends State<RecordPage> {
     // The recording flag was never reset anywhere (audit 5-1).
     setState(() {
       recording = false;
-      analyzing = true; // route A offline pass runs inside _stopCapture
+      analyzing = true; // build35: covers the landing only - the
+      // analysis itself continues in the background queue
       analysisStage = null;
       analysisDone = 0;
       analysisTotal = 0;
@@ -2968,6 +2981,20 @@ class _RecordPageState extends State<RecordPage> {
     });
     _stopCapture().then((res) {
         _analysisTimer?.cancel();
+        // Build35 (item A): when the background analysis lands,
+        // keep this page's in-memory draft current - if the
+        // store blocked the pending write, the completion page's
+        // retry must save the FINISHED record, not the stale
+        // pending draft it was handed at stop time.
+        res.job?.then((outcome) {
+          if (outcome.waveSummary != null &&
+              lastDraft != null &&
+              lastDraft!.stamp == outcome.stamp) {
+            lastDraft = outcome.record ??
+                lastDraft!.copyWith(waveSummary: outcome.waveSummary);
+          }
+          if (outcome.analysis != null) waveAnalysis = outcome.analysis;
+        });
         // Build28: the take has ended - the fill unfreezes and
         // the preview policy steers it again.
         _unfreezeFill();
@@ -3004,7 +3031,8 @@ class _RecordPageState extends State<RecordPage> {
                   builder: (_) => BaselineDonePage(
                       summary: res.summary,
                       saved: res.saved,
-                      onRetrySave: _retrySaveDraft)))
+                      onRetrySave: _retrySaveDraft,
+                      pendingStamp: res.saved ? res.stamp : null)))
               .then((_) {
             // The completion page closed, so this page pops itself
             // to finish the chain - but only while it is still on
@@ -3026,7 +3054,8 @@ class _RecordPageState extends State<RecordPage> {
                   builder: (_) => BackfillPage(
                       summary: res.summary,
                       videoPath: savedVideoPath,
-                      wave: waveAnalysis,
+                      wave: null,
+                      pendingStamp: res.stamp,
                       draft: lastDraft ??
                           StoredAttack(
                               stamp: DateTime.now().millisecondsSinceEpoch,
@@ -3309,13 +3338,19 @@ class BaselineDonePage extends StatefulWidget {
   // the retry button entirely.
   final String? failureTitle;
   final String? failureBody;
+  // Build35 (item A): the stamp whose background analysis this
+  // page waits on, when the take landed as 'pending'. The page
+  // shows its analysing state and flips in place to the verdict
+  // when the job completes; null on every pre-build35 path.
+  final int? pendingStamp;
   const BaselineDonePage(
       {super.key,
       this.summary,
       this.saved = true,
       this.onRetrySave,
       this.failureTitle,
-      this.failureBody});
+      this.failureBody,
+      this.pendingStamp});
   @override
   State<BaselineDonePage> createState() => _BaselineDonePageState();
 }
@@ -3323,6 +3358,39 @@ class BaselineDonePage extends StatefulWidget {
 class _BaselineDonePageState extends State<BaselineDonePage> {
   late bool saved = widget.saved;
   bool retrying = false;
+  // Build35 (item A): the analysing state + the settled record
+  // the flip lands on.
+  bool _analyzing = false;
+  StoredAttack? _doneRecord;
+  StreamSubscription<AnalysisOutcome>? _analysisSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final stamp = widget.pendingStamp;
+    if (stamp != null && widget.saved) {
+      final settled = AnalysisCoordinator.instance.lastOutcomeFor(stamp);
+      if (settled != null) {
+        _doneRecord = settled.record;
+      } else if (AnalysisCoordinator.instance.isActive(stamp)) {
+        _analyzing = true;
+        _analysisSub =
+            AnalysisCoordinator.instance.completions.listen((o) {
+          if (o.stamp != stamp || !mounted) return;
+          setState(() {
+            _analyzing = false;
+            _doneRecord = o.record;
+          });
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _analysisSub?.cancel();
+    super.dispose();
+  }
 
   Future<void> _retry() async {
     if (retrying) return;
@@ -3410,6 +3478,28 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
               const SizedBox(height: 10),
               Text(widget.summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
             ],
+            // Build35 (item A): the analysis is still running in
+            // the background - say so, with the ~2-minute hint,
+            // and flip to the verdict in place when it lands.
+            if (_analyzing) ...[
+              const SizedBox(height: 20),
+              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 12),
+              Text(s.savedAnalyzingTitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 6),
+              Text(s.analysisPendingHint,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.grey, fontSize: 14)),
+            ] else if (_doneRecord != null) ...[
+              const SizedBox(height: 14),
+              Text(triLabel(s, _doneRecord!.triKey),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      fontSize: 17, fontWeight: FontWeight.w600)),
+            ],
             const Spacer(),
             OutlinedButton(
               onPressed: () => goToArchiveTab(context),
@@ -3438,8 +3528,19 @@ class BackfillPage extends StatefulWidget {
   final String? videoPath;
   final CaptureAnalysis? wave;
   final StoredAttack draft;
+  // Build35 (item A): the stamp whose background analysis is
+  // running for this record. While it runs, the page shows the
+  // analysing hint under the summary; the save below merges
+  // against the on-disk record so a done summary that landed
+  // meanwhile is never clobbered by this page's pending draft.
+  final int? pendingStamp;
   const BackfillPage(
-      {super.key, this.summary, this.videoPath, this.wave, required this.draft});
+      {super.key,
+      this.summary,
+      this.videoPath,
+      this.wave,
+      required this.draft,
+      this.pendingStamp});
   @override
   State<BackfillPage> createState() => _BackfillPageState();
 }
@@ -3452,6 +3553,40 @@ class _BackfillPageState extends State<BackfillPage> {
   String triggerKey = '';
   final Set<String> symptomKeys = {};
   int severity = 0; // 0 = not rated
+
+  // Build35 (item A): the background analysis state for this
+  // record, and its result when it lands while the form is open.
+  bool _analyzing = false;
+  CaptureAnalysis? _doneWave;
+  StreamSubscription<AnalysisOutcome>? _analysisSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final stamp = widget.pendingStamp;
+    if (stamp != null) {
+      final settled = AnalysisCoordinator.instance.lastOutcomeFor(stamp);
+      if (settled != null) {
+        _doneWave = settled.analysis;
+      } else if (AnalysisCoordinator.instance.isActive(stamp)) {
+        _analyzing = true;
+        _analysisSub =
+            AnalysisCoordinator.instance.completions.listen((o) {
+          if (o.stamp != stamp || !mounted) return;
+          setState(() {
+            _analyzing = false;
+            _doneWave = o.analysis;
+          });
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _analysisSub?.cancel();
+    super.dispose();
+  }
 
   Widget _choice(String key, String label, String current, void Function(String) set) {
     return ChoiceChip(
@@ -3471,6 +3606,25 @@ class _BackfillPageState extends State<BackfillPage> {
         children: [
           if (widget.summary != null) ...[
             Text(widget.summary!, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+            const SizedBox(height: 12),
+          ],
+          // Build35 (item A): the analysis runs in the
+          // background; the form is not blocked by it, and the
+          // saved page flips when the result lands.
+          if (_analyzing) ...[
+            Row(children: [
+              const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2)),
+              const SizedBox(width: 8),
+              Text(s.stateAnalyzing,
+                  style: const TextStyle(
+                      fontSize: 15, fontWeight: FontWeight.w600)),
+            ]),
+            const SizedBox(height: 4),
+            Text(s.analysisPendingHint,
+                style: const TextStyle(fontSize: 13, color: Colors.grey)),
             const SizedBox(height: 12),
           ],
           Text(s.howLongLast, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
@@ -3532,7 +3686,14 @@ class _BackfillPageState extends State<BackfillPage> {
           const SizedBox(height: 24),
           FilledButton(
             onPressed: () async {
-              final record = widget.draft.copyWith(
+              // Build35 (item A): merge against the record as it
+              // stands on disk NOW - if the background analysis
+              // finished while this form was open, its done
+              // summary must survive the save (the draft this
+              // page was built with still says 'pending').
+              final current =
+                  await loadRecordByStamp(widget.draft.stamp);
+              final record = (current ?? widget.draft).copyWith(
                 durationKey: durationKey,
                 triggerKey: triggerKey,
                 symptomKeys: symptomKeys.toList(),
@@ -3551,8 +3712,9 @@ class _BackfillPageState extends State<BackfillPage> {
                   builder: (_) => SavedPage(
                       summary: widget.summary,
                       videoPath: widget.videoPath,
-                      wave: widget.wave,
-                      record: record)));
+                      wave: _doneWave ?? widget.wave,
+                      record: record,
+                      pendingStamp: _analyzing ? widget.pendingStamp : null)));
               // SavedPage closed: pop this page to finish the
               // chain - canPop-guarded like the other deferred
               // self-pops (see _RecordPageState._toggle): if a
@@ -3853,6 +4015,15 @@ Widget attackCard(BuildContext context, S s, Attack a,
                       ),
                     ],
                   ]),
+                  // Build35 (item A): under a pending record's
+                  // state chip, the same ~2-minute hint the
+                  // completion pages carry.
+                  if (a.stored?.isAnalyzing ?? false) ...[
+                    const SizedBox(height: 6),
+                    Text(s.analysisPendingHint,
+                        style: const TextStyle(
+                            fontSize: 12, color: Colors.grey)),
+                  ],
                   // Build32 (item B): a record with a remark
                   // previews its first line on the row - a
                   // remark nobody can see from the archive
@@ -3911,19 +4082,69 @@ Future<void> shareAttackRecord(BuildContext context, S s, Attack a,
   }
 }
 
-class SavedPage extends StatelessWidget {
+class SavedPage extends StatefulWidget {
   final String? summary;
   final String? videoPath;
   final CaptureAnalysis? wave;
   final StoredAttack record;
+  // Build35 (item A): the stamp whose background analysis is
+  // still running for this record. The page then shows the
+  // analysing block where the waveform card will appear, and
+  // flips in place when the job lands.
+  final int? pendingStamp;
   const SavedPage(
-      {super.key, this.summary, this.videoPath, this.wave, required this.record});
+      {super.key,
+      this.summary,
+      this.videoPath,
+      this.wave,
+      required this.record,
+      this.pendingStamp});
+  @override
+  State<SavedPage> createState() => _SavedPageState();
+}
+
+class _SavedPageState extends State<SavedPage> {
+  late StoredAttack _record = widget.record;
+  late CaptureAnalysis? _wave = widget.wave;
+  bool _analyzing = false;
+  StreamSubscription<AnalysisOutcome>? _analysisSub;
+
+  @override
+  void initState() {
+    super.initState();
+    final stamp = widget.pendingStamp;
+    if (stamp != null) {
+      final settled = AnalysisCoordinator.instance.lastOutcomeFor(stamp);
+      if (settled != null) {
+        _wave = settled.analysis ?? _wave;
+        if (settled.record != null) _record = settled.record!;
+      } else if (AnalysisCoordinator.instance.isActive(stamp)) {
+        _analyzing = true;
+        _analysisSub =
+            AnalysisCoordinator.instance.completions.listen((o) {
+          if (o.stamp != stamp || !mounted) return;
+          setState(() {
+            _analyzing = false;
+            _wave = o.analysis ?? _wave;
+            if (o.record != null) _record = o.record!;
+          });
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _analysisSub?.cancel();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
     // The record just made - through build9 this page rendered
     // kAttacks.first (a demo entry) as if it were that record.
-    final a = attackFromStored(record);
+    final a = attackFromStored(_record);
     return Scaffold(
       appBar: AppBar(title: Text(s.savedTitle)),
       body: ListView(
@@ -3936,19 +4157,38 @@ class SavedPage extends StatelessWidget {
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
           const SizedBox(height: 8),
           Text(s.savedBody, textAlign: TextAlign.center, style: const TextStyle(fontSize: 15)),
-          if (summary != null) ...[
+          if (widget.summary != null) ...[
             const SizedBox(height: 8),
-            Text(summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
+            Text(widget.summary!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey, fontSize: 14)),
           ],
           const SizedBox(height: 20),
           attackCard(context, s, a, newest: true),
-          if (wave != null) ...[
+          if (_analyzing) ...[
             const SizedBox(height: 16),
-            WaveCard(wave: wave!),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 10),
+                  Text(s.savedAnalyzingTitle,
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 6),
+                  Text(s.analysisPendingHint,
+                      textAlign: TextAlign.center,
+                      style:
+                          const TextStyle(fontSize: 13, color: Colors.grey)),
+                ]),
+              ),
+            ),
+          ] else if (_wave != null) ...[
+            const SizedBox(height: 16),
+            WaveCard(wave: _wave!),
           ],
           const SizedBox(height: 20),
           FilledButton.icon(
-            onPressed: () => shareAttackRecord(context, s, a, videoPath: videoPath),
+            onPressed: () => shareAttackRecord(context, s, a, videoPath: widget.videoPath),
             icon: const Icon(Icons.share),
             label: Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -4319,6 +4559,25 @@ class _ReanalyzeSectionState extends State<ReanalyzeSection> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     if (widget.record.videoPath == null) return const SizedBox.shrink();
+    // Build35 (item A): while this record's background analysis
+    // is queued or running, the re-analysis entry stands down -
+    // a second pass over the same video would race the queued
+    // one for the extraction channel and the meta write. The
+    // entry returns when the job settles (the detail page
+    // rebuilds on the completion event). After an app kill no
+    // job exists, so a still-pending record's entry stays
+    // reachable - that is the resume path.
+    if (!running &&
+        AnalysisCoordinator.instance.isActive(widget.record.stamp)) {
+      return Row(children: [
+        const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 8),
+        Text(s.stateAnalyzing, style: const TextStyle(fontSize: 15)),
+      ]);
+    }
     if (!running) {
       return OutlinedButton.icon(
         onPressed: _start,
@@ -4573,6 +4832,11 @@ class _ArchivePageState extends State<ArchivePage>
   // as a banner until the user exports or dismisses it.
   PlungeAlarm? _alarm;
 
+  // Build35 (item A): reload when a background analysis lands
+  // while this page is on screen - the pending row flips to its
+  // verdict without the user navigating away and back.
+  StreamSubscription<AnalysisOutcome>? _analysisSub;
+
   Future<
       (List<StoredAttack>, Map<String, dynamic>, List<StoredAttack>,
           List<StoredNote>)> _load() async {
@@ -4602,6 +4866,8 @@ class _ArchivePageState extends State<ArchivePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _loadAlarm();
+    _analysisSub =
+        AnalysisCoordinator.instance.completions.listen((_) => _reload());
   }
 
   @override
@@ -4613,6 +4879,7 @@ class _ArchivePageState extends State<ArchivePage>
 
   @override
   void dispose() {
+    _analysisSub?.cancel();
     archiveRouteObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -4773,14 +5040,25 @@ class _ArchivePageState extends State<ArchivePage>
                 child: ListTile(
                   leading: const Icon(Icons.videocam, size: 34),
                   title: Text(s.baselineTitlePlain, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                  subtitle: Text(baselines.isEmpty
-                      ? s.baselineNoneSub
-                      // Item A: a baseline that is still analysing -
-                      // or whose take never finished - is labelled
-                      // with its state, not with a QC verdict over
-                      // an empty wave summary.
-                      : baselines.first.isAnalyzing
-                          ? '${baselines.first.dateLabel} · ${s.stateAnalyzing}'
+                  // Build35 (item A): while the newest baseline is
+                  // analysing, the subtitle gains the ~2-minute
+                  // hint line under its state line.
+                  subtitle: baselines.isNotEmpty && baselines.first.isAnalyzing
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${baselines.first.dateLabel} · ${s.stateAnalyzing}'),
+                            Text(s.analysisPendingHint,
+                                style: const TextStyle(
+                                    fontSize: 12, color: Colors.grey)),
+                          ],
+                        )
+                      : Text(baselines.isEmpty
+                          ? s.baselineNoneSub
+                          // Item A: a baseline that is still analysing -
+                          // or whose take never finished - is labelled
+                          // with its state, not with a QC verdict over
+                          // an empty wave summary.
                           : baselines.first.isUnfinished
                               ? '${baselines.first.dateLabel} · ${s.stateUnfinished}'
                               : '${baselines.first.dateLabel} · ${s.qcVerdict(qcLabel(s, baselines.first.qcCode))}'),
@@ -4899,8 +5177,28 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
   /// wave sidecar left the eye zoom latched "unavailable".
   int _playerReloadToken = 0;
 
+  /// Build35 (item A): the background-analysis subscription -
+  /// when this record's queued analysis lands while the page is
+  /// open, the page adopts the settled record and re-reads its
+  /// waveform (and, via the token, the player's sidecars).
+  StreamSubscription<AnalysisOutcome>? _analysisSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _analysisSub = AnalysisCoordinator.instance.completions.listen((o) {
+      if (o.stamp != _baseline.stamp || !mounted) return;
+      setState(() {
+        if (o.record != null) _baseline = o.record!;
+        _waveFuture = _loadWave();
+        _playerReloadToken++;
+      });
+    });
+  }
+
   @override
   void dispose() {
+    _analysisSub?.cancel();
     _link.dispose();
     super.dispose();
   }
@@ -4987,6 +5285,29 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
           FutureBuilder<(CaptureAnalysis?, WaveExtractInfo?)>(
             future: _waveFuture,
             builder: (context, snap) {
+              // Build35 (item A): a record whose background
+              // analysis is still running shows the analysing
+              // state here - never the "insufficient" card its
+              // not-yet-landed sidecar would otherwise produce.
+              if (baseline.isAnalyzing) {
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 10),
+                      Text(s.stateAnalyzing,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 6),
+                      Text(s.analysisPendingHint,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 13, color: Colors.grey)),
+                    ]),
+                  ),
+                );
+              }
               if (snap.connectionState != ConnectionState.done) {
                 return const SizedBox(height: 24);
               }
@@ -5053,8 +5374,29 @@ class _AttackDetailState extends State<AttackDetail> {
   /// inert.
   final ReplayLink _link = ReplayLink();
 
+  /// Build35 (item A): the background-analysis subscription -
+  /// when this record's queued analysis lands while the page is
+  /// open, the header chip's summary override, the waveform and
+  /// the player's sidecars all refresh in place.
+  StreamSubscription<AnalysisOutcome>? _analysisSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _analysisSub = AnalysisCoordinator.instance.completions.listen((o) {
+      if (o.stamp != widget.attack.stored?.stamp || !mounted) return;
+      setState(() {
+        if (o.record != null) _stored = o.record;
+        _summaryOverride = o.waveSummary ?? _summaryOverride;
+        _waveFuture = _loadWave();
+        _playerReloadToken++;
+      });
+    });
+  }
+
   @override
   void dispose() {
+    _analysisSub?.cancel();
     _link.dispose();
     super.dispose();
   }
@@ -5221,7 +5563,13 @@ class _AttackDetailState extends State<AttackDetail> {
           Wrap(spacing: 8, runSpacing: 6, children: [
             Chip(
               avatar: const Icon(Icons.verified, size: 18, color: Color(0xFF2E7D32)),
-              label: Text(triLabel(s, _triKeyNow)),
+              // Build35 (item A): a pending record's chip reads
+              // "analysing" - its empty wave summary would
+              // otherwise map to the insufficient-quality label
+              // while its analysis is still running.
+              label: Text((_stored?.isAnalyzing ?? false)
+                  ? s.stateAnalyzing
+                  : triLabel(s, _triKeyNow)),
             ),
             Chip(
               avatar: const Icon(Icons.person, size: 18),
@@ -5244,6 +5592,28 @@ class _AttackDetailState extends State<AttackDetail> {
             FutureBuilder<(CaptureAnalysis?, WaveExtractInfo?)>(
               future: _waveFuture,
               builder: (context, snap) {
+                // Build35 (item A): still analysing - the
+                // analysing card stands where the waveform will
+                // appear, not the "insufficient" reading.
+                if (_stored?.isAnalyzing ?? false) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(children: [
+                        const CircularProgressIndicator(),
+                        const SizedBox(height: 10),
+                        Text(s.stateAnalyzing,
+                            style: const TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 6),
+                        Text(s.analysisPendingHint,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 13, color: Colors.grey)),
+                      ]),
+                    ),
+                  );
+                }
                 if (snap.connectionState != ConnectionState.done) {
                   return const SizedBox(height: 24);
                 }

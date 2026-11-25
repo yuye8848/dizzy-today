@@ -424,6 +424,8 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "Analyse läuft",
+  "analysisPendingHint": "Der Bericht ist in etwa 2 Minuten fertig. Sie können diese Seite verlassen – der Fortschritt steht im Archiv.",
+  "savedAnalyzingTitle": "Gespeichert · Analyse läuft",
   "stateUnfinished": "Nicht abgeschlossen",
   "saveFailedTitle": "Speichern fehlgeschlagen",
   "saveFailedBody": "Diese Aufnahme konnte nicht im Archiv gespeichert werden. Das Video ist noch auf diesem Gerät – tippe auf „Erneut speichern“. Schlägt es weiter fehl, exportiere deine Aufzeichnungen von der Archivseite.",

@@ -424,6 +424,8 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "Analyse en cours",
+  "analysisPendingHint": "Le rapport sera prêt dans environ 2 minutes. Vous pouvez quitter cette page : la progression s'affiche dans l'archive.",
+  "savedAnalyzingTitle": "Enregistré · Analyse en cours",
   "stateUnfinished": "Non terminé",
   "saveFailedTitle": "Échec de l'enregistrement",
   "saveFailedBody": "Cet enregistrement n'a pas pu être écrit dans l'archive. La vidéo est toujours sur cet appareil : touchez « Réessayer ». Si l'échec persiste, exportez vos enregistrements depuis la page d'archive.",

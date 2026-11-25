@@ -572,6 +572,32 @@ Future<void> saveMetaTo(Directory dir, StoredAttack r) async {
       .writeAsString(jsonEncode(r.toJson()));
 }
 
+/// Read ONE record's meta by stamp (build35, item A). The
+/// background analysis finisher merges its done summary into
+/// the record as it stands when the pass finishes - a whole-
+/// store load would work too, but this is the honest primitive:
+/// null means the meta is not there (deleted mid-analysis, or
+/// never landed), which the finisher treats as "write nothing".
+Future<StoredAttack?> loadRecordByStamp(int stamp) async {
+  try {
+    final dir = await mediaProtoDir();
+    return await loadRecordFrom(dir, stamp);
+  } catch (_) {
+    return null;
+  }
+}
+
+Future<StoredAttack?> loadRecordFrom(Directory dir, int stamp) async {
+  try {
+    final f = File('${dir.path}/$stamp.meta.json');
+    if (!await f.exists()) return null;
+    final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+    return StoredAttack.fromJson(j);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// Delete one record's meta by stamp. This exists ONLY for the
 /// record page's retake path (build24 item F): a take the user
 /// explicitly discards must take its 'recording' draft with it.

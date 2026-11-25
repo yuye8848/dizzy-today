@@ -1053,6 +1053,13 @@ class SEn extends S {
   String get stateAnalyzing => 'Analysing';
 
   @override
+  String get analysisPendingHint =>
+      'The report will be ready in about 2 minutes. You can leave this page — progress is shown in the archive.';
+
+  @override
+  String get savedAnalyzingTitle => 'Saved · Analysing';
+
+  @override
   String get stateUnfinished => 'Unfinished';
 
   @override

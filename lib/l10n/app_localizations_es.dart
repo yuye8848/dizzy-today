@@ -1055,6 +1055,13 @@ class SEs extends S {
   String get stateAnalyzing => 'Analizando';
 
   @override
+  String get analysisPendingHint =>
+      'El informe estará listo en unos 2 minutos. Puede salir de esta página: el progreso se muestra en el archivo.';
+
+  @override
+  String get savedAnalyzingTitle => 'Guardado · Analizando';
+
+  @override
   String get stateUnfinished => 'Sin terminar';
 
   @override

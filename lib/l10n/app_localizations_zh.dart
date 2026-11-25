@@ -1009,6 +1009,12 @@ class SZh extends S {
   String get stateAnalyzing => '分析中';
 
   @override
+  String get analysisPendingHint => '报告约 2 分钟后生成，可先离开本页，进度可在档案里查看。';
+
+  @override
+  String get savedAnalyzingTitle => '已保存 · 分析进行中';
+
+  @override
   String get stateUnfinished => '未完成';
 
   @override
@@ -2117,6 +2123,12 @@ class SZhHant extends SZh {
 
   @override
   String get stateAnalyzing => '分析中';
+
+  @override
+  String get analysisPendingHint => '報告約 2 分鐘後產生，可先離開本頁，進度可在檔案裡查看。';
+
+  @override
+  String get savedAnalyzingTitle => '已儲存 · 分析進行中';
 
   @override
   String get stateUnfinished => '未完成';

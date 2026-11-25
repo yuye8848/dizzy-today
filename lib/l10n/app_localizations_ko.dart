@@ -1046,6 +1046,13 @@ class SKo extends S {
   String get stateAnalyzing => '분석 중';
 
   @override
+  String get analysisPendingHint =>
+      '보고서는 약 2분 후에 생성됩니다. 이 페이지를 떠나도 되며, 진행 상황은 보관함에서 확인할 수 있습니다.';
+
+  @override
+  String get savedAnalyzingTitle => '저장됨 · 분석 중';
+
+  @override
   String get stateUnfinished => '미완료';
 
   @override

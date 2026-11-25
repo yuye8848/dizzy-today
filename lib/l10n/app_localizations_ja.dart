@@ -1045,6 +1045,13 @@ class SJa extends S {
   String get stateAnalyzing => '分析中';
 
   @override
+  String get analysisPendingHint =>
+      'レポートは約2分後に生成されます。このページを離れてもかまいません。進捗はアーカイブで確認できます。';
+
+  @override
+  String get savedAnalyzingTitle => '保存済み・分析中';
+
+  @override
   String get stateUnfinished => '未完了';
 
   @override
