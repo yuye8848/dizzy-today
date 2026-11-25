@@ -5924,6 +5924,110 @@ Future<Uint8List?> _waveformPng(List<double> series) async {
   }
 }
 
+/// Key on the PDF preview's trend CHARTS area (build35, item D) -
+/// present only when the trend is non-sparse, so tests (and
+/// readers) can tell the charts apart from the counts-only block.
+const pdfPreviewTrendChartsKey = ValueKey('pdfPreviewTrendCharts');
+
+/// In-app bars for the preview's trend block (build35, item D):
+/// the same series the PDF paints with _paintBars - scale = the
+/// series maximum, zero values leave honest gaps, baseline drawn.
+class _TrendBars extends StatelessWidget {
+  final List<int> values;
+  const _TrendBars({required this.values});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 72,
+        child: CustomPaint(
+            painter: _TrendBarsPainter(values), size: Size.infinite),
+      );
+}
+
+class _TrendBarsPainter extends CustomPainter {
+  final List<int> values;
+  const _TrendBarsPainter(this.values);
+  @override
+  void paint(Canvas canvas, Size size) {
+    var maxV = 0;
+    for (final v in values) {
+      if (v > maxV) maxV = v;
+    }
+    final top = maxV <= 0 ? 1 : maxV;
+    const gap = 3.0;
+    final bw = (size.width - gap * (values.length - 1)) / values.length;
+    final axis = Paint()
+      ..color = const Color(0xFFB0BEC5)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+        Offset(0, size.height - 0.5), Offset(size.width, size.height - 0.5),
+        axis);
+    final bar = Paint()..color = const Color(0xFF3C5488);
+    for (var i = 0; i < values.length; i++) {
+      final v = values[i];
+      if (v <= 0) continue;
+      final h = (size.height - 1) * v / top;
+      canvas.drawRect(
+          Rect.fromLTWH(i * (bw + gap), size.height - h, bw, h), bar);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrendBarsPainter old) => old.values != values;
+}
+
+/// In-app DHI line for the preview's trend block (build35,
+/// item D): x = time within the window, y = the raw total on its
+/// fixed 0-100 scale - the same mapping the PDF's _paintDhiLine
+/// uses, never rescaled to the data.
+class _TrendDhiLine extends StatelessWidget {
+  final TrendData trend;
+  const _TrendDhiLine({required this.trend});
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        height: 56,
+        child: CustomPaint(
+            painter: _TrendDhiPainter(trend), size: Size.infinite),
+      );
+}
+
+class _TrendDhiPainter extends CustomPainter {
+  final TrendData trend;
+  const _TrendDhiPainter(this.trend);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final axis = Paint()
+      ..color = const Color(0xFFB0BEC5)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+        Offset(0, size.height - 0.5), Offset(size.width, size.height - 0.5),
+        axis);
+    final spanMs = trend.windowDays * 86400000.0;
+    final startMs = trend.windowStart.millisecondsSinceEpoch.toDouble();
+    Offset xy((DateTime, int) p) => Offset(
+          (p.$1.millisecondsSinceEpoch - startMs) / spanMs * size.width,
+          size.height - 1 - (p.$2 / 100) * (size.height - 2),
+        );
+    final pts = [for (final p in trend.dhiPoints) xy(p)];
+    if (pts.length < 2) return;
+    final line = Paint()
+      ..color = const Color(0xFF3C5488)
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    final path = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (final p in pts.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    canvas.drawPath(path, line);
+    final dot = Paint()..color = const Color(0xFF3C5488);
+    for (final p in pts) {
+      canvas.drawCircle(p, 2.2, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TrendDhiPainter old) => old.trend != trend;
+}
+
 class PdfPreview extends StatefulWidget {
   const PdfPreview({super.key});
   @override
@@ -6152,6 +6256,86 @@ class _PdfPreviewState extends State<PdfPreview> {
                     ),
                   ),
                 ),
+                // Build35 (item D): the trend block. Through
+                // build34 this preview rendered the overview and
+                // the waveform but NEVER the trend - while the
+                // PDF it previews carried the block all along
+                // (build27 item 3), so what the user checked on
+                // this page was not what the doctor received.
+                // Rendered here with the SAME TrendData the page
+                // hands to buildReportPdf and the SAME guards:
+                // hasContent -> title + summary line; !sparse ->
+                // the weekly / duration / DHI charts; no content
+                // -> no block at all.
+                if (trend != null && trend!.hasContent) ...[
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(s.repTrendTitle,
+                              style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 6),
+                          Text(
+                              _strings(s, d, locale).trendSummary(
+                                  trend!.attacks30,
+                                  trend!.attacks90,
+                                  trend!.dhiPoints.length),
+                              style: const TextStyle(fontSize: 15)),
+                          if (!trend!.sparse)
+                            Column(
+                              key: pdfPreviewTrendChartsKey,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 12),
+                                Text(s.repTrendFreq,
+                                    style: const TextStyle(
+                                        fontSize: 13, color: Colors.grey)),
+                                const SizedBox(height: 4),
+                                _TrendBars(values: trend!.weeklyCounts),
+                                if (trend!.durationKnown > 0) ...[
+                                  const SizedBox(height: 12),
+                                  Text(s.repTrendDur,
+                                      style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey)),
+                                  const SizedBox(height: 4),
+                                  _TrendBars(
+                                      values: trend!.durationBuckets),
+                                  const SizedBox(height: 2),
+                                  Row(children: [
+                                    for (final k in const [
+                                      'dur1',
+                                      'dur2',
+                                      'dur3',
+                                      'dur4'
+                                    ])
+                                      Expanded(
+                                        child: Text(durationLabel(s, k),
+                                            textAlign: TextAlign.center,
+                                            style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey)),
+                                      ),
+                                  ]),
+                                ],
+                                const SizedBox(height: 12),
+                                Text(s.repTrendDhi,
+                                    style: const TextStyle(
+                                        fontSize: 13, color: Colors.grey)),
+                                const SizedBox(height: 4),
+                                _TrendDhiLine(trend: trend!),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 if (repWave != null) ...[
                   const SizedBox(height: 12),
                   WaveCard(wave: repWave!),
