@@ -49,7 +49,10 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) {
     final c = _events[playerId]!;
+    var emitted = false;
     c.onListen = () {
+      if (emitted) return;
+      emitted = true;
       c.add(VideoEvent(
         eventType: VideoEventType.initialized,
         duration: clipDuration,
@@ -59,6 +62,12 @@ class FakeVideoPlayerPlatform extends VideoPlayerPlatform {
     };
     return c.stream;
   }
+
+  // video_player 2.14's VideoPlayer widget builds its surface
+  // through the platform's buildView - the interface's default
+  // throws UnimplementedError, so the fake must provide one.
+  @override
+  Widget buildView(int playerId) => const SizedBox.expand();
 
   @override
   Future<void> play(int playerId) async => calls.add('play:$playerId');

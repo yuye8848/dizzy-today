@@ -44,17 +44,24 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 import 'fake_video_platform.dart';
 
 /// Frames with a full, stable eye geometry (both eyes' iris +
-/// canthi), like a good real capture.
+/// canthi), like a good real capture. The canthi sit a little
+/// above / below the iris line, as on a real face - with every
+/// point at one identical y the median eye box is degenerate
+/// (zero height) and eyeRoiRect honestly returns null. The iris
+/// also jitters by a hair between frames: validFps de-duplicates
+/// bit-identical frames (the 2026-11-21 audit rule), so a
+/// perfectly static synthetic series would read as ONE counted
+/// frame and fps 0.
 List<FrameLandmarks> _eyeFrames(int n) => [
       for (var i = 0; i < n; i++)
         FrameLandmarks(
           tMs: i * 50,
-          irisL: const Pt(0.36, 0.42),
-          irisR: const Pt(0.64, 0.42),
-          canthusLi: const Pt(0.30, 0.42),
-          canthusLo: const Pt(0.42, 0.42),
-          canthusRi: const Pt(0.58, 0.42),
-          canthusRo: const Pt(0.70, 0.42),
+          irisL: Pt(0.36 + (i.isOdd ? 0.001 : 0.0), 0.42),
+          irisR: Pt(0.64 + (i.isOdd ? 0.001 : 0.0), 0.42),
+          canthusLi: const Pt(0.30, 0.405),
+          canthusLo: const Pt(0.42, 0.435),
+          canthusRi: const Pt(0.58, 0.435),
+          canthusRo: const Pt(0.70, 0.405),
         ),
     ];
 
@@ -134,14 +141,37 @@ void main() {
     });
 
     Future<void> pumpPlayer(WidgetTester tester, int token) async {
-      await tester.pumpWidget(wrap(VideoWithHeadPose(
-          path: videoFile.path, stamp: stamp, reloadToken: token)));
-      // Video init (fake platform) + the sidecar load are async;
-      // give both several frames to settle.
+      // Tall viewport: the player (portrait video at full width)
+      // plus the zoom tile below it must be BUILT - a ListView
+      // never builds children far below the fold, and the tile is
+      // what these tests assert on.
+      tester.view.physicalSize = const Size(800, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      // The player reads its sidecars from disk in initState
+      // (method channel + dart:io). Fake-zone pumps never deliver
+      // those completions in this harness - the widget must be
+      // pumped inside runAsync with real time for the chain to
+      // land (verified by a scratch bisect, 2026-11-25).
+      await tester.runAsync(() async {
+        await tester.pumpWidget(wrap(VideoWithHeadPose(
+            path: videoFile.path, stamp: stamp, reloadToken: token)));
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        await tester.pump();
+      });
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
     }
+
+    // File writes awaited directly in a testWidgets body deadlock
+    // in this harness (the fake zone only advances its event loop
+    // on pump); runAsync runs them on the real event loop. Pure
+    // dart:io only - no method channels inside.
+    Future<void> writeSidecar(WidgetTester tester, String contents) =>
+        tester.runAsync(() =>
+            File('${mediaDir.path}/$stamp.wave.json')
+                .writeAsString(contents));
 
     testWidgets(
         'opened while analysis is pending: zoom reads analysing, then '
@@ -163,8 +193,7 @@ void main() {
       // The background analysis lands the sidecar; the detail
       // page bumps the reload token.
       final sidecar = await computeSidecarJson();
-      await File('${mediaDir.path}/$stamp.wave.json')
-          .writeAsString(sidecar);
+      await writeSidecar(tester, sidecar);
       await pumpPlayer(tester, 1);
       expect(tester.widget<SwitchListTile>(tile).onChanged, isNotNull,
           reason: 'the crop must become available without reopening the page');
@@ -179,8 +208,7 @@ void main() {
           source: FrameSource.offlineFrames, captureQc: 'good');
       final j = waveSidecar(_bareFrames(40), a,
           mode: 'attack', extract: <String, dynamic>{'ok': true});
-      await File('${mediaDir.path}/$stamp.wave.json')
-          .writeAsString(jsonEncode(j));
+      await writeSidecar(tester, jsonEncode(j));
       await pumpPlayer(tester, 0);
       final tile = find.byType(SwitchListTile);
       expect(tester.widget<SwitchListTile>(tile).onChanged, isNull);
