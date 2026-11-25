@@ -19,6 +19,7 @@
 // and pin the summary line's numbers to a directly computed
 // computeTrend over the same fixture - the same-source contract.
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dizzy_today/l10n/app_localizations.dart';
@@ -74,6 +75,21 @@ void main() {
     }
   }
 
+  // PdfPreview loads the whole store from disk in initState
+  // (method channel + dart:io chains). Fake-zone pumps never
+  // deliver those completions in this harness, so the page is
+  // pumped inside runAsync with real time for the load to land,
+  // then settled in the fake zone (verified by a scratch bisect,
+  // 2026-11-25).
+  Future<void> pumpPreview(WidgetTester tester) async {
+    await tester.runAsync(() async {
+      await tester.pumpWidget(wrap());
+      await Future<void>.delayed(const Duration(milliseconds: 900));
+      await tester.pump();
+    });
+    await settle(tester);
+  }
+
   // The en summary format from app_en.arb, with the numbers a
   // direct computeTrend over the fixture produces.
   String expectedSummary(TrendData t) =>
@@ -101,12 +117,21 @@ void main() {
           total: 55,
           answers: const []),
     ];
+    // Seeding writes the store's files directly (the exact JSON
+    // saveMeta / saveDhiResult persist) inside runAsync: pure
+    // dart:io on the real event loop. Awaiting channel-backed
+    // saves in a testWidgets body deadlocks in this harness (the
+    // fake zone only advances on pump), and runAsync around a
+    // method-channel call never gets the mock's reply either -
+    // both failure modes were observed on the first build35 run.
     await tester.runAsync(() async {
       for (final a in attacks) {
-        await saveMeta(a);
+        await File('${docsDir.path}/media/proto/${a.stamp}.meta.json')
+            .writeAsString(jsonEncode(a.toJson()));
       }
-      for (final d in dhis) {
-        await saveDhiResult(d);
+      if (dhis.isNotEmpty) {
+        await File('${docsDir.path}/dhi_results.json').writeAsString(
+            jsonEncode([for (final d in dhis) d.toJson()]));
       }
     });
     final t = computeTrend(attacks: attacks, dhiHistory: dhis, now: now);
@@ -115,8 +140,7 @@ void main() {
     expect(t.attacks30, 3);
     expect(t.attacks90, 4);
 
-    await tester.pumpWidget(wrap());
-    await settle(tester);
+    await pumpPreview(tester);
     expect(find.text('Trend (last 90 days)'), findsOneWidget,
         reason: 'the preview must render the trend block the PDF carries');
     expect(find.text(expectedSummary(t)), findsOneWidget,
@@ -139,15 +163,15 @@ void main() {
     final now = DateTime.now();
     final attacks = [atk(now.subtract(const Duration(days: 2)))];
     await tester.runAsync(() async {
-      await saveMeta(attacks.single);
+      await File('${docsDir.path}/media/proto/${attacks.single.stamp}.meta.json')
+          .writeAsString(jsonEncode(attacks.single.toJson()));
     });
     final t =
         computeTrend(attacks: attacks, dhiHistory: const [], now: now);
     expect(t.hasContent, isTrue);
     expect(t.sparse, isTrue);
 
-    await tester.pumpWidget(wrap());
-    await settle(tester);
+    await pumpPreview(tester);
     expect(find.text('Trend (last 90 days)'), findsOneWidget);
     expect(find.text(expectedSummary(t)), findsOneWidget);
     expect(find.byKey(pdfPreviewTrendChartsKey), findsNothing,
@@ -158,8 +182,7 @@ void main() {
   });
 
   testWidgets('empty fixture: no trend block at all', (tester) async {
-    await tester.pumpWidget(wrap());
-    await settle(tester);
+    await pumpPreview(tester);
     expect(find.text('Trend (last 90 days)'), findsNothing);
     expect(find.byKey(pdfPreviewTrendChartsKey), findsNothing);
     await tester.pumpWidget(const SizedBox());
