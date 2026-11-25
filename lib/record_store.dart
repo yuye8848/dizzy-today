@@ -28,6 +28,13 @@ const _months = [
   'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
+/// How long a record may sit at analysis_state 'pending' before
+/// surfaces stop calling it "analysing" (build36). A background
+/// pass takes ~2 minutes; ten is five passes' worth of slack -
+/// beyond it, the honest reading is that the job died with the
+/// process, not that an analysis is under way.
+const Duration kStalePendingAfter = Duration(minutes: 10);
+
 class StoredAttack {
   final int stamp; // ms epoch at save time; media filename stem
   final DateTime startedAt;
@@ -116,6 +123,22 @@ class StoredAttack {
   /// sequence (page left, app killed). Visible in the archive as
   /// "unfinished" instead of leaving no trace at all (item F).
   bool get isUnfinished => analysisState == 'recording';
+
+  /// When the take landed as a saved record (recording start +
+  /// its length): the moment its analysis went 'pending'
+  /// (build36). The pending age is measured from here.
+  DateTime get landedAt => startedAt.add(Duration(seconds: recordedSeconds));
+
+  /// Pending far beyond any plausible pass, with the threshold
+  /// at [kStalePendingAfter] (build36): the background job died
+  /// with the process (app swiped away, process reclaimed) or
+  /// crashed, and no recovery scan has re-enqueued it yet. On
+  /// device 2026-11-25 a record sat at "analysing · ready in
+  /// about 2 minutes" for 29 minutes because nothing ever
+  /// resumed its job - surfaces must stop calling such a record
+  /// "analysing".
+  bool isStalePending(DateTime now) =>
+      isAnalyzing && now.difference(landedAt) > kStalePendingAfter;
 
   /// Tri-state key consumed by triLabel(): suspected | noneSeen |
   /// insufficientQuality. Driven by the gated display verdict stored

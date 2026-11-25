@@ -35,9 +35,16 @@
 //    deleted record is never resurrected by its own analysis.
 //
 // If the app is killed mid-pass the record simply stays
-// 'pending' with its video intact; the detail pages' existing
-// re-analysis entry completes it on a later visit (the
-// coordinator holds no state across launches by design).
+// 'pending' with its video intact. Through build35 the only
+// resume was the detail pages' manual re-analysis entry - and
+// on device 2026-11-25 a record whose job died with the
+// process sat at "analysing" for 29 minutes, because nothing
+// ever looked for it again. Build36 closes that hole with
+// [recoverPendingAnalyses]: app start, archive entry and
+// detail entry all scan the store and re-enqueue every
+// still-pending record that has a video, through this same
+// serial queue (the coordinator still holds no state across
+// launches - the STORE is the queue's memory).
 
 import 'dart:async';
 import 'dart:convert';
@@ -225,7 +232,7 @@ class AnalysisCoordinator {
   AnalysisJobBody? body;
 
   final List<(AnalysisJobSpec, Completer<AnalysisOutcome>)> _queue = [];
-  final Set<int> _activeStamps = {};
+  final Map<int, Future<AnalysisOutcome>> _activeJobs = {};
   final StreamController<AnalysisOutcome> _completions =
       StreamController<AnalysisOutcome>.broadcast();
   final Map<int, AnalysisOutcome> _recentOutcomes = {};
@@ -248,13 +255,20 @@ class AnalysisCoordinator {
   /// as "analysing", and the state in which the detail pages'
   /// re-analysis entry stands down (no double pass on one
   /// record).
-  bool isActive(int stamp) => _activeStamps.contains(stamp);
+  bool isActive(int stamp) => _activeJobs.containsKey(stamp);
 
   /// Enqueue one stopped take's analysis. The returned future
   /// completes with the job's outcome when ITS turn finishes.
+  /// Enqueueing a stamp that is already queued or running is a
+  /// no-op returning the live job's future (build36): the
+  /// recovery scans race each other (app start vs archive
+  /// entry) and must never put two passes over one record on
+  /// the queue.
   Future<AnalysisOutcome> enqueue(AnalysisJobSpec spec) {
+    final existing = _activeJobs[spec.stamp];
+    if (existing != null) return existing;
     final completer = Completer<AnalysisOutcome>();
-    _activeStamps.add(spec.stamp);
+    _activeJobs[spec.stamp] = completer.future;
     _queue.add((spec, completer));
     unawaited(_pump());
     return completer.future;
@@ -280,7 +294,7 @@ class AnalysisCoordinator {
               analysis: null,
               saved: false);
         }
-        _activeStamps.remove(spec.stamp);
+        _activeJobs.remove(spec.stamp);
         _recentOutcomes[spec.stamp] = outcome;
         if (_recentOutcomes.length > 16) {
           _recentOutcomes.remove(_recentOutcomes.keys.first);
@@ -292,4 +306,117 @@ class AnalysisCoordinator {
       _running = false;
     }
   }
+}
+
+/// The [AnalysisJobSpec] for a record that already landed
+/// (build36): the recovery scan's construction path - the same
+/// spec shape the stop path builds, minus the live state that
+/// no longer exists. Route A over the saved video is
+/// authoritative in the job body, so the live frame list is
+/// empty; the recorder stats are preserved from the record's
+/// existing wave sidecar when one was written (the manual
+/// re-analysis path's rule: a fresh pass must not erase the
+/// stats that describe the recording), and the capture QC is
+/// the record's own stored code.
+Future<AnalysisJobSpec> analysisSpecForStoredRecord(StoredAttack rec) async {
+  Map<String, dynamic>? recorderStats;
+  try {
+    final dir = await mediaProtoDir();
+    final f = File('${dir.path}/${rec.stamp}.wave.json');
+    if (await f.exists()) {
+      final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      final r = j['recorder'];
+      if (r is Map) recorderStats = r.cast<String, dynamic>();
+    }
+  } catch (_) {}
+  return AnalysisJobSpec(
+    stamp: rec.stamp,
+    mode: rec.mode,
+    videoPath: rec.videoPath,
+    liveFrames: const [],
+    liveStats: recorderStats,
+    captureQc: rec.qcCode,
+  );
+}
+
+/// Build36: resume every analysis that never ran. Scans the
+/// store for records still at analysis_state 'pending' whose
+/// video file exists and enqueues each on the serial queue -
+/// called at app start and on entering the archive list and
+/// the record detail pages, so a job that died with the
+/// process (app swiped away, process reclaimed, a crashed job
+/// body) is picked up again instead of leaving its record at
+/// "analysing" forever. Records without a video keep their
+/// existing unfinished-placeholder semantics and are NOT
+/// enqueued (there is nothing to analyse); 'recording' drafts
+/// are not pending and are likewise left alone. A record whose
+/// stamp is already queued or running is skipped - and the
+/// coordinator dedupes regardless - so racing scans can never
+/// double-enqueue. Returns the stamps this call enqueued.
+Future<List<int>> recoverPendingAnalyses({
+  AnalysisCoordinator? coordinator,
+  Future<List<StoredAttack>> Function()? loadRecords,
+  bool Function(String path)? videoPresent,
+}) async {
+  final coord = coordinator ?? AnalysisCoordinator.instance;
+  final List<StoredAttack> records;
+  if (loadRecords != null) {
+    records = await loadRecords();
+  } else {
+    records = [...await loadAttacks(), ...await loadBaselines()];
+  }
+  bool present(String p) {
+    if (videoPresent != null) return videoPresent(p);
+    try {
+      return File(p).existsSync();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  final enqueued = <int>[];
+  for (final rec in records) {
+    if (!rec.isAnalyzing) continue;
+    final path = rec.videoPath;
+    if (path == null || !present(path)) continue;
+    if (coord.isActive(rec.stamp)) continue;
+    final spec = await analysisSpecForStoredRecord(rec);
+    // Re-check after the await: a scan racing this one (app
+    // start vs archive entry) may have enqueued the record
+    // meanwhile. The coordinator would dedupe the call anyway;
+    // this keeps the returned list truthful.
+    if (coord.isActive(rec.stamp)) continue;
+    coord.enqueue(spec);
+    enqueued.add(rec.stamp);
+  }
+  return enqueued;
+}
+
+/// What a surface may honestly say about a 'pending' record
+/// (build36).
+enum PendingDisplay {
+  /// A job for the record is queued or running: "analysing"
+  /// plus the ~2-minute hint - the only state in which the
+  /// hint is a true statement.
+  active,
+
+  /// No job is running yet (a recovery scan is about to pick
+  /// the record up): "analysing" WITHOUT the hint - no pass is
+  /// under way to promise a time from.
+  waiting,
+
+  /// Pending far beyond any plausible pass with no job
+  /// running: the job died with the process. The honest label
+  /// is "analysis incomplete"; the manual re-analysis entry is
+  /// the way forward.
+  incomplete,
+}
+
+/// The display state of a pending record, pure so the detail
+/// pages' wording switch is unit-testable.
+PendingDisplay pendingDisplayFor(StoredAttack rec,
+    {required bool jobActive, required DateTime now}) {
+  if (jobActive) return PendingDisplay.active;
+  if (rec.isStalePending(now)) return PendingDisplay.incomplete;
+  return PendingDisplay.waiting;
 }
