@@ -151,6 +151,29 @@ Future<T> readDisk<T>(WidgetTester tester, Future<T> Function() fn) async {
   return out;
 }
 
+/// Build35 (item A): the analysis no longer finishes inside the
+/// stop call - the record lands 'pending' and the serial
+/// background job flips it to 'done' when its disk chain lands.
+/// Poll the disk (real-async reads between fake pumps) until
+/// every loaded record reads 'done'; the assertions that follow
+/// keep their build24 strength, they just wait for the new
+/// contract's completion event instead of the old inline one.
+Future<void> settleUntilDone(
+    WidgetTester tester, Future<List<StoredAttack>> Function() load,
+    {int tries = 200, String what = 'background analysis done'}) async {
+  for (var i = 0; i < tries; i++) {
+    final rows = await readDisk(tester, load);
+    if (rows.isNotEmpty &&
+        rows.every((r) => r.analysisState == 'done')) {
+      return;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester
+        .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+  }
+  fail('settleUntilDone timed out waiting for: $what');
+}
+
 /// Phone-shaped logical surface (360x800, like the layout audit).
 void phoneView(WidgetTester tester) {
   tester.view.physicalSize = const Size(1080, 2400);
@@ -183,6 +206,16 @@ void main() {
         .setMockMethodCallHandler(
             const MethodChannel('plugins.flutter.io/path_provider'),
             (call) async => docsDir.path);
+    // RecordPage.dispose closes the ML Kit face detector; with no
+    // plugin on the other end that surfaces as an unhandled
+    // MissingPluginException that can land in a LATER test.
+    // Answer it with null (the build25 harness carries the same
+    // mock for the same reason; production also guards the close
+    // since build35).
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+            const MethodChannel('google_mlkit_face_detector'),
+            (call) async => null);
     // Build34: the stop path now lets an in-flight start
     // settle before judging the take (_settleStartThenStop),
     // which moves the start sequence's sensor subscription
@@ -211,6 +244,8 @@ void main() {
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'), null);
+    messenger.setMockMethodCallHandler(
+        const MethodChannel('google_mlkit_face_detector'), null);
     messenger.setMockMethodCallHandler(
         const MethodChannel('dev.fluttercommunity.plus/sensors/method'), null);
     for (final name in [
@@ -259,6 +294,11 @@ void main() {
     await settleUntil(tester, () => find.text('基线已保存').evaluate().isNotEmpty,
         what: 'baseline done page (saved)');
     expect(find.text('去档案查看'), findsOneWidget);
+    // Build35: the done page opens in its analysing state; the
+    // background job flips the disk record to 'done' on its own
+    // schedule - wait for that flip before reading the disk.
+    await settleUntilDone(tester, () => loadBaselinesFrom(mediaDir),
+        what: 'baseline background job');
     final baselines = await readDisk(tester, () => loadBaselinesFrom(mediaDir));
     expect(baselines, hasLength(1));
     expect(baselines.single.mode, 'baseline');
@@ -272,11 +312,14 @@ void main() {
     await driveRecording(tester, baseline: false);
     await settleUntil(tester, () => find.text('存入档案').evaluate().isNotEmpty,
         what: 'backfill page');
-    // The record is already indexed (pending->done at stop) before
-    // the backfill save, and in the ATTACK loader only.
+    // The record is already indexed before the backfill save, and
+    // in the ATTACK loader only. Its analysis state is NOT pinned
+    // here: since build35 the backfill page opens while the
+    // background analysis is still running ('pending'), and the
+    // job's disk merge - not the backfill draft - is what settles
+    // it to 'done' (asserted after the save below).
     var attacks = await readDisk(tester, () => loadAttacksFrom(mediaDir));
     expect(attacks, hasLength(1));
-    expect(attacks.single.analysisState, 'done');
     expect(await readDisk(tester, () => loadBaselinesFrom(mediaDir)), isEmpty);
     await tester.tap(find.text('存入档案'));
     await settleUntil(tester, () => find.text('已保存到档案').evaluate().isNotEmpty,
@@ -286,8 +329,14 @@ void main() {
     await tester.scrollUntilVisible(find.text('去档案查看'), 300,
         scrollable: find.byType(Scrollable).first);
     expect(find.text('去档案查看'), findsOneWidget);
+    // The backfill save must not clobber the background job's
+    // done summary, nor the job the backfill fields: once the job
+    // lands, the record is done AND still the backfilled one.
+    await settleUntilDone(tester, () => loadAttacksFrom(mediaDir),
+        what: 'attack background job after backfill save');
     attacks = await readDisk(tester, () => loadAttacksFrom(mediaDir));
     expect(attacks, hasLength(1));
+    expect(attacks.single.analysisState, 'done');
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   testWidgets(
@@ -318,6 +367,10 @@ void main() {
     await tester.tap(find.text('重试保存'));
     await settleUntil(tester, () => find.text('基线已保存').evaluate().isNotEmpty,
         what: 'saved page after retry');
+    // Build35: the retried take's analysis runs in the background
+    // like any other - wait for its flip before reading the disk.
+    await settleUntilDone(tester, () => loadBaselinesFrom(mediaDir),
+        what: 'retried take background job');
     final baselines = await readDisk(tester, () => loadBaselinesFrom(mediaDir));
     expect(baselines, hasLength(1));
     expect(baselines.single.analysisState, 'done');

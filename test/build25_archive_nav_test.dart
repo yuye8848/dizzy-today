@@ -233,6 +233,14 @@ void main() {
   testWidgets('build25 attack: 去档案查看 lands on archive tab, shell alive',
       (tester) async {
     await driveToDonePage(tester, baseline: false);
+    // Build35: the SavedPage's analysing card makes the page a
+    // few pixels taller - after driveToDonePage's scroll the
+    // button's centre can sit just below the fold (observed
+    // 807.5 in an 800-high viewport), where a tap cannot hit it.
+    // Scroll it fully into view first, as a user's extra flick
+    // would.
+    await tester.ensureVisible(find.text('去档案查看'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('去档案查看'));
     await settleUntil(
         tester,
