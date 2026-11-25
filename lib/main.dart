@@ -4329,7 +4329,20 @@ class WaveCard extends StatelessWidget {
   /// exactly as before.
   final ValueChanged<double>? onSeekFraction;
 
-  const WaveCard({super.key, required this.wave, this.extract, this.onSeekFraction});
+  /// Build36 (item E): a y range imposed from outside, for the
+  /// baseline-comparison pair - both cards then render on ONE
+  /// scale (report.dart's sharedWaveRange over the two series),
+  /// the same discipline the PDF comparison has had since
+  /// build27. Null everywhere else: the card scales to its own
+  /// series, exactly as before.
+  final (double, double)? sharedRange;
+
+  const WaveCard(
+      {super.key,
+      required this.wave,
+      this.extract,
+      this.onSeekFraction,
+      this.sharedRange});
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
@@ -4368,7 +4381,7 @@ class WaveCard extends StatelessWidget {
               height: 110,
               child: onSeekFraction == null
                   ? CustomPaint(
-                      painter: _WavePainter(wave.seriesH),
+                      painter: _WavePainter(wave.seriesH, range: sharedRange),
                       size: Size.infinite,
                     )
                   : LayoutBuilder(
@@ -4378,7 +4391,7 @@ class WaveCard extends StatelessWidget {
                                 ? d.localPosition.dx / cons.maxWidth
                                 : 0),
                         child: CustomPaint(
-                          painter: _WavePainter(wave.seriesH),
+                          painter: _WavePainter(wave.seriesH, range: sharedRange),
                           size: Size.infinite,
                         ),
                       ),
@@ -4839,9 +4852,33 @@ class _ReanalyzeSectionState extends State<ReanalyzeSection> {
   }
 }
 
+/// The y range a waveform painter actually uses (build36,
+/// item E): an imposed shared range wins verbatim - that is
+/// what makes two compared cards one scale - otherwise the
+/// series' own min/max, with the long-standing flat-band
+/// expansion so a near-flat trace still draws mid-frame.
+(double, double) wavePainterRange(
+    List<double> pts, (double, double)? shared) {
+  if (shared != null) return shared;
+  double lo = pts.first, hi = pts.first;
+  for (final v in pts) {
+    if (v < lo) lo = v;
+    if (v > hi) hi = v;
+  }
+  if (hi - lo < 0.02) {
+    hi += 0.01;
+    lo -= 0.01;
+  }
+  return (lo, hi);
+}
+
 class _WavePainter extends CustomPainter {
   final List<double> series;
-  _WavePainter(this.series);
+
+  /// Build36 (item E): the comparison pair's shared range, or
+  /// null for the card's own autoscale.
+  final (double, double)? range;
+  _WavePainter(this.series, {this.range});
   @override
   void paint(Canvas canvas, Size size) {
     final bg = Paint()..color = const Color(0xFFF4F6FA);
@@ -4853,15 +4890,7 @@ class _WavePainter extends CustomPainter {
       final stride = (pts.length / 600).ceil();
       pts = [for (int i = 0; i < series.length; i += stride) series[i]];
     }
-    double lo = pts.first, hi = pts.first;
-    for (final v in pts) {
-      if (v < lo) lo = v;
-      if (v > hi) hi = v;
-    }
-    if (hi - lo < 0.02) {
-      hi += 0.01;
-      lo -= 0.01;
-    }
+    final (lo, hi) = wavePainterRange(pts, range);
     final midY = size.height / 2;
     final zero = Paint()
       ..color = const Color(0xFFB0BEC5)
@@ -4885,7 +4914,8 @@ class _WavePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_WavePainter old) => old.series != series;
+  bool shouldRepaint(_WavePainter old) =>
+      old.series != series || old.range != range;
 }
 
 /// In-app playback for a recording's real video file. Through
@@ -5677,10 +5707,52 @@ class _AttackDetailState extends State<AttackDetail> {
     super.dispose();
   }
 
-  late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture = _loadWave();
+  late Future<(CaptureAnalysis?, WaveExtractInfo?)> _waveFuture =
+      _loadWaveTracked();
   late final Future<(List<double>, double, double)?> _gyroFuture = _loadGyro();
   late final Future<(CaptureAnalysis, StoredAttack, WaveExtractInfo?)?>
-      _baselineFuture = _loadBaselineWave();
+      _baselineFuture = _loadBaselineWaveTracked();
+
+  // Build36 (item E): the two analyses behind the comparison
+  // pair, cached as their futures land so the pair's ONE
+  // shared y range can be computed the moment both exist (the
+  // futures complete independently; whichever lands second
+  // triggers the rebuild that puts both cards on the shared
+  // scale).
+  CaptureAnalysis? _attackWaveCache;
+  CaptureAnalysis? _baselineWaveCache;
+
+  Future<(CaptureAnalysis?, WaveExtractInfo?)> _loadWaveTracked() {
+    final f = _loadWave();
+    f.then((v) {
+      final w = v.$1;
+      if (mounted && w != null) setState(() => _attackWaveCache = w);
+    });
+    return f;
+  }
+
+  Future<(CaptureAnalysis, StoredAttack, WaveExtractInfo?)?>
+      _loadBaselineWaveTracked() {
+    final f = _loadBaselineWave();
+    f.then((v) {
+      if (mounted && v != null) {
+        setState(() => _baselineWaveCache = v.$1);
+      }
+    });
+    return f;
+  }
+
+  /// The comparison pair's single y range: report.dart's
+  /// sharedWaveRange over BOTH series (deep baseline spike
+  /// included - the range comes from the data, never clipped
+  /// for looks). Null until both analyses have landed; the
+  /// cards then fall back to their own scale rather than
+  /// pretending to compare.
+  (double, double)? get _compareRange {
+    final a = _attackWaveCache, b = _baselineWaveCache;
+    if (a == null || b == null) return null;
+    return sharedWaveRange(a.seriesH, b.seriesH);
+  }
 
   // After a re-analysis the stored meta carries a new wave
   // summary; the header chip reads this override until the page
@@ -5943,7 +6015,11 @@ class _AttackDetailState extends State<AttackDetail> {
                 return WaveCard(
                     wave: w,
                     extract: snap.data?.$2,
-                    onSeekFraction: _link.seekToFraction);
+                    onSeekFraction: _link.seekToFraction,
+                    // Build36 (item E): with the comparison open,
+                    // this card renders on the pair's shared
+                    // range; closed, its own scale as before.
+                    sharedRange: compare ? _compareRange : null);
               },
             ),
             const SizedBox(height: 10),
@@ -5954,7 +6030,7 @@ class _AttackDetailState extends State<AttackDetail> {
               record: attack.stored!,
               onDone: (summary) => setState(() {
                 _summaryOverride = summary;
-                _waveFuture = _loadWave();
+                _waveFuture = _loadWaveTracked();
                 _playerReloadToken++;
               }),
             ),
@@ -5985,7 +6061,13 @@ class _AttackDetailState extends State<AttackDetail> {
                           style: const TextStyle(
                               fontSize: 14, color: Colors.black54)),
                       const SizedBox(height: 4),
-                      WaveCard(wave: bw, extract: data.$3),
+                      // Build36 (item E): the baseline card
+                      // renders on the SAME range as the attack
+                      // card above - one scale for the pair.
+                      WaveCard(
+                          wave: bw,
+                          extract: data.$3,
+                          sharedRange: _compareRange),
                     ],
                   ],
                 );
