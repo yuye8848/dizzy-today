@@ -4892,6 +4892,13 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
   /// Waveform-tap seek channel to this page's player (build27).
   final ReplayLink _link = ReplayLink();
 
+  /// Build35 (item B): bumped whenever this record's sidecars may
+  /// have changed (a re-analysis finishing here; the background
+  /// analysis completing, item A) so the player re-reads them -
+  /// through build34 its read was one-shot and a late-landing
+  /// wave sidecar left the eye zoom latched "unavailable".
+  int _playerReloadToken = 0;
+
   @override
   void dispose() {
     _link.dispose();
@@ -4963,7 +4970,10 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
         padding: const EdgeInsets.all(16),
         children: [
           VideoWithHeadPose(
-              path: baseline.videoPath, stamp: baseline.stamp, link: _link),
+              path: baseline.videoPath,
+              stamp: baseline.stamp,
+              link: _link,
+              reloadToken: _playerReloadToken),
           const SizedBox(height: 12),
           Text(
             '${baseline.dateLabel} · ${s.qcVerdict(qcLabel(s, baseline.qcCode))}',
@@ -5000,7 +5010,10 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
           // under build16 can be completed from here.
           ReanalyzeSection(
             record: baseline,
-            onDone: (_) => setState(() => _waveFuture = _loadWave()),
+            onDone: (_) => setState(() {
+              _waveFuture = _loadWave();
+              _playerReloadToken++;
+            }),
           ),
           const SizedBox(height: 10),
           // Re-record entry (build20): the only route back into a
@@ -5055,6 +5068,11 @@ class _AttackDetailState extends State<AttackDetail> {
   // summary; the header chip reads this override until the page
   // is rebuilt from the archive.
   Map<String, dynamic>? _summaryOverride;
+
+  /// Build35 (item B): bumped whenever this record's sidecars may
+  /// have changed (a re-analysis finishing here; the background
+  /// analysis completing, item A) so the player re-reads them.
+  int _playerReloadToken = 0;
 
   String get _triKeyNow {
     final st = widget.attack.stored;
@@ -5188,7 +5206,8 @@ class _AttackDetailState extends State<AttackDetail> {
           VideoWithHeadPose(
               path: attack.stored?.videoPath,
               stamp: attack.stored?.stamp,
-              link: _link),
+              link: _link,
+              reloadToken: _playerReloadToken),
           if (attack.stored == null) ...[
             const SizedBox(height: 8),
             // The demo banner must survive INTO the detail page
@@ -5253,6 +5272,7 @@ class _AttackDetailState extends State<AttackDetail> {
               onDone: (summary) => setState(() {
                 _summaryOverride = summary;
                 _waveFuture = _loadWave();
+                _playerReloadToken++;
               }),
             ),
             // Baseline comparison for REAL records (spec item 13):

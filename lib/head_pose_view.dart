@@ -20,10 +20,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import 'head_pose.dart';
-import 'iris_capture.dart';
 import 'l10n/app_localizations.dart';
 import 'record_store.dart';
 import 'replay.dart';
@@ -197,12 +197,33 @@ String headPoseLabel(S s, HeadPoseFrame f) {
 /// pure function of the video position, so slow motion, stepping
 /// and waveform-tap seeks (which arrive through [link]) all stay
 /// in sync by construction.
+/// Widget keys for the fullscreen player (build35, item C) - the
+/// widget tests assert on these, and they keep the entry / page /
+/// exit trio unambiguous on screen.
+const fullscreenButtonKey = ValueKey('videoFullscreenButton');
+const fullscreenPageKey = ValueKey('videoFullscreenPage');
+const fullscreenExitKey = ValueKey('videoFullscreenExit');
+
 class VideoWithHeadPose extends StatefulWidget {
   final String? path;
   final int? stamp; // media filename stem; null for demo records
   final ReplayLink? link; // waveform-tap seek channel (build27)
+
+  /// Build35 (item B): bumped by the owning detail page whenever
+  /// the record's sidecars may have changed under this player -
+  /// a re-analysis finishing, or (build35 item A) the background
+  /// analysis completing while the page is open. The player
+  /// re-reads its sidecars on a change; through build34 the load
+  /// was one-shot at init, so a sidecar that landed after the
+  /// page opened left the eye zoom latched "unavailable" for the
+  /// life of the page.
+  final int reloadToken;
   const VideoWithHeadPose(
-      {super.key, required this.path, required this.stamp, this.link});
+      {super.key,
+      required this.path,
+      required this.stamp,
+      this.link,
+      this.reloadToken = 0});
   @override
   State<VideoWithHeadPose> createState() => _VideoWithHeadPoseState();
 }
@@ -218,6 +239,17 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
   double? _fps; // the record's analysis fps (sidecar), for stepping
   RoiRect? _roi; // fixed eye-area crop (build27 item 2)
   bool _roiDone = false;
+  // Build35 (item B): the wave sidecar was ABSENT at the last
+  // read - the record's analysis has not landed yet (the record
+  // is openable from the archive while its analysis is still
+  // pending: the meta and gyro sidecar land at stop, the wave
+  // sidecar only when the analysis completes). Absent is NOT
+  // "no landmarks stored": the zoom tile then reads "analysing"
+  // and a later reload (reloadToken) re-reads. A sidecar that IS
+  // present but carries no eye points keeps the honest
+  // roiUnavailable reading.
+  bool _roiPending = false;
+  int _loadGen = 0; // supersedes in-flight sidecar loads
   bool _zoom = false;
 
   @override
@@ -299,7 +331,24 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
     if (mounted) setState(() {});
   }
 
+  @override
+  void didUpdateWidget(VideoWithHeadPose old) {
+    super.didUpdateWidget(old);
+    // Build35 (item B): the owning detail page bumps the token
+    // when this record's analysis lands (a re-analysis finishing,
+    // or the background analysis completing under the open page).
+    // Re-run the sidecar load so the eye zoom can become
+    // available instead of staying latched on the pending-era
+    // read.
+    if (old.reloadToken != widget.reloadToken && widget.stamp != null) {
+      _roiDone = false;
+      _poseDone = false;
+      _loadPose();
+    }
+  }
+
   Future<void> _loadPose() async {
+    final gen = ++_loadGen;
     final stamp = widget.stamp;
     if (stamp == null) {
       _poseDone = true;
@@ -323,20 +372,25 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
       final wf = File('${dir.path}/$stamp.wave.json');
       if (await wf.exists()) {
         final wj = jsonDecode(await wf.readAsString()) as Map<String, dynamic>;
-        final fps = (wj['fps'] as num?)?.toDouble();
-        if (fps != null && fps > 0) _fps = fps;
-        final series = wj['series'];
-        if (series is List) {
-          final frames = [
-            for (final e in series)
-              if (e is Map<String, dynamic>) frameFromJson(e)
-          ];
-          _roi = eyeRoiRect(frames);
-        }
+        // One shared reading of the sidecar (build35, item B):
+        // fps + median eye crop from the stored series.
+        final reading = roiFromWaveSidecar(wj);
+        if (reading.fps != null) _fps = reading.fps;
+        _roi = reading.roi;
+        _roiPending = false;
+      } else {
+        // No wave sidecar yet: the record's analysis has not
+        // landed (its meta and gyro sidecar land at stop, the
+        // wave sidecar only when the analysis completes). That
+        // is "analysing", NOT "no eye landmarks stored" - the
+        // distinction the build34 device evidence turned on
+        // (build35, item B).
+        _roiPending = true;
       }
     } catch (_) {
       // A broken sidecar means no replay area, not a broken page.
     }
+    if (gen != _loadGen) return; // a newer load superseded this one
     _roiDone = true;
     if (mounted) {
       setState(() => _poseDone = true);
@@ -477,11 +531,16 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
         // sidecar has been read; a record without stored eye
         // landmarks gets the switch DISABLED with the reason as
         // its subtitle - never a zoom onto an invented region.
+        // A record whose wave sidecar has not landed yet (its
+        // analysis is still pending) reads "analysing" instead -
+        // absent is not landmark-less (build35, item B).
         if (widget.stamp != null && _roiDone)
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(s.roiZoom),
-            subtitle: roi == null ? Text(s.roiUnavailable) : null,
+            subtitle: roi == null
+                ? Text(_roiPending ? s.stateAnalyzing : s.roiUnavailable)
+                : null,
             value: zooming,
             onChanged: roi == null
                 ? null

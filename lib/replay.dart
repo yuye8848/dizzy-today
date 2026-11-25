@@ -11,6 +11,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import 'iris_capture.dart';
 import 'iris_waveform.dart';
 
 /// One frame-step at the record's own analysis frame rate (the
@@ -261,4 +262,29 @@ RoiRect? eyeRoiRect(List<FrameLandmarks> frames,
   if (nl + nw > 1) nl = 1 - nw;
   if (nt + nh > 1) nt = 1 - nh;
   return (left: nl, top: nt, width: nw, height: nh);
+}
+
+/// The replay-relevant reading of one record's decoded .wave.json
+/// sidecar (build35, item B): the analysis frame rate and the eye
+/// crop, derived from the stored frame series exactly as the
+/// detail player does. [hasSeries] separates "the sidecar carries
+/// a frame series" from "the sidecar is not there / carries none"
+/// - the caller (the player's loader) tracks separately whether
+/// the FILE existed at all, because a record whose analysis is
+/// still pending has no sidecar yet and must not be reported as
+/// "no eye landmarks stored" (device evidence 2026-11-25: a
+/// camerax-chain attack record whose sidecar holds all 616 frames
+/// with full eye points was latched as landmark-less by a player
+/// that had read the directory before the sidecar landed).
+({double? fps, RoiRect? roi, bool hasSeries}) roiFromWaveSidecar(
+    Map<String, dynamic> j) {
+  final rawFps = (j['fps'] as num?)?.toDouble();
+  final fps = (rawFps != null && rawFps > 0) ? rawFps : null;
+  final series = j['series'];
+  if (series is! List) return (fps: fps, roi: null, hasSeries: false);
+  final frames = [
+    for (final e in series)
+      if (e is Map<String, dynamic>) frameFromJson(e)
+  ];
+  return (fps: fps, roi: eyeRoiRect(frames), hasSeries: true);
 }
