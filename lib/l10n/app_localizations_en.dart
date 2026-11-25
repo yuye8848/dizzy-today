@@ -443,6 +443,11 @@ class SEn extends S {
       'Analysis sidecars and stores only - no videos';
 
   @override
+  String exportMissingSidecars(int count) {
+    return 'Note: $count record file(s) were missing on the device and are not included in this export.';
+  }
+
+  @override
   String get cuePreviewSub => 'Tap any row to hear the built-in prompt sound.';
 
   @override

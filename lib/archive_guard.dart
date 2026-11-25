@@ -19,6 +19,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'build_info.dart';
@@ -287,5 +288,146 @@ Future<List<File>> collectDiagnosticFiles() async {
         docsDir: await appDocsDir(), mediaDir: await mediaProtoDir());
   } catch (_) {
     return const [];
+  }
+}
+
+/// The outcome of packing one diagnostic bundle (build36,
+/// item F): the zip on disk plus the reconciliation ledger -
+/// how many records the store holds, how many sidecars those
+/// records should have, and which expected sidecars were NOT
+/// on disk to pack. The counts travel with the share (the
+/// caller prints the missing count in the share text), so a
+/// gap in the evidence is reported, never silent.
+class DiagnosticBundleResult {
+  final File file;
+  final int recordCount;
+  final int expectedSidecars;
+  final int packedFiles;
+  final List<String> missingSidecars;
+  const DiagnosticBundleResult({
+    required this.file,
+    required this.recordCount,
+    required this.expectedSidecars,
+    required this.packedFiles,
+    required this.missingSidecars,
+  });
+
+  int get missingCount => missingSidecars.length;
+  int get packedSidecars => expectedSidecars - missingCount;
+}
+
+/// The sidecars one landed record is expected to have in the
+/// diagnostic set: its meta (the record itself), its gyro
+/// sidecar (carries qc_diag) and its wave sidecar. A record
+/// whose analysis never landed legitimately lacks the wave
+/// file - it still counts here, deliberately: this is a
+/// diagnostic export, and an absent wave sidecar is itself
+/// evidence the reader should see counted and named (in the
+/// bundle's manifest), not a gap smoothed over.
+const List<String> diagnosticSidecarExtensions = [
+  '.meta.json',
+  '.gyro.json',
+  '.wave.json',
+];
+
+String _bundleStamp(DateTime t) {
+  String p(int v, [int w = 2]) => v.toString().padLeft(w, '0');
+  return '${t.year}${p(t.month)}${p(t.day)}-${p(t.hour)}${p(t.minute)}${p(t.second)}';
+}
+
+/// Build36 (item F): pack the whole diagnostic set into ONE
+/// zip and share that, instead of sharing the files loose.
+/// The loose share died at the receiving end: chat clients cap
+/// a message at ~10 attachments, the export's path sort is
+/// oldest-first, so the sidecars cut off were always the
+/// NEWEST records' - on 2026-11-25 the two OKN takes' six
+/// files never arrived, three export batches in a row. One zip
+/// is one attachment at any record count.
+///
+/// Before packing, the set is reconciled against the store:
+/// every record meta in [mediaDir] implies its sidecars (see
+/// [diagnosticSidecarExtensions]); any that are absent are
+/// counted and named - in the returned result (the caller
+/// reports the count in the share text) and in a manifest file
+/// inside the zip itself, so the ledger travels with the
+/// evidence. The zip also carries every root store the
+/// diagnostic set carries; videos are excluded exactly as
+/// before (they are not in the set).
+Future<DiagnosticBundleResult> buildDiagnosticBundleIn({
+  required Directory docsDir,
+  required Directory mediaDir,
+  DateTime? now,
+}) async {
+  final files =
+      await collectDiagnosticFilesIn(docsDir: docsDir, mediaDir: mediaDir);
+  // Reconcile: the record census comes from the metas on disk,
+  // independent of the collection above, so a collection gap
+  // would show up here as missing rather than pass silently.
+  final recordStamps = <int>{};
+  if (await mediaDir.exists()) {
+    await for (final e in mediaDir.list()) {
+      if (e is! File) continue;
+      final name = e.uri.pathSegments.last;
+      if (!name.endsWith('.meta.json')) continue;
+      final stamp =
+          int.tryParse(name.substring(0, name.length - '.meta.json'.length));
+      if (stamp != null) recordStamps.add(stamp);
+    }
+  }
+  final presentNames = {for (final f in files) f.uri.pathSegments.last};
+  final missing = <String>[];
+  var expected = 0;
+  final stampsSorted = recordStamps.toList()..sort();
+  for (final stamp in stampsSorted) {
+    for (final ext in diagnosticSidecarExtensions) {
+      expected++;
+      final name = '$stamp$ext';
+      if (!presentNames.contains(name)) missing.add(name);
+    }
+  }
+  final manifest = StringBuffer()
+    ..writeln('Dizzy Today - diagnostic export manifest')
+    ..writeln('packed_at: ${(now ?? DateTime.now()).toIso8601String()}')
+    ..writeln('records_in_store: ${recordStamps.length}')
+    ..writeln('sidecars_expected: $expected')
+    ..writeln('sidecars_packed: ${expected - missing.length}')
+    ..writeln('sidecars_missing: ${missing.length}');
+  for (final name in missing) {
+    manifest.writeln('missing: $name');
+  }
+  manifest.writeln('files_packed: ${files.length}');
+
+  final archive = Archive();
+  for (final f in files) {
+    final bytes = await f.readAsBytes();
+    archive.addFile(
+        ArchiveFile(f.uri.pathSegments.last, bytes.length, bytes));
+  }
+  final manifestBytes = utf8.encode(manifest.toString());
+  archive.addFile(
+      ArchiveFile('diagnostic_manifest.txt', manifestBytes.length,
+          manifestBytes));
+  final zipBytes = ZipEncoder().encode(archive);
+  final out = File(
+      '${docsDir.path}/dizzy-diagnostics-${_bundleStamp(now ?? DateTime.now())}.zip');
+  await out.writeAsBytes(zipBytes);
+  return DiagnosticBundleResult(
+    file: out,
+    recordCount: recordStamps.length,
+    expectedSidecars: expected,
+    packedFiles: files.length,
+    missingSidecars: missing,
+  );
+}
+
+/// The production bundle build: null on any failure, so the
+/// settings entry can fail with its standard snackbar instead
+/// of pretending an export happened.
+Future<DiagnosticBundleResult?> buildDiagnosticBundle() async {
+  try {
+    return await buildDiagnosticBundleIn(
+        docsDir: await appDocsDir(), mediaDir: await mediaProtoDir());
+  } catch (_) {
+    return null;
   }
 }

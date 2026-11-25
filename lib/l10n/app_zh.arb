@@ -132,6 +132,7 @@
   "promptModeOff": "关闭",
   "exportDiagnostics": "导出诊断数据",
   "exportDiagnosticsSub": "仅含分析数据与记录，不含录像",
+  "exportMissingSidecars": "注意：有 {count} 个记录文件在设备上缺失，未包含在本次导出中。",
   "cuePreviewSub": "点按任意一行，试听内置提示音。",
   "cuePreviewTitle": "试听提示音",
   "voiceAligned": "已对齐",

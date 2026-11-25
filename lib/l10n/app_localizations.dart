@@ -906,6 +906,12 @@ abstract class S {
   /// **'Analysis sidecars and stores only - no videos'**
   String get exportDiagnosticsSub;
 
+  /// No description provided for @exportMissingSidecars.
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {count} record file(s) were missing on the device and are not included in this export.'**
+  String exportMissingSidecars(int count);
+
   /// No description provided for @cuePreviewSub.
   ///
   /// In en, this message translates to:

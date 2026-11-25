@@ -441,6 +441,11 @@ class SJa extends S {
   String get exportDiagnosticsSub => '分析データと記録のみ、動画は含みません';
 
   @override
+  String exportMissingSidecars(int count) {
+    return '注意：$count 件の記録ファイルが端末に無かったため、このエクスポートに含まれていません。';
+  }
+
+  @override
   String get cuePreviewSub => '行をタップすると、内蔵の音声ガイドを試聴できます。';
 
   @override

@@ -77,6 +77,14 @@ dependencies:
   screen_brightness: ^2.1.11
   pdf: ^3.11.1
   printing: ^5.13.2
+  # Build36 (item F): the diagnostic export ships as ONE zip
+  # file (archive was already in the tree as a transitive
+  # dependency; this promotes it to a direct one). Sharing a
+  # dozen loose sidecars ran into the chat client's
+  # per-message attachment cap (~10) - and because the export
+  # sorted oldest-first, the files cut off were always the
+  # NEWEST records', i.e. exactly the ones a diagnosis needs.
+  archive: ^4.6.0
 
 dev_dependencies:
   flutter_test:

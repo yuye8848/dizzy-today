@@ -205,6 +205,14 @@
   "promptModeOff": "Off",
   "exportDiagnostics": "Export diagnostic data",
   "exportDiagnosticsSub": "Analysis sidecars and stores only - no videos",
+  "exportMissingSidecars": "Note: {count} record file(s) were missing on the device and are not included in this export.",
+  "@exportMissingSidecars": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "cuePreviewSub": "Tap any row to hear the built-in prompt sound.",
   "cuePreviewTitle": "Preview prompt sounds",
   "voiceAligned": "Face in frame",

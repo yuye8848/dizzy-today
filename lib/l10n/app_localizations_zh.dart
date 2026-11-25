@@ -418,6 +418,11 @@ class SZh extends S {
   String get exportDiagnosticsSub => '仅含分析数据与记录，不含录像';
 
   @override
+  String exportMissingSidecars(int count) {
+    return '注意：有 $count 个记录文件在设备上缺失，未包含在本次导出中。';
+  }
+
+  @override
   String get cuePreviewSub => '点按任意一行，试听内置提示音。';
 
   @override
@@ -1535,6 +1540,11 @@ class SZhHant extends SZh {
 
   @override
   String get exportDiagnosticsSub => '僅含分析資料與記錄，不含錄影';
+
+  @override
+  String exportMissingSidecars(int count) {
+    return '注意：有 $count 個記錄文件在設備上缺失，未包含在本次導出中。';
+  }
 
   @override
   String get cuePreviewSub => '點按任意一行，試聽內置提示音。';

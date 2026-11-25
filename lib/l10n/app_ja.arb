@@ -205,6 +205,7 @@
   "promptModeOff": "オフ",
   "exportDiagnostics": "診断データを書き出す",
   "exportDiagnosticsSub": "分析データと記録のみ、動画は含みません",
+  "exportMissingSidecars": "注意：{count} 件の記録ファイルが端末に無かったため、このエクスポートに含まれていません。",
   "cuePreviewSub": "行をタップすると、内蔵の音声ガイドを試聴できます。",
   "cuePreviewTitle": "音声ガイドを試聴",
   "voiceAligned": "顔が枠内に入りました",

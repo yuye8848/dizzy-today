@@ -443,6 +443,11 @@ class SDe extends S {
       'Nur Analysedaten und Speicherdateien - keine Videos';
 
   @override
+  String exportMissingSidecars(int count) {
+    return 'Hinweis: $count Datendatei(en) fehlten auf dem Gerät und sind in diesem Export nicht enthalten.';
+  }
+
+  @override
   String get cuePreviewSub =>
       'Tippen Sie auf eine Zeile, um den eingebauten Hinweiston zu hören.';
 

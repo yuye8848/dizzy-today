@@ -205,6 +205,7 @@
   "promptModeOff": "Aus",
   "exportDiagnostics": "Diagnosedaten exportieren",
   "exportDiagnosticsSub": "Nur Analysedaten und Speicherdateien - keine Videos",
+  "exportMissingSidecars": "Hinweis: {count} Datendatei(en) fehlten auf dem Gerät und sind in diesem Export nicht enthalten.",
   "cuePreviewSub": "Tippen Sie auf eine Zeile, um den eingebauten Hinweiston zu hören.",
   "cuePreviewTitle": "Ansagen anhören",
   "voiceAligned": "Gesicht im Bild",

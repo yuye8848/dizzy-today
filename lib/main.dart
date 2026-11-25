@@ -7234,18 +7234,25 @@ class _SettingsPageState extends State<SettingsPage> {
   PromptMode _promptMode = promptMode;
 
   /// Share the diagnostic set (build31, item 4): sidecars +
-  /// root stores, no videos. Mirrors the archive page's
-  /// plunge-alarm export shape - collect, share, and on any
-  /// failure say so with the standard snackbar instead of
-  /// failing silently.
+  /// root stores, no videos. Build36 (item F): the set now
+  /// travels as ONE zip - the loose multi-file share hit the
+  /// chat client's per-message attachment cap (~10) and the
+  /// files cut were always the newest records' (the collection
+  /// sorts oldest-first). The bundle is reconciled against the
+  /// store before packing; when sidecars are missing, the
+  /// count is printed in the share text itself, never dropped
+  /// silently. On any failure the standard snackbar says so.
   Future<void> _exportDiagnostics(BuildContext context) async {
     final s = S.of(context);
     try {
-      final files = await collectDiagnosticFiles();
-      if (files.isEmpty) throw StateError('nothing to export');
+      final bundle = await buildDiagnosticBundle();
+      if (bundle == null) throw StateError('bundle failed');
+      final text = bundle.missingCount > 0
+          ? '${s.exportDiagnostics}\n${s.exportMissingSidecars(bundle.missingCount)}'
+          : s.exportDiagnostics;
       await SharePlus.instance.share(ShareParams(
-        text: s.exportDiagnostics,
-        files: [for (final f in files) XFile(f.path)],
+        text: text,
+        files: [XFile(bundle.file.path)],
       ));
     } catch (_) {
       if (context.mounted) {
@@ -7342,8 +7349,11 @@ class _SettingsPageState extends State<SettingsPage> {
           // send the evidence, and the build30 live-QC report
           // had to be diagnosed from screenshots instead of the
           // gyro sidecar's qc_diag. This entry shares ONLY the
-          // sidecars + root stores (collectDiagnosticFiles):
-          // no videos, small enough for one tap from a phone.
+          // sidecars + root stores, no videos - since build36
+          // (item F) packed as a single zip (see
+          // buildDiagnosticBundle), so the receiving chat's
+          // attachment cap can no longer cut the newest
+          // records' files off the end of a loose share.
           ListTile(
             leading: const Icon(Icons.bug_report_outlined),
             title: Text(s.exportDiagnostics),

@@ -444,6 +444,11 @@ class SFr extends S {
       'Données d\'analyse et journaux uniquement, sans vidéos';
 
   @override
+  String exportMissingSidecars(int count) {
+    return 'Remarque : $count fichier(s) d\'enregistrement manquaient sur l\'appareil et ne figurent pas dans cet export.';
+  }
+
+  @override
   String get cuePreviewSub =>
       'Touchez une ligne pour écouter l\'annonce intégrée.';
 

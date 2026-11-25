@@ -205,6 +205,7 @@
   "promptModeOff": "Desactivado",
   "exportDiagnostics": "Exportar datos de diagnóstico",
   "exportDiagnosticsSub": "Solo datos de análisis y registros, sin vídeos",
+  "exportMissingSidecars": "Nota: faltaban {count} archivo(s) de registro en el dispositivo y no se incluyen en esta exportación.",
   "cuePreviewSub": "Toque una fila para oír el aviso sonoro integrado.",
   "cuePreviewTitle": "Escuchar avisos",
   "voiceAligned": "Rostro en cuadro",

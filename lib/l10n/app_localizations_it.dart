@@ -444,6 +444,11 @@ class SIt extends S {
       'Solo dati di analisi e registri, niente video';
 
   @override
+  String exportMissingSidecars(int count) {
+    return 'Nota: $count file di registrazione mancavano sul dispositivo e non sono inclusi in questa esportazione.';
+  }
+
+  @override
   String get cuePreviewSub =>
       'Tocca una riga per ascoltare l\'avviso integrato.';
 

@@ -441,6 +441,11 @@ class SKo extends S {
   String get exportDiagnosticsSub => '분석 데이터와 기록만 포함, 동영상 제외';
 
   @override
+  String exportMissingSidecars(int count) {
+    return '참고: 기록 파일 $count개가 기기에 없어 이번 내보내기에 포함되지 않았습니다.';
+  }
+
+  @override
   String get cuePreviewSub => '행을 누르면 내장 안내 음성을 들을 수 있습니다.';
 
   @override

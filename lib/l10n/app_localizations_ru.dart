@@ -444,6 +444,11 @@ class SRu extends S {
       'Только данные анализа и журналы, без видео';
 
   @override
+  String exportMissingSidecars(int count) {
+    return 'Примечание: файлов записей, отсутствовавших на устройстве и не вошедших в этот экспорт: $count.';
+  }
+
+  @override
   String get cuePreviewSub =>
       'Нажмите на строку, чтобы услышать встроенную подсказку.';
 

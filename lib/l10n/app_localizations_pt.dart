@@ -444,6 +444,11 @@ class SPt extends S {
       'Apenas dados de análise e registos, sem vídeos';
 
   @override
+  String exportMissingSidecars(int count) {
+    return 'Nota: $count ficheiro(s) de registo estavam em falta no dispositivo e não estão incluídos nesta exportação.';
+  }
+
+  @override
   String get cuePreviewSub =>
       'Toque numa linha para ouvir o aviso sonoro integrado.';
 
