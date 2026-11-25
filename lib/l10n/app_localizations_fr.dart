@@ -1099,6 +1099,12 @@ class SFr extends S {
   String get replayStepForward => 'Une image en avant';
 
   @override
+  String get replayFullscreen => 'Plein écran';
+
+  @override
+  String get replayExitFullscreen => 'Quitter le plein écran';
+
+  @override
   String get roiZoom => 'Zoom sur la zone des yeux';
 
   @override

@@ -447,6 +447,8 @@
   "gotIt": "わかりました",
   "replayStepBack": "1フレーム戻る",
   "replayStepForward": "1フレーム進む",
+  "replayFullscreen": "全画面表示",
+  "replayExitFullscreen": "全画面表示を終了",
   "roiZoom": "目の部分を拡大",
   "roiReset": "目の位置に戻す",
   "roiUnavailable": "この記録には目のランドマークが保存されていないため、拡大できません",

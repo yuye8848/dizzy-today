@@ -2058,6 +2058,18 @@ abstract class S {
   /// **'Forward one frame'**
   String get replayStepForward;
 
+  /// No description provided for @replayFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen'**
+  String get replayFullscreen;
+
+  /// No description provided for @replayExitFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit fullscreen'**
+  String get replayExitFullscreen;
+
   /// No description provided for @roiZoom.
   ///
   /// In en, this message translates to:

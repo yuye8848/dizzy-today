@@ -1096,6 +1096,12 @@ class SEn extends S {
   String get replayStepForward => 'Forward one frame';
 
   @override
+  String get replayFullscreen => 'Fullscreen';
+
+  @override
+  String get replayExitFullscreen => 'Exit fullscreen';
+
+  @override
   String get roiZoom => 'Eye-area zoom';
 
   @override

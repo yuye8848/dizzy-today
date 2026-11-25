@@ -447,6 +447,8 @@
   "gotIt": "확인",
   "replayStepBack": "한 프레임 뒤로",
   "replayStepForward": "한 프레임 앞으로",
+  "replayFullscreen": "전체 화면",
+  "replayExitFullscreen": "전체 화면 종료",
   "roiZoom": "눈 영역 확대",
   "roiReset": "눈 위치로 되돌리기",
   "roiUnavailable": "이 기록에는 눈 랜드마크가 저장되어 있지 않아 확대할 수 없습니다",

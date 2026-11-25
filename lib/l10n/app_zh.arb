@@ -374,6 +374,8 @@
   "gotIt": "我知道了",
   "replayStepBack": "后退一帧",
   "replayStepForward": "前进一帧",
+  "replayFullscreen": "全屏",
+  "replayExitFullscreen": "退出全屏",
   "roiZoom": "眼部放大",
   "roiReset": "回到眼区",
   "roiUnavailable": "这条记录没有保存眼部关键点，无法放大",

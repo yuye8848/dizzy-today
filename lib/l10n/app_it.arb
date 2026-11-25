@@ -447,6 +447,8 @@
   "gotIt": "Ho capito",
   "replayStepBack": "Un fotogramma indietro",
   "replayStepForward": "Un fotogramma avanti",
+  "replayFullscreen": "Schermo intero",
+  "replayExitFullscreen": "Esci da schermo intero",
   "roiZoom": "Zoom sulla zona degli occhi",
   "roiReset": "Torna agli occhi",
   "roiUnavailable": "Per questa registrazione non sono salvati punti degli occhi; zoom non disponibile",

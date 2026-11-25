@@ -1099,6 +1099,12 @@ class SDe extends S {
   String get replayStepForward => 'Ein Bild vor';
 
   @override
+  String get replayFullscreen => 'Vollbild';
+
+  @override
+  String get replayExitFullscreen => 'Vollbild beenden';
+
+  @override
   String get roiZoom => 'Augenbereich-Zoom';
 
   @override

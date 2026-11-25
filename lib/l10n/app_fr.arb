@@ -447,6 +447,8 @@
   "gotIt": "J'ai compris",
   "replayStepBack": "Une image en arrière",
   "replayStepForward": "Une image en avant",
+  "replayFullscreen": "Plein écran",
+  "replayExitFullscreen": "Quitter le plein écran",
   "roiZoom": "Zoom sur la zone des yeux",
   "roiReset": "Recentrer sur les yeux",
   "roiUnavailable": "Aucun repère oculaire enregistré pour cette vidéo ; zoom indisponible",

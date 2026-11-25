@@ -447,6 +447,8 @@
   "gotIt": "Verstanden",
   "replayStepBack": "Ein Bild zurück",
   "replayStepForward": "Ein Bild vor",
+  "replayFullscreen": "Vollbild",
+  "replayExitFullscreen": "Vollbild beenden",
   "roiZoom": "Augenbereich-Zoom",
   "roiReset": "Zur Augenansicht zurück",
   "roiUnavailable": "Für diese Aufnahme sind keine Augen-Landmarken gespeichert – Zoom nicht verfügbar",

@@ -607,6 +607,8 @@
   "gotIt": "Got it",
   "replayStepBack": "Back one frame",
   "replayStepForward": "Forward one frame",
+  "replayFullscreen": "Fullscreen",
+  "replayExitFullscreen": "Exit fullscreen",
   "roiZoom": "Eye-area zoom",
   "roiReset": "Reset eye view",
   "roiUnavailable": "No eye landmarks are stored for this recording, so zoom is unavailable",

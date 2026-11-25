@@ -316,6 +316,20 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
     c.setPlaybackSpeed(r);
   }
 
+  /// Build35 (item C): push the fullscreen page over the detail
+  /// page. The page hosts THIS controller - no second controller
+  /// is created - so the playback position and speed are the
+  /// inline player's own, and popping the route returns to the
+  /// detail page exactly where it was.
+  void _openFullscreen() {
+    final c = _ctl;
+    if (c == null || !c.value.isInitialized) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _FullscreenPlayerPage(
+          key: fullscreenPageKey, controller: c),
+    ));
+  }
+
   /// Frame stepping only makes sense on a held frame: stepping
   /// pauses first, then moves exactly one analysis frame.
   void _step(int dir) {
@@ -494,6 +508,27 @@ class _VideoWithHeadPoseState extends State<VideoWithHeadPose> {
                 if (!c.value.isPlaying)
                   const Icon(Icons.play_circle_fill,
                       color: Colors.white70, size: 64),
+                // Fullscreen entry (build35, item C). Through
+                // build34 the only top-right button on this player
+                // was the ROI viewport's reset-view control, whose
+                // tap is invisible when the window is already home
+                // - it read as a dead "fullscreen" button on
+                // device. This is a real fullscreen: it pushes the
+                // page below, which hosts THIS controller, so the
+                // position and playback speed carry over by
+                // construction.
+                Positioned(
+                  right: 4,
+                  top: 4,
+                  child: IconButton(
+                    key: fullscreenButtonKey,
+                    tooltip: s.replayFullscreen,
+                    icon: const Icon(Icons.fullscreen, color: Colors.white),
+                    style:
+                        IconButton.styleFrom(backgroundColor: Colors.black45),
+                    onPressed: _openFullscreen,
+                  ),
+                ),
               ],
             ),
           ),
@@ -740,8 +775,14 @@ class _RoiZoomViewportState extends State<RoiZoomViewport> {
                         layout.scaledWidth, layout.scaledHeight),
                   ),
                 ),
+                // Build35 (item C): the reset-view button moves
+                // to the top-LEFT. It used to sit top-right -
+                // exactly where a fullscreen button belongs - and
+                // its icon reads as one; the player's real
+                // fullscreen entry now owns the top-right corner
+                // on the outer player stack.
                 Positioned(
-                  right: 4,
+                  left: 4,
                   top: 4,
                   child: IconButton(
                     tooltip: widget.resetTooltip,
@@ -757,6 +798,111 @@ class _RoiZoomViewportState extends State<RoiZoomViewport> {
           ),
         );
       },
+    );
+  }
+}
+
+
+/// Fullscreen playback page (build35, item C).
+///
+/// Hosts the detail page's EXISTING [VideoPlayerController] - the
+/// route creates no controller of its own - so entering and
+/// leaving fullscreen preserves the playback position and speed
+/// by construction. Landscape + immersive while up; the previous
+/// portrait / edge-to-edge chrome is restored on pop (the system
+/// back button pops the route like any other page, and the exit
+/// button does the same explicitly). The video fills the screen
+/// (cover); a tap toggles play/pause, matching the inline player.
+class _FullscreenPlayerPage extends StatefulWidget {
+  final VideoPlayerController controller;
+  const _FullscreenPlayerPage({super.key, required this.controller});
+
+  @override
+  State<_FullscreenPlayerPage> createState() =>
+      _FullscreenPlayerPageState();
+}
+
+class _FullscreenPlayerPageState extends State<_FullscreenPlayerPage> {
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations(
+        [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    widget.controller.addListener(_onControllerValue);
+  }
+
+  void _onControllerValue() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerValue);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final c = widget.controller;
+    final coded = c.value.size;
+    final disp = coded.width > 0 && coded.height > 0
+        ? videoDisplaySize(
+            storageWidth: coded.width,
+            storageHeight: coded.height,
+            rotationCorrection: c.value.rotationCorrection)
+        : (width: 3.0, height: 4.0, aspect: 0.75);
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: GestureDetector(
+        onTap: () =>
+            setState(() => c.value.isPlaying ? c.pause() : c.play()),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: disp.width,
+                  height: disp.height,
+                  child: VideoPlayer(c),
+                ),
+              ),
+            ),
+            if (!c.value.isPlaying)
+              const Center(
+                child: Icon(Icons.play_circle_fill,
+                    color: Colors.white70, size: 72),
+              ),
+            Positioned(
+              left: 8,
+              top: 8,
+              child: SafeArea(
+                child: IconButton(
+                  key: fullscreenExitKey,
+                  tooltip: s.replayExitFullscreen,
+                  icon: const Icon(Icons.fullscreen_exit,
+                      color: Colors.white),
+                  style:
+                      IconButton.styleFrom(backgroundColor: Colors.black45),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: SafeArea(
+                child: VideoProgressIndicator(c, allowScrubbing: true),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

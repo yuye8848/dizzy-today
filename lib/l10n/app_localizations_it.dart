@@ -1099,6 +1099,12 @@ class SIt extends S {
   String get replayStepForward => 'Un fotogramma avanti';
 
   @override
+  String get replayFullscreen => 'Schermo intero';
+
+  @override
+  String get replayExitFullscreen => 'Esci da schermo intero';
+
+  @override
   String get roiZoom => 'Zoom sulla zona degli occhi';
 
   @override

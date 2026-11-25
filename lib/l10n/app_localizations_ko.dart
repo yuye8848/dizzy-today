@@ -1088,6 +1088,12 @@ class SKo extends S {
   String get replayStepForward => '한 프레임 앞으로';
 
   @override
+  String get replayFullscreen => '전체 화면';
+
+  @override
+  String get replayExitFullscreen => '전체 화면 종료';
+
+  @override
   String get roiZoom => '눈 영역 확대';
 
   @override

@@ -1050,6 +1050,12 @@ class SZh extends S {
   String get replayStepForward => '前进一帧';
 
   @override
+  String get replayFullscreen => '全屏';
+
+  @override
+  String get replayExitFullscreen => '退出全屏';
+
+  @override
   String get roiZoom => '眼部放大';
 
   @override
@@ -2152,6 +2158,12 @@ class SZhHant extends SZh {
 
   @override
   String get replayStepForward => '前進一幀';
+
+  @override
+  String get replayFullscreen => '全螢幕';
+
+  @override
+  String get replayExitFullscreen => '退出全螢幕';
 
   @override
   String get roiZoom => '眼部放大';

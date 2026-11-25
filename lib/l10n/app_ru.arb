@@ -447,6 +447,8 @@
   "gotIt": "Понятно",
   "replayStepBack": "На кадр назад",
   "replayStepForward": "На кадр вперёд",
+  "replayFullscreen": "Во весь экран",
+  "replayExitFullscreen": "Выйти из полноэкранного режима",
   "roiZoom": "Масштаб области глаз",
   "roiReset": "Вернуться к глазам",
   "roiUnavailable": "Для этой записи не сохранены ориентиры глаз, масштаб недоступен",

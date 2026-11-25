@@ -1087,6 +1087,12 @@ class SJa extends S {
   String get replayStepForward => '1フレーム進む';
 
   @override
+  String get replayFullscreen => '全画面表示';
+
+  @override
+  String get replayExitFullscreen => '全画面表示を終了';
+
+  @override
   String get roiZoom => '目の部分を拡大';
 
   @override

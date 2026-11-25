@@ -1098,6 +1098,12 @@ class SEs extends S {
   String get replayStepForward => 'Un fotograma adelante';
 
   @override
+  String get replayFullscreen => 'Pantalla completa';
+
+  @override
+  String get replayExitFullscreen => 'Salir de pantalla completa';
+
+  @override
   String get roiZoom => 'Zoom de la zona de los ojos';
 
   @override

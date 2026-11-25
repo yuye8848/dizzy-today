@@ -1098,6 +1098,12 @@ class SRu extends S {
   String get replayStepForward => 'На кадр вперёд';
 
   @override
+  String get replayFullscreen => 'Во весь экран';
+
+  @override
+  String get replayExitFullscreen => 'Выйти из полноэкранного режима';
+
+  @override
   String get roiZoom => 'Масштаб области глаз';
 
   @override

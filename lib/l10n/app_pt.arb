@@ -447,6 +447,8 @@
   "gotIt": "Entendi",
   "replayStepBack": "Um quadro para trás",
   "replayStepForward": "Um quadro para a frente",
+  "replayFullscreen": "Tela cheia",
+  "replayExitFullscreen": "Sair da tela cheia",
   "roiZoom": "Zoom na área dos olhos",
   "roiReset": "Voltar aos olhos",
   "roiUnavailable": "Não há marcos oculares salvos para esta gravação; o zoom está indisponível",

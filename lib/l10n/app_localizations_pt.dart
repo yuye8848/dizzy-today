@@ -1098,6 +1098,12 @@ class SPt extends S {
   String get replayStepForward => 'Um quadro para a frente';
 
   @override
+  String get replayFullscreen => 'Tela cheia';
+
+  @override
+  String get replayExitFullscreen => 'Sair da tela cheia';
+
+  @override
   String get roiZoom => 'Zoom na área dos olhos';
 
   @override
