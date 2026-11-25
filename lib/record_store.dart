@@ -568,8 +568,20 @@ Future<bool> saveMeta(StoredAttack r) async {
 }
 
 Future<void> saveMetaTo(Directory dir, StoredAttack r) async {
-  await File('${dir.path}/${r.stamp}.meta.json')
-      .writeAsString(jsonEncode(r.toJson()));
+  // Atomic replace (build35): write to a sibling temp file and
+  // rename over the target. A plain writeAsString truncates
+  // first, and a concurrent reader (the backfill page's merge
+  // read, a list reload) can catch the file empty or half-written
+  // and read the record as ABSENT - the build24 e2e showed a
+  // backfill save falling back to its stale pending draft on
+  // exactly such a torn read and overwriting the background
+  // job's just-landed 'done'. Rename is atomic on the platforms
+  // the app ships to, so readers only ever see whole metas. The
+  // '.tmp' suffix keeps the temp file out of every '.meta.json'
+  // listing while it exists.
+  final tmp = File('${dir.path}/${r.stamp}.meta.json.tmp');
+  await tmp.writeAsString(jsonEncode(r.toJson()));
+  await tmp.rename('${dir.path}/${r.stamp}.meta.json');
 }
 
 /// Read ONE record's meta by stamp (build35, item A). The

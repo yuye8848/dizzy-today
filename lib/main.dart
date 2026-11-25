@@ -2289,7 +2289,16 @@ class _RecordPageState extends State<RecordPage> {
         cam?.stopImageStream().catchError((_) {});
       }
     } catch (_) {}
-    faceDetector?.close();
+    // Same unhandled-async-error shape as stopImageStream above:
+    // close() is unawaited, and where the plugin has no host
+    // implementation (the page-level tests) its future completes
+    // with a MissingPluginException that lands in whatever test
+    // happens to be running when it is delivered. Build35's
+    // instant stop made the timing land mid-test; the guard is
+    // the same one the stream call already carries.
+    try {
+      faceDetector?.close().catchError((_) {});
+    } catch (_) {}
     irisRec?.dispose();
     cam?.dispose();
     super.dispose();
@@ -3693,7 +3702,7 @@ class _BackfillPageState extends State<BackfillPage> {
               // page was built with still says 'pending').
               final current =
                   await loadRecordByStamp(widget.draft.stamp);
-              final record = (current ?? widget.draft).copyWith(
+              var record = (current ?? widget.draft).copyWith(
                 durationKey: durationKey,
                 triggerKey: triggerKey,
                 symptomKeys: symptomKeys.toList(),
@@ -3701,7 +3710,33 @@ class _BackfillPageState extends State<BackfillPage> {
               );
               // Only claim "saved" when the meta is on disk (audit
               // 3-1): on failure stay here and say so.
-              final ok = await saveMeta(record);
+              var ok = await saveMeta(record);
+              if (ok && record.analysisState != 'done') {
+                // Race closure (build35): if the background job
+                // landed its 'done' INSIDE this save's read->write
+                // gap, the write above just overwrote it with the
+                // pending basis it read a moment earlier - and
+                // the job will never run again to flip it back.
+                // The coordinator still holds the job's outcome:
+                // rewrite once, the backfill fields on top of the
+                // job's settled record. (If the job lands after
+                // this check instead, its own merge reads the
+                // record saved here and preserves the fields -
+                // the two orders converge.)
+                final outcome = AnalysisCoordinator.instance
+                    .lastOutcomeFor(widget.draft.stamp);
+                if (outcome != null &&
+                    outcome.record != null &&
+                    outcome.record!.analysisState == 'done') {
+                  record = outcome.record!.copyWith(
+                    durationKey: durationKey,
+                    triggerKey: triggerKey,
+                    symptomKeys: symptomKeys.toList(),
+                    severity: severity,
+                  );
+                  ok = await saveMeta(record);
+                }
+              }
               if (!context.mounted) return;
               if (!ok) {
                 ScaffoldMessenger.of(context).showSnackBar(
