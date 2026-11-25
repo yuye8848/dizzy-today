@@ -3482,9 +3482,9 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
             // the background - say so, with the ~2-minute hint,
             // and flip to the verdict in place when it lands.
             if (_analyzing) ...[
-              const SizedBox(height: 20),
+              const SizedBox(height: 10),
               const Center(child: CircularProgressIndicator()),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(s.savedAnalyzingTitle,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
@@ -3494,7 +3494,7 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.grey, fontSize: 14)),
             ] else if (_doneRecord != null) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               Text(triLabel(s, _doneRecord!.triKey),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
