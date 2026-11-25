@@ -424,6 +424,7 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "Analisi in corso",
+  "stateAnalysisIncomplete": "Analisi incompleta",
   "analysisPendingHint": "Il rapporto sarà pronto tra circa 2 minuti. Puoi lasciare questa pagina: l'avanzamento è mostrato nell'archivio.",
   "savedAnalyzingTitle": "Salvato · Analisi in corso",
   "stateUnfinished": "Non completato",

@@ -1056,6 +1056,9 @@ class SIt extends S {
   String get stateAnalyzing => 'Analisi in corso';
 
   @override
+  String get stateAnalysisIncomplete => 'Analisi incompleta';
+
+  @override
   String get analysisPendingHint =>
       'Il rapporto sarà pronto tra circa 2 minuti. Puoi lasciare questa pagina: l\'avanzamento è mostrato nell\'archivio.';
 

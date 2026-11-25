@@ -1980,6 +1980,12 @@ abstract class S {
   /// **'Analysing'**
   String get stateAnalyzing;
 
+  /// No description provided for @stateAnalysisIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis incomplete'**
+  String get stateAnalysisIncomplete;
+
   /// No description provided for @analysisPendingHint.
   ///
   /// In en, this message translates to:

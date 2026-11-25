@@ -1055,6 +1055,9 @@ class SRu extends S {
   String get stateAnalyzing => 'Идёт анализ';
 
   @override
+  String get stateAnalysisIncomplete => 'Анализ не завершён';
+
+  @override
   String get analysisPendingHint =>
       'Отчёт будет готов примерно через 2 минуты. Можно покинуть эту страницу — ход выполнения показан в архиве.';
 

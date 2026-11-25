@@ -551,6 +551,10 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     homeTabRequest.addListener(_onTabRequest);
+    // Build36: app start is a recovery point - analyses whose
+    // jobs died with a previous process are re-enqueued here
+    // (see recoverPendingAnalyses in analysis_queue.dart).
+    unawaited(recoverPendingAnalyses());
   }
 
   @override
@@ -4903,6 +4907,9 @@ class _ArchivePageState extends State<ArchivePage>
     _loadAlarm();
     _analysisSub =
         AnalysisCoordinator.instance.completions.listen((_) => _reload());
+    // Build36: entering the archive is a recovery point (the
+    // scan dedupes against jobs already queued or running).
+    unawaited(recoverPendingAnalyses());
   }
 
   @override
@@ -5229,6 +5236,16 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
         _playerReloadToken++;
       });
     });
+    // Build36: entering a detail page is a recovery point - if
+    // this record's analysis died with a previous process, the
+    // scan re-enqueues it; when it reports this record was
+    // picked up, rebuild so the analysing card shows the state
+    // of the job this page just started.
+    unawaited(recoverPendingAnalyses().then((stamps) {
+      if (mounted && stamps.contains(_baseline.stamp)) {
+        setState(() {});
+      }
+    }));
   }
 
   @override
@@ -5282,6 +5299,14 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final baseline = _baseline;
+    // Build36: same honesty rule as the attack detail page -
+    // the pending wording follows the record's job (see
+    // pendingDisplayFor), not the state field alone.
+    final pendingDisplay = baseline.isAnalyzing
+        ? pendingDisplayFor(baseline,
+            jobActive: AnalysisCoordinator.instance.isActive(baseline.stamp),
+            now: DateTime.now())
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(s.baselineDetailTitle),
@@ -5324,7 +5349,22 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
               // analysis is still running shows the analysing
               // state here - never the "insufficient" card its
               // not-yet-landed sidecar would otherwise produce.
+              // Build36: a stale pending record reads "analysis
+              // incomplete" (no spinner, no ~2-minute promise),
+              // and the hint shows only while its job is
+              // actually queued or running.
               if (baseline.isAnalyzing) {
+                if (pendingDisplay == PendingDisplay.incomplete) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(s.stateAnalysisIncomplete,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 15, fontWeight: FontWeight.w600)),
+                    ),
+                  );
+                }
                 return Card(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
@@ -5334,11 +5374,13 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
                       Text(s.stateAnalyzing,
                           style: const TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      Text(s.analysisPendingHint,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              fontSize: 13, color: Colors.grey)),
+                      if (pendingDisplay == PendingDisplay.active) ...[
+                        const SizedBox(height: 6),
+                        Text(s.analysisPendingHint,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 13, color: Colors.grey)),
+                      ],
                     ]),
                   ),
                 );
@@ -5427,6 +5469,16 @@ class _AttackDetailState extends State<AttackDetail> {
         _playerReloadToken++;
       });
     });
+    // Build36: entering a detail page is a recovery point - if
+    // this record's analysis died with a previous process, the
+    // scan re-enqueues it; when it reports this record was
+    // picked up, rebuild so the analysing card shows the state
+    // of the job this page just started.
+    unawaited(recoverPendingAnalyses().then((stamps) {
+      if (mounted && stamps.contains(widget.attack.stored?.stamp)) {
+        setState(() {});
+      }
+    }));
   }
 
   @override
@@ -5558,6 +5610,15 @@ class _AttackDetailState extends State<AttackDetail> {
   Widget build(BuildContext context) {
     final s = S.of(context);
     final attack = widget.attack;
+    // Build36: what this page may honestly say about a pending
+    // record - a live job earns "analysing" plus the ~2-minute
+    // hint; a record whose job died with the process and was
+    // never resumed reads "analysis incomplete" instead.
+    final pendingDisplay = (_stored?.isAnalyzing ?? false)
+        ? pendingDisplayFor(_stored!,
+            jobActive: AnalysisCoordinator.instance.isActive(_stored!.stamp),
+            now: DateTime.now())
+        : null;
     return Scaffold(
       appBar: AppBar(
         title: Text(attack.dateLabel),
@@ -5601,10 +5662,14 @@ class _AttackDetailState extends State<AttackDetail> {
               // Build35 (item A): a pending record's chip reads
               // "analysing" - its empty wave summary would
               // otherwise map to the insufficient-quality label
-              // while its analysis is still running.
-              label: Text((_stored?.isAnalyzing ?? false)
-                  ? s.stateAnalyzing
-                  : triLabel(s, _triKeyNow)),
+              // while its analysis is still running. Build36: a
+              // stale pending record's chip tells the truth -
+              // "analysis incomplete".
+              label: Text(pendingDisplay == PendingDisplay.incomplete
+                  ? s.stateAnalysisIncomplete
+                  : (_stored?.isAnalyzing ?? false)
+                      ? s.stateAnalyzing
+                      : triLabel(s, _triKeyNow)),
             ),
             Chip(
               avatar: const Icon(Icons.person, size: 18),
@@ -5630,7 +5695,25 @@ class _AttackDetailState extends State<AttackDetail> {
                 // Build35 (item A): still analysing - the
                 // analysing card stands where the waveform will
                 // appear, not the "insufficient" reading.
+                // Build36: the wording follows the JOB, not the
+                // state field alone - a pending record whose job
+                // died with the process reads "analysis
+                // incomplete" (no spinner, no ~2-minute promise;
+                // the re-analysis entry below is the way
+                // forward), and the hint shows only while a job
+                // for this record is actually queued or running.
                 if (_stored?.isAnalyzing ?? false) {
+                  if (pendingDisplay == PendingDisplay.incomplete) {
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Text(s.stateAnalysisIncomplete,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w600)),
+                      ),
+                    );
+                  }
                   return Card(
                     child: Padding(
                       padding: const EdgeInsets.all(14),
@@ -5640,11 +5723,13 @@ class _AttackDetailState extends State<AttackDetail> {
                         Text(s.stateAnalyzing,
                             style: const TextStyle(
                                 fontSize: 15, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 6),
-                        Text(s.analysisPendingHint,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                fontSize: 13, color: Colors.grey)),
+                        if (pendingDisplay == PendingDisplay.active) ...[
+                          const SizedBox(height: 6),
+                          Text(s.analysisPendingHint,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                  fontSize: 13, color: Colors.grey)),
+                        ],
                       ]),
                     ),
                   );

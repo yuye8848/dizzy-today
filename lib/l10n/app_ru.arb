@@ -424,6 +424,7 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "Идёт анализ",
+  "stateAnalysisIncomplete": "Анализ не завершён",
   "analysisPendingHint": "Отчёт будет готов примерно через 2 минуты. Можно покинуть эту страницу — ход выполнения показан в архиве.",
   "savedAnalyzingTitle": "Сохранено · Идёт анализ",
   "stateUnfinished": "Не завершено",

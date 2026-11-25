@@ -584,6 +584,7 @@
   },
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "Analysing",
+  "stateAnalysisIncomplete": "Analysis incomplete",
   "analysisPendingHint": "The report will be ready in about 2 minutes. You can leave this page — progress is shown in the archive.",
   "savedAnalyzingTitle": "Saved · Analysing",
   "stateUnfinished": "Unfinished",

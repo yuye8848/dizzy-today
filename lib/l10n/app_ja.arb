@@ -424,6 +424,7 @@
   "analyzingElapsed": "Elapsed: {sec} s",
   "analyzingEta": "about {sec} s left",
   "stateAnalyzing": "分析中",
+  "stateAnalysisIncomplete": "分析未完了",
   "analysisPendingHint": "レポートは約2分後に生成されます。このページを離れてもかまいません。進捗はアーカイブで確認できます。",
   "savedAnalyzingTitle": "保存済み・分析中",
   "stateUnfinished": "未完了",

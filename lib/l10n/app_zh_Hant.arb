@@ -351,6 +351,7 @@
   "analyzingElapsed": "已用時：{sec} 秒",
   "analyzingEta": "預計還需約 {sec} 秒",
   "stateAnalyzing": "分析中",
+  "stateAnalysisIncomplete": "分析未完成",
   "analysisPendingHint": "報告約 2 分鐘後產生，可先離開本頁，進度可在檔案裡查看。",
   "savedAnalyzingTitle": "已儲存 · 分析進行中",
   "stateUnfinished": "未完成",
