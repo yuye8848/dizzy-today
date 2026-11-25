@@ -3490,9 +3490,18 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
     }
     return Scaffold(
       appBar: AppBar(title: Text(s.baselineSaved)),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
+      // Build36 (item D fix): the wait panel made the fixed
+      // column overflow short screens by a few pixels - the
+      // body now scrolls when it must and fills (Spacer and
+      // all) when it fits, via the min-height constraint.
+      body: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(
+              child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 72),
@@ -3521,14 +3530,6 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
               Text(s.analysisPendingHint,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.grey, fontSize: 14)),
-              // Build36 (item D): the explicit wait-or-background
-              // choice, with the live countdown.
-              if (widget.pendingStamp != null) ...[
-                const SizedBox(height: 12),
-                AnalysisWaitPanel(
-                    stamp: widget.pendingStamp!,
-                    fallbackAnchor: _openedAt),
-              ],
             ] else if (_doneRecord != null) ...[
               const SizedBox(height: 10),
               Text(triLabel(s, _doneRecord!.triKey),
@@ -3537,22 +3538,39 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
                       fontSize: 17, fontWeight: FontWeight.w600)),
             ],
             const Spacer(),
-            OutlinedButton(
-              onPressed: () => goToArchiveTab(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(s.viewInArchive, style: const TextStyle(fontSize: 19)),
+            // Build36 (item D): while the analysis is still
+            // running, the page's action area IS the explicit
+            // choice - wait here (stage + countdown) or leave
+            // to the background - in place of the generic
+            // archive/done pair (which returns when the job
+            // lands). Same footprint, no overflow on short
+            // screens.
+            if (_analyzing && widget.pendingStamp != null)
+              AnalysisWaitPanel(
+                  stamp: widget.pendingStamp!,
+                  fallbackAnchor: _openedAt)
+            else ...[
+              OutlinedButton(
+                onPressed: () => goToArchiveTab(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(s.viewInArchive, style: const TextStyle(fontSize: 19)),
+                ),
               ),
-            ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(s.done, style: const TextStyle(fontSize: 20)),
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(s.done, style: const TextStyle(fontSize: 20)),
+                ),
               ),
-            ),
+            ],
           ],
+              ),
+              ),
+            ),
+          ),
         ),
       ),
     );
