@@ -64,6 +64,12 @@ void main() {
   });
 
   Future<void> pumpPlayer(WidgetTester tester) async {
+    // The inline player is tall (portrait video at full width,
+    // plus transport row and zoom tile): give the test a viewport
+    // it actually fits, so taps land on screen.
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(wrap(
         VideoWithHeadPose(path: videoFile.path, stamp: stamp)));
     for (var i = 0; i < 6; i++) {
@@ -93,8 +99,8 @@ void main() {
         reason: 'fullscreen must host the same controller, never a second one');
 
     await tester.tap(find.byKey(fullscreenExitKey));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle(const Duration(milliseconds: 50),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 30));
     expect(find.byKey(fullscreenPageKey), findsNothing);
     expect(find.byType(VideoWithHeadPose), findsOneWidget,
         reason: 'exit returns to the original detail player');
@@ -113,9 +119,13 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     expect(find.byKey(fullscreenPageKey), findsOneWidget);
-    await tester.pageBack();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 350));
+    // tester.pageBack() only taps a Material/Cupertino back
+    // BUTTON in this Flutter version - the fullscreen page has
+    // none (its exit is an icon button) - so the system back is
+    // dispatched through the binding, as the OS would.
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle(const Duration(milliseconds: 50),
+        EnginePhase.sendSemanticsUpdate, const Duration(seconds: 30));
     expect(find.byKey(fullscreenPageKey), findsNothing);
     expect(find.byType(VideoWithHeadPose), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
