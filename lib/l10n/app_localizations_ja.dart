@@ -1057,6 +1057,15 @@ class SJa extends S {
       'レポートは約2分後に生成されます。このページを離れてもかまいません。進捗はアーカイブで確認できます。';
 
   @override
+  String get waitForAnalysis => '分析の完了を待つ';
+
+  @override
+  String get backgroundAnalysis => 'バックグラウンドで分析';
+
+  @override
+  String get stillAnalyzing => 'まだ分析中…';
+
+  @override
   String get savedAnalyzingTitle => '保存済み・分析中';
 
   @override

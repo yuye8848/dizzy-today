@@ -1058,6 +1058,15 @@ class SKo extends S {
       '보고서는 약 2분 후에 생성됩니다. 이 페이지를 떠나도 되며, 진행 상황은 보관함에서 확인할 수 있습니다.';
 
   @override
+  String get waitForAnalysis => '분석 완료까지 기다리기';
+
+  @override
+  String get backgroundAnalysis => '백그라운드에서 분석';
+
+  @override
+  String get stillAnalyzing => '계속 분석 중…';
+
+  @override
   String get savedAnalyzingTitle => '저장됨 · 분석 중';
 
   @override

@@ -218,6 +218,38 @@ Future<AnalysisOutcome> runRecordAnalysisJob(AnalysisJobSpec spec) async {
       saved: ok);
 }
 
+/// The honest anchor for analysis ETAs (build36, item D): the
+/// ~2 minutes the pending hint has always promised.
+const Duration kAnalysisEstimate = Duration(seconds: 120);
+
+/// Estimated time left for a running analysis, or null once
+/// the estimate has run out - callers then show the honest
+/// still-analysing state instead of a frozen 0:00 (build36,
+/// item D). Route-A stage progress calibrates the estimate
+/// when available: the two stages (frame extraction, then the
+/// frozen analysis) are weighted half each, and the elapsed
+/// time over the completed fraction projects the total.
+Duration? analysisRemaining({
+  required DateTime startedAt,
+  required DateTime now,
+  AnalysisProgress? progress,
+}) {
+  final elapsed = now.difference(startedAt);
+  if (elapsed.isNegative) return kAnalysisEstimate;
+  var fraction = 0.0;
+  if (progress != null && progress.total > 0) {
+    fraction = (progress.stage == AnalysisStage.analyzing ? 0.5 : 0.0) +
+        0.5 * progress.done / progress.total;
+  }
+  if (fraction > 0.05 && fraction < 1.0) {
+    final remainingMs = elapsed.inMilliseconds * (1 - fraction) / fraction;
+    if (remainingMs <= 0) return null;
+    return Duration(milliseconds: remainingMs.round());
+  }
+  final remaining = kAnalysisEstimate - elapsed;
+  return remaining <= Duration.zero ? null : remaining;
+}
+
 /// Serial coordinator for background analyses. One instance for
 /// the app ([instance]); tests construct their own and inject a
 /// fake [body].
@@ -237,6 +269,26 @@ class AnalysisCoordinator {
       StreamController<AnalysisOutcome>.broadcast();
   final Map<int, AnalysisOutcome> _recentOutcomes = {};
   bool _running = false;
+
+  // Build36 (item D): stage progress of running jobs, forwarded
+  // from each spec's onProgress, so the completion pages and
+  // the analysing cards can show a live stage and a countdown
+  // instead of a bare spinner.
+  final StreamController<(int, AnalysisProgress)> _progressEvents =
+      StreamController<(int, AnalysisProgress)>.broadcast();
+  final Map<int, AnalysisProgress> _lastProgress = {};
+  final Map<int, DateTime> _jobStartedAt = {};
+
+  /// Stage progress reports of running jobs: (stamp, progress).
+  Stream<(int, AnalysisProgress)> get progressEvents =>
+      _progressEvents.stream;
+
+  /// Latest stage progress of the job for [stamp], if running.
+  AnalysisProgress? lastProgressFor(int stamp) => _lastProgress[stamp];
+
+  /// When the currently running job for [stamp] started; null
+  /// while it is still queued behind another job.
+  DateTime? jobStartedAt(int stamp) => _jobStartedAt[stamp];
 
   /// One event per finished job, in finish order. Pages that
   /// show a record subscribe and flip when their stamp lands.
@@ -280,9 +332,29 @@ class AnalysisCoordinator {
     try {
       while (_queue.isNotEmpty) {
         final (spec, completer) = _queue.removeAt(0);
+        // Build36 (item D): stamp the start and tee the spec's
+        // progress reports into the coordinator, so waiting
+        // surfaces can read stage + start time without the
+        // job's owner forwarding anything by hand.
+        _jobStartedAt[spec.stamp] = DateTime.now();
+        final wired = AnalysisJobSpec(
+          stamp: spec.stamp,
+          mode: spec.mode,
+          videoPath: spec.videoPath,
+          liveFrames: spec.liveFrames,
+          liveStats: spec.liveStats,
+          captureQc: spec.captureQc,
+          onProgress: (p) {
+            _lastProgress[spec.stamp] = p;
+            if (!_progressEvents.isClosed) {
+              _progressEvents.add((spec.stamp, p));
+            }
+            spec.onProgress?.call(p);
+          },
+        );
         AnalysisOutcome outcome;
         try {
-          outcome = await (body ?? runRecordAnalysisJob)(spec);
+          outcome = await (body ?? runRecordAnalysisJob)(wired);
         } catch (_) {
           // A job body must never wedge the queue: a crashed
           // pass settles as an unsaved outcome and the record
@@ -295,6 +367,8 @@ class AnalysisCoordinator {
               saved: false);
         }
         _activeJobs.remove(spec.stamp);
+        _jobStartedAt.remove(spec.stamp);
+        _lastProgress.remove(spec.stamp);
         _recentOutcomes[spec.stamp] = outcome;
         if (_recentOutcomes.length > 16) {
           _recentOutcomes.remove(_recentOutcomes.keys.first);

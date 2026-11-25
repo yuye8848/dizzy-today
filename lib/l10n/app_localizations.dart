@@ -1998,6 +1998,24 @@ abstract class S {
   /// **'The report will be ready in about 2 minutes. You can leave this page — progress is shown in the archive.'**
   String get analysisPendingHint;
 
+  /// No description provided for @waitForAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for the analysis to finish'**
+  String get waitForAnalysis;
+
+  /// No description provided for @backgroundAnalysis.
+  ///
+  /// In en, this message translates to:
+  /// **'Analyse in the background'**
+  String get backgroundAnalysis;
+
+  /// No description provided for @stillAnalyzing.
+  ///
+  /// In en, this message translates to:
+  /// **'Still analysing…'**
+  String get stillAnalyzing;
+
   /// No description provided for @savedAnalyzingTitle.
   ///
   /// In en, this message translates to:

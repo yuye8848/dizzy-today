@@ -1065,6 +1065,15 @@ class SEn extends S {
       'The report will be ready in about 2 minutes. You can leave this page — progress is shown in the archive.';
 
   @override
+  String get waitForAnalysis => 'Wait for the analysis to finish';
+
+  @override
+  String get backgroundAnalysis => 'Analyse in the background';
+
+  @override
+  String get stillAnalyzing => 'Still analysing…';
+
+  @override
   String get savedAnalyzingTitle => 'Saved · Analysing';
 
   @override

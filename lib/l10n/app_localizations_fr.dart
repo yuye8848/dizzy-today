@@ -1068,6 +1068,15 @@ class SFr extends S {
       'Le rapport sera prêt dans environ 2 minutes. Vous pouvez quitter cette page : la progression s\'affiche dans l\'archive.';
 
   @override
+  String get waitForAnalysis => 'Attendre la fin de l\'analyse';
+
+  @override
+  String get backgroundAnalysis => 'Analyser en arrière-plan';
+
+  @override
+  String get stillAnalyzing => 'Analyse toujours en cours…';
+
+  @override
   String get savedAnalyzingTitle => 'Enregistré · Analyse en cours';
 
   @override

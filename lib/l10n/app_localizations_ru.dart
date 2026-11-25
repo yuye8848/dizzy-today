@@ -1067,6 +1067,15 @@ class SRu extends S {
       'Отчёт будет готов примерно через 2 минуты. Можно покинуть эту страницу — ход выполнения показан в архиве.';
 
   @override
+  String get waitForAnalysis => 'Дождаться завершения анализа';
+
+  @override
+  String get backgroundAnalysis => 'Анализ в фоновом режиме';
+
+  @override
+  String get stillAnalyzing => 'Анализ всё ещё идёт…';
+
+  @override
   String get savedAnalyzingTitle => 'Сохранено · Идёт анализ';
 
   @override

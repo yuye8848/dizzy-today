@@ -1067,6 +1067,15 @@ class SPt extends S {
       'O relatório ficará pronto em cerca de 2 minutos. Pode sair desta página — o progresso aparece no arquivo.';
 
   @override
+  String get waitForAnalysis => 'Aguardar a conclusão da análise';
+
+  @override
+  String get backgroundAnalysis => 'Analisar em segundo plano';
+
+  @override
+  String get stillAnalyzing => 'Ainda a analisar…';
+
+  @override
   String get savedAnalyzingTitle => 'Guardado · A analisar';
 
   @override

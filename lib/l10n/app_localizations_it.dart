@@ -1068,6 +1068,15 @@ class SIt extends S {
       'Il rapporto sarà pronto tra circa 2 minuti. Puoi lasciare questa pagina: l\'avanzamento è mostrato nell\'archivio.';
 
   @override
+  String get waitForAnalysis => 'Attendi il completamento dell\'analisi';
+
+  @override
+  String get backgroundAnalysis => 'Analizza in background';
+
+  @override
+  String get stillAnalyzing => 'Analisi ancora in corso…';
+
+  @override
   String get savedAnalyzingTitle => 'Salvato · Analisi in corso';
 
   @override

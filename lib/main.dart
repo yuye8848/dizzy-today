@@ -840,8 +840,19 @@ class _HomePageState extends State<HomePage> {
     // state, never a verdict chip (build24 item A rule, same as
     // the archive cards).
     final Widget trailing = r.isAnalyzing
-        ? Text(s.stateAnalyzing,
-            style: const TextStyle(fontSize: 13, color: Colors.black54))
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(s.stateAnalyzing,
+                  style:
+                      const TextStyle(fontSize: 13, color: Colors.black54)),
+              // Build36 (item D): countdown beside the state
+              // while the job is queued or running.
+              AnalysisCountdownLine(
+                  stamp: r.stamp, fallbackAnchor: r.landedAt),
+            ],
+          )
         : r.isUnfinished
             ? Text(s.stateUnfinished,
                 style: const TextStyle(fontSize: 13, color: Colors.black54))
@@ -3376,6 +3387,10 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
   bool _analyzing = false;
   StoredAttack? _doneRecord;
   StreamSubscription<AnalysisOutcome>? _analysisSub;
+  // Build36 (item D): countdown anchor fallback for a job that
+  // has not started yet when the page opens (page-open is
+  // within a breath of the stop that queued it).
+  final DateTime _openedAt = DateTime.now();
 
   @override
   void initState() {
@@ -3506,6 +3521,14 @@ class _BaselineDonePageState extends State<BaselineDonePage> {
               Text(s.analysisPendingHint,
                   textAlign: TextAlign.center,
                   style: const TextStyle(color: Colors.grey, fontSize: 14)),
+              // Build36 (item D): the explicit wait-or-background
+              // choice, with the live countdown.
+              if (widget.pendingStamp != null) ...[
+                const SizedBox(height: 12),
+                AnalysisWaitPanel(
+                    stamp: widget.pendingStamp!,
+                    fallbackAnchor: _openedAt),
+              ],
             ] else if (_doneRecord != null) ...[
               const SizedBox(height: 10),
               Text(triLabel(s, _doneRecord!.triKey),
@@ -4062,6 +4085,12 @@ Widget attackCard(BuildContext context, S s, Attack a,
                     Text(s.analysisPendingHint,
                         style: const TextStyle(
                             fontSize: 12, color: Colors.grey)),
+                    // Build36 (item D): the countdown under the
+                    // hint while the job is queued or running
+                    // (the line self-hides otherwise).
+                    AnalysisCountdownLine(
+                        stamp: a.stored!.stamp,
+                        fallbackAnchor: a.stored!.landedAt),
                   ],
                   // Build32 (item B): a record with a remark
                   // previews its first line on the row - a
@@ -4218,6 +4247,15 @@ class _SavedPageState extends State<SavedPage> {
                       textAlign: TextAlign.center,
                       style:
                           const TextStyle(fontSize: 13, color: Colors.grey)),
+                  // Build36 (item D): the explicit
+                  // wait-or-background choice, with the live
+                  // countdown, inside the analysing card.
+                  if (widget.pendingStamp != null) ...[
+                    const SizedBox(height: 12),
+                    AnalysisWaitPanel(
+                        stamp: widget.pendingStamp!,
+                        fallbackAnchor: _record.landedAt),
+                  ],
                 ]),
               ),
             ),
@@ -4526,6 +4564,150 @@ Future<Map<String, dynamic>?> reanalyzeStoredRecord(
   };
   await saveMeta(rec.copyWith(waveSummary: summary));
   return summary;
+}
+
+/// Build36 (item D): the live countdown under an "analysing"
+/// label. Ticks once a second and re-reads the coordinator:
+/// the anchor is the job's real start (or, while the job is
+/// still queued, the record's landing time), route-A stage
+/// progress calibrates the estimate, and past the estimate the
+/// line reads "still analysing" - never a frozen 0:00 and
+/// never a fake finish. Renders nothing when no job is active
+/// for the stamp (the stale/waiting states keep their own
+/// honest wording from item B).
+class AnalysisCountdownLine extends StatefulWidget {
+  final int stamp;
+  final DateTime fallbackAnchor;
+  const AnalysisCountdownLine(
+      {super.key, required this.stamp, required this.fallbackAnchor});
+  @override
+  State<AnalysisCountdownLine> createState() =>
+      _AnalysisCountdownLineState();
+}
+
+class _AnalysisCountdownLineState extends State<AnalysisCountdownLine> {
+  Timer? _timer;
+  StreamSubscription<(int, AnalysisProgress)>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
+    _sub = AnalysisCoordinator.instance.progressEvents.listen((e) {
+      if (e.$1 == widget.stamp && mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final coord = AnalysisCoordinator.instance;
+    if (!coord.isActive(widget.stamp)) return const SizedBox.shrink();
+    final s = S.of(context);
+    final anchor = coord.jobStartedAt(widget.stamp) ?? widget.fallbackAnchor;
+    final remaining = analysisRemaining(
+        startedAt: anchor,
+        now: DateTime.now(),
+        progress: coord.lastProgressFor(widget.stamp));
+    return Text(
+      remaining == null
+          ? s.stillAnalyzing
+          : s.analyzingEta(remaining.inSeconds),
+      textAlign: TextAlign.center,
+      style: const TextStyle(fontSize: 13, color: Colors.grey),
+    );
+  }
+}
+
+/// Build36 (item D): the completion pages' explicit choice
+/// while the analysis is still running - "wait for the
+/// analysis to finish" (stay: live stage + countdown) or
+/// "analyse in the background" (leave now, the build35 flow).
+/// Waiting past the estimate degrades to the honest
+/// still-analysing line via [AnalysisCountdownLine]; the page
+/// itself flips to the verdict on the coordinator's outcome,
+/// exactly as before.
+class AnalysisWaitPanel extends StatefulWidget {
+  final int stamp;
+  final DateTime fallbackAnchor;
+  const AnalysisWaitPanel(
+      {super.key, required this.stamp, required this.fallbackAnchor});
+  @override
+  State<AnalysisWaitPanel> createState() => _AnalysisWaitPanelState();
+}
+
+class _AnalysisWaitPanelState extends State<AnalysisWaitPanel> {
+  bool _waiting = false;
+  StreamSubscription<(int, AnalysisProgress)>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = AnalysisCoordinator.instance.progressEvents.listen((e) {
+      if (e.$1 == widget.stamp && mounted && _waiting) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  String _stageText(S s) {
+    final p = AnalysisCoordinator.instance.lastProgressFor(widget.stamp);
+    if (p == null) return s.analyzingVideo;
+    return p.stage == AnalysisStage.extracting
+        ? s.analyzingExtract(p.done, p.total)
+        : s.analyzingFrames(p.done, p.total);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final backgroundButton = OutlinedButton(
+      onPressed: () => Navigator.of(context).pop(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(s.backgroundAnalysis,
+            style: const TextStyle(fontSize: 17)),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AnalysisCountdownLine(
+            stamp: widget.stamp, fallbackAnchor: widget.fallbackAnchor),
+        const SizedBox(height: 10),
+        if (!_waiting) ...[
+          FilledButton(
+            onPressed: () => setState(() => _waiting = true),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(s.waitForAnalysis,
+                  style: const TextStyle(fontSize: 17)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          backgroundButton,
+        ] else ...[
+          Text(_stageText(s),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 14)),
+          const SizedBox(height: 10),
+          backgroundButton,
+        ],
+      ],
+    );
+  }
 }
 
 /// The "re-analyze" action on record detail pages (build17):
@@ -5093,6 +5275,9 @@ class _ArchivePageState extends State<ArchivePage>
                             Text(s.analysisPendingHint,
                                 style: const TextStyle(
                                     fontSize: 12, color: Colors.grey)),
+                            AnalysisCountdownLine(
+                                stamp: baselines.first.stamp,
+                                fallbackAnchor: baselines.first.landedAt),
                           ],
                         )
                       : Text(baselines.isEmpty
@@ -5380,6 +5565,10 @@ class _BaselineDetailPageState extends State<BaselineDetailPage> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontSize: 13, color: Colors.grey)),
+                        const SizedBox(height: 4),
+                        AnalysisCountdownLine(
+                            stamp: baseline.stamp,
+                            fallbackAnchor: baseline.landedAt),
                       ],
                     ]),
                   ),
@@ -5729,6 +5918,10 @@ class _AttackDetailState extends State<AttackDetail> {
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                   fontSize: 13, color: Colors.grey)),
+                          const SizedBox(height: 4),
+                          AnalysisCountdownLine(
+                              stamp: _stored!.stamp,
+                              fallbackAnchor: _stored!.landedAt),
                         ],
                       ]),
                     ),

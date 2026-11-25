@@ -1068,6 +1068,15 @@ class SDe extends S {
       'Der Bericht ist in etwa 2 Minuten fertig. Sie können diese Seite verlassen – der Fortschritt steht im Archiv.';
 
   @override
+  String get waitForAnalysis => 'Auf die Analyse warten';
+
+  @override
+  String get backgroundAnalysis => 'Im Hintergrund analysieren';
+
+  @override
+  String get stillAnalyzing => 'Analyse läuft weiterhin…';
+
+  @override
   String get savedAnalyzingTitle => 'Gespeichert · Analyse läuft';
 
   @override

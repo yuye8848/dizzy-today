@@ -1067,6 +1067,15 @@ class SEs extends S {
       'El informe estará listo en unos 2 minutos. Puede salir de esta página: el progreso se muestra en el archivo.';
 
   @override
+  String get waitForAnalysis => 'Esperar a que termine el análisis';
+
+  @override
+  String get backgroundAnalysis => 'Analizar en segundo plano';
+
+  @override
+  String get stillAnalyzing => 'Aún analizando…';
+
+  @override
   String get savedAnalyzingTitle => 'Guardado · Analizando';
 
   @override
