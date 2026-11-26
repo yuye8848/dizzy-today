@@ -325,12 +325,12 @@ void main() {
   });
 
   testWidgets('audit tips page', (tester) async {
-    await _auditPage(tester, 'tips', '有数据（content.dart tips 全量16条）',
+    await _auditPage(tester, 'tips', '有数据（content.dart tips 全量90条）',
         const TipsPage());
   });
 
   testWidgets('audit rehab page + article', (tester) async {
-    await _auditPage(tester, 'rehab', '有数据（rehabArticles 3篇列表）',
+    await _auditPage(tester, 'rehab', '有数据（rehabArticles 12篇列表）',
         const RehabPage());
     await _auditPage(tester, 'rehab_article', '有数据（rehabArticles[0]，4段正文）',
         ArticlePage(article: rehabArticles.first));
