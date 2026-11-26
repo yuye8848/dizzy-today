@@ -869,7 +869,10 @@ class _HomePageState extends State<HomePage> {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // Build39: centre, not start - the verdict Chip is
+          // taller than the text line, so top alignment left the
+          // chip's centre ~8.5 px below the label's centre.
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Text(_hhmm(entry.at),
                 style: const TextStyle(fontSize: 15, color: Colors.black54)),
