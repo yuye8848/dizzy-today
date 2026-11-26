@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Adaptive launcher icon background: deep teal sampled from the approved icon artwork (design/app_icon_master_v1.png). -->
+    <color name="ic_launcher_background">#044352</color>
+</resources>
