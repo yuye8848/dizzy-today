@@ -6,7 +6,7 @@
 //     next to each recording's .mp4 / .gyro.json, so every number can
 //     be re-derived later from the stored frames);
 //   - achieved frame rate of the capture;
-//   - the per-recording tri-state GATE. The v3 detector passed its
+//   - the per-recording tri-state GATE. The v4.1d detector passed its
 //     frozen acceptance gate only inside its validated envelope
 //     (fps >= 20, noise sigma <= 0.03 u). Real-device measurement
 //     (2026-11-11) confirmed sigma is comfortably inside the envelope
@@ -17,7 +17,7 @@
 //     noise estimate fall inside the envelope; otherwise the waveform
 //     is displayed with a quality note and no tri-state verdict
 //     (same shape as the data model's qc=poor -> insufficient_quality
-//     invariant). The raw v3 verdict is always kept in the sidecar.
+//     invariant). The raw v4.1d verdict is always kept in the sidecar.
 //     Build26 adds the invariant's other half: when the caller
 //     supplies the capture-time live-QC code and it is 'poor', the
 //     display abstains (gate reason 'poorCaptureQc') - through
@@ -28,6 +28,7 @@ import 'dart:math' as math;
 
 import 'iris_waveform.dart';
 import 'iris_waveform_v3.dart';
+import 'iris_waveform_v4_1.dart';
 
 const double kGateMinFps = 20.0;
 // The gate compares the detector's OWN noise estimate (sigmaHat of the
@@ -152,6 +153,13 @@ List<double> displaySeriesH(List<FrameLandmarks> frames) {
 
 class CaptureAnalysis {
   final WaveformResultV3 result;
+  // Channel that produced the suspected verdict per axis ('A1' | 'A2' |
+  // 'B' | 'A1+A2' | ... ; 'none' when not suspected). v4.1d promotion
+  // (closing, 2026-12-03): the detector's own channel labels, carried
+  // so the sidecar records which channel fired without changing the
+  // result type or any downstream consumer.
+  final String channelH;
+  final String channelV;
   final double fps;
   final double sigmaU; // horizontal-axis noise estimate of this recording
   // Vertical-axis noise estimate (build18, audit proposal 4): the
@@ -191,6 +199,8 @@ class CaptureAnalysis {
   final bool sigmaVAbstained;
   const CaptureAnalysis({
     required this.result,
+    this.channelH = 'none',
+    this.channelV = 'none',
     required this.fps,
     required this.sigmaU,
     required this.sigmaUV,
@@ -283,7 +293,20 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
   final frames = List.of(framesIn)
     ..sort((a, b) => a.tMs.compareTo(b.tMs));
   final fps = validFps(frames);
-  final res = analyzeIrisSeriesV3(frames);
+  // v4.1d promotion (closing, 2026-12-03): the frozen v4.1d detector is
+  // the production algorithm. Its per-axis verdicts share the AxisVerdict
+  // type with v3, so the result adapts losslessly into the existing
+  // WaveformResultV3 shape; the triggering channels travel on the
+  // analysis record (and the sidecar) instead. The v4.1d source itself
+  // (iris_waveform_v4_1.dart) is NOT edited here; only this call site
+  // changes. Display mapping (validFrac thresholds, insufficientQuality
+  // logic) below is byte-identical to the v3 wiring.
+  final res41 = analyzeIrisSeriesV41(frames, V41Config.full);
+  final res = WaveformResultV3(
+    horizontal: res41.horizontal,
+    vertical: res41.vertical,
+    combined: res41.combined,
+  );
   final sigma = res.horizontal.noiseSigmaU;
   final sigmaV = res.vertical.noiseSigmaU;
   final line = gateSigmaLine(source);
@@ -334,6 +357,8 @@ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
   final allowed = reason == 'ok';
   return CaptureAnalysis(
     result: res,
+    channelH: res41.channelH,
+    channelV: res41.channelV,
     fps: fps,
     sigmaU: sigma,
     sigmaUV: sigmaV,
@@ -409,6 +434,11 @@ Map<String, dynamic> waveSidecar(
       'tri_allowed': a.triAllowed,
       'tri_raw': a.result.combined.name,
       'tri_display': a.displayTri.name,
+      // v4.1d promotion: which channel produced the suspected verdict per
+      // axis ('none' when not suspected). Additive keys; old sidecars
+      // without them still parse (readers use nullable lookups).
+      'channel_h': a.channelH,
+      'channel_v': a.channelV,
       'beats_h': a.result.horizontal.beatCount,
       'beats_v': a.result.vertical.beatCount,
       'dir_h_image': a.result.horizontal.fastPhaseDirection,
