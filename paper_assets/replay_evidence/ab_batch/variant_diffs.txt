@@ -1,0 +1,212 @@
+--- ws_base/lib/iris_capture.dart	2026-11-21 14:38:13.000000000 -0500
++++ ws_fps/lib/iris_capture.dart	2026-11-21 22:00:02.001269384 -0500
+@@ -215,6 +215,7 @@
+ /// fps line on frames the detector never sees.
+ double validFps(List<FrameLandmarks> frames) {
+   var first = -1, last = -1, count = 0;
++  final dtsMs = <int>[]; // AB VARIANT (candidate 0)
+   FrameLandmarks? prevCounted;
+   for (final f in frames) {
+     if (f.confidence < 0.5) continue;
+@@ -226,13 +227,28 @@
+     // must not inflate the achieved rate - the gate's "fps >= 20"
+     // is a statement about unique frames per second.
+     if (prevCounted != null && framesIdentical(f, prevCounted)) continue;
++    // AB VARIANT (candidate 0): collect inter-frame gaps of the
++    // counted (usable, de-duplicated) frames.
++    if (prevCounted != null) dtsMs.add(f.tMs - prevCounted.tMs);
+     prevCounted = f;
+     if (first < 0) first = f.tMs;
+     last = f.tMs;
+     count++;
+   }
+-  if (count < 2 || last <= first) return 0;
+-  return (count - 1) / ((last - first) / 1000.0);
++  if (count < 2 || last <= first || dtsMs.isEmpty) return 0;
++  // AB VARIANT (candidate 0): achieved rate = 1 / median gap of the
++  // counted frames, instead of (count - 1) / span. The span form is
++  // dragged below the true sampling rate by every dropped-frame gap
++  // and by the end-point arithmetic on short clips (CR-03 measured
++  // 19.976 against a 20 fps plan); the median gap reads the modal
++  // sampling interval the detector actually consumes.
++  dtsMs.sort();
++  final mid = dtsMs.length ~/ 2;
++  final medMs = dtsMs.length.isOdd
++      ? dtsMs[mid].toDouble()
++      : (dtsMs[mid - 1] + dtsMs[mid]) / 2.0;
++  if (medMs <= 0) return 0;
++  return 1000.0 / medMs;
+ }
+ 
+ CaptureAnalysis analyzeCapture(List<FrameLandmarks> framesIn,
+--- ws_base/lib/iris_waveform_v3.dart	2026-11-21 11:01:07.000000000 -0500
++++ ws_rot/lib/iris_waveform_v3.dart	2026-11-21 22:00:02.001269384 -0500
+@@ -83,12 +83,27 @@
+ }
+ 
+ double? _eyeDisp(Pt? iris, Pt? inner, Pt? outer, bool horizontal) {
++  // AB VARIANT (candidate 1, experiment copy only): rotation-aligned
++  // canthus frame. The iris offset from the canthus midpoint is
++  // projected onto the eye's own axis (inner->outer canthus) and its
++  // perpendicular, both normalised by the true canthus distance
++  // instead of |dx|. The axis is oriented toward image +x so both
++  // eyes keep the production image-frame sign conventions
++  // (horizontal positive = image right, vertical positive = image
++  // down for a near-horizontal axis).
+   if (iris == null || inner == null || outer == null) return null;
+-  final w = (outer.x - inner.x).abs();
+-  if (w < 1e-6) return null;
+-  final cx = (inner.x + outer.x) / 2;
+-  final cy = (inner.y + outer.y) / 2;
+-  return horizontal ? (iris.x - cx) / w : (iris.y - cy) / w;
++  final ax = outer.x - inner.x;
++  final ay = outer.y - inner.y;
++  final len = math.sqrt(ax * ax + ay * ay);
++  if (len < 1e-6) return null;
++  final s = ax >= 0 ? 1.0 : -1.0;
++  final ux = s * ax / len;
++  final uy = s * ay / len;
++  final dx = iris.x - (inner.x + outer.x) / 2;
++  final dy = iris.y - (inner.y + outer.y) / 2;
++  final along = (dx * ux + dy * uy) / len;
++  final perp = (dx * -uy + dy * ux) / len;
++  return horizontal ? along : perp;
+ }
+ 
+ double _median(List<double> xs) {
+--- ws_base/lib/iris_waveform_v3.dart	2026-11-21 11:01:07.000000000 -0500
++++ ws_med/lib/iris_waveform_v3.dart	2026-11-21 22:00:02.001269384 -0500
+@@ -189,6 +189,12 @@
+     );
+   }
+ 
++  // AB VARIANT (candidate 3, experiment copy only): edge-preserving
++  // filter on the fused position series, applied after fusion and
++  // before BOTH the noise-floor estimate and segment judging - the
++  // position a production integration would occupy.
++  _abFilterPos(pos, frames);
++
+   // --- 2. Noise floor from frame differences of the fused series. ---
+   // The pairing window is RELATIVE to the series' own median frame
+   // gap (audit 2026-11-21): the old absolute 80 ms window silently
+@@ -787,3 +793,31 @@
+   if (resB != null) return resB;
+   return _SegResult(false, 0, looseSameSign, 0, 0, null);
+ }
++
++// ---- AB experiment code (candidate 3a): time-window median filter ----
++// Half-window 55 ms by TIME (not frame count), applied within runs of
++// consecutive non-null fused samples only (never across dropouts).
++void _abFilterPos(List<double?> pos, List<FrameLandmarks> frames) {
++  final n = pos.length;
++  var i = 0;
++  while (i < n) {
++    if (pos[i] == null) {
++      i++;
++      continue;
++    }
++    var j = i;
++    while (j + 1 < n && pos[j + 1] != null) {
++      j++;
++    }
++    final src = [for (var k = i; k <= j; k++) pos[k]!];
++    final ts = [for (var k = i; k <= j; k++) frames[k].tMs];
++    for (var k = 0; k < src.length; k++) {
++      final win = <double>[
++        for (var m = 0; m < src.length; m++)
++          if ((ts[m] - ts[k]).abs() <= 55) src[m]
++      ];
++      pos[i + k] = _median(win);
++    }
++    i = j + 1;
++  }
++}
+--- ws_base/lib/iris_waveform_v3.dart	2026-11-21 11:01:07.000000000 -0500
++++ ws_sg/lib/iris_waveform_v3.dart	2026-11-21 22:00:02.001269384 -0500
+@@ -189,6 +189,12 @@
+     );
+   }
+ 
++  // AB VARIANT (candidate 3, experiment copy only): edge-preserving
++  // filter on the fused position series, applied after fusion and
++  // before BOTH the noise-floor estimate and segment judging - the
++  // position a production integration would occupy.
++  _abFilterPos(pos, frames);
++
+   // --- 2. Noise floor from frame differences of the fused series. ---
+   // The pairing window is RELATIVE to the series' own median frame
+   // gap (audit 2026-11-21): the old absolute 80 ms window silently
+@@ -787,3 +793,73 @@
+   if (resB != null) return resB;
+   return _SegResult(false, 0, looseSameSign, 0, 0, null);
+ }
++
++// ---- AB experiment code (candidate 3b): Savitzky-Golay filter ----
++// Quadratic fit over the samples within +-55 ms by TIME, expanded to
++// at least 5 points of the same non-null run when the window holds
++// fewer; evaluated at the window centre. Runs shorter than 3 points
++// pass through unchanged. x is in 50 ms units for conditioning.
++void _abFilterPos(List<double?> pos, List<FrameLandmarks> frames) {
++  final n = pos.length;
++  var i = 0;
++  while (i < n) {
++    if (pos[i] == null) {
++      i++;
++      continue;
++    }
++    var j = i;
++    while (j + 1 < n && pos[j + 1] != null) {
++      j++;
++    }
++    final src = [for (var k = i; k <= j; k++) pos[k]!];
++    final ts = [for (var k = i; k <= j; k++) frames[k].tMs];
++    for (var k = 0; k < src.length; k++) {
++      pos[i + k] = _abSgAt(src, ts, k);
++    }
++    i = j + 1;
++  }
++}
++
++double _abSgAt(List<double> src, List<int> ts, int k) {
++  final idx = <int>[
++    for (var m = 0; m < src.length; m++)
++      if ((ts[m] - ts[k]).abs() <= 55) m
++  ];
++  if (idx.length < 5) {
++    var lo = idx.isEmpty ? k : idx.first;
++    var hi = idx.isEmpty ? k : idx.last;
++    while ((hi - lo + 1) < 5 && (lo > 0 || hi < src.length - 1)) {
++      if (lo > 0) lo--;
++      if ((hi - lo + 1) < 5 && hi < src.length - 1) hi++;
++    }
++    idx
++      ..clear()
++      ..addAll([for (var m = lo; m <= hi; m++) m]);
++  }
++  if (idx.length < 3) return src[k];
++  // Normal equations for y ~ b0 + b1 x + b2 x^2, x in 50 ms units.
++  var s0 = 0.0, s1 = 0.0, s2 = 0.0, s3 = 0.0, s4 = 0.0;
++  var t0 = 0.0, t1 = 0.0, t2 = 0.0;
++  for (final m in idx) {
++    final x = (ts[m] - ts[k]) / 50.0;
++    final y = src[m];
++    final x2 = x * x;
++    s0 += 1;
++    s1 += x;
++    s2 += x2;
++    s3 += x2 * x;
++    s4 += x2 * x2;
++    t0 += y;
++    t1 += x * y;
++    t2 += x2 * y;
++  }
++  // Solve for b0 via Cramer on [[s0,s1,s2],[s1,s2,s3],[s2,s3,s4]].
++  final det = s0 * (s2 * s4 - s3 * s3) -
++      s1 * (s1 * s4 - s3 * s2) +
++      s2 * (s1 * s3 - s2 * s2);
++  if (det.abs() < 1e-12) return src[k];
++  final det0 = t0 * (s2 * s4 - s3 * s3) -
++      s1 * (t1 * s4 - s3 * t2) +
++      s2 * (t1 * s3 - s2 * t2);
++  return det0 / det;
++}

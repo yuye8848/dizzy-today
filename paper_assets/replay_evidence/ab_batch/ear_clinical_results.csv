@@ -1,0 +1,7 @@
+clip,line,masked_frac,base_sigma_h,mask_sigma_h,base_sigma_v,mask_sigma_v,base_fps,mask_fps,base_gate,mask_gate,base_tri,mask_tri,base_beats,mask_beats,base_dir_h,mask_dir_h,base_dir_v,mask_dir_v
+CR-02_VN_leftward_Frontiers2020_V1,live,0.0000,,,,,6.276,6.276,insufficientData,insufficientData,insufficientQuality,insufficientQuality,0,0,,,,
+CR-02_VN_leftward_Frontiers2020_V1,offline,0.0000,,,,,6.276,6.276,insufficientData,insufficientData,insufficientQuality,insufficientQuality,0,0,,,,
+CR-03_VN_right-beating_Mayo2020_mmc1,live,0.0200,,,,,3.154,3.307,insufficientData,insufficientData,insufficientQuality,insufficientQuality,0,0,,,,
+CR-03_VN_right-beating_Mayo2020_mmc1,offline,0.0200,,,,,3.154,3.307,insufficientData,insufficientData,insufficientQuality,insufficientQuality,0,0,,,,
+CR-05_PCBPPV_reversal_NOVEL,live,0.2664,0.04206,,0.04457,,11.612,7.255,lowFps,insufficientData,insufficientQuality,insufficientQuality,4,0,left,,up,
+CR-05_PCBPPV_reversal_NOVEL,offline,0.2664,0.04206,,0.04457,,11.612,7.255,lowFps,insufficientData,insufficientQuality,insufficientQuality,4,0,left,,up,

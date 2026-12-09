@@ -1,0 +1,5749 @@
+{
+  "leg": "leg3_step12",
+  "n": 48,
+  "v3Standard": 10,
+  "v4Standard": 11,
+  "v3StandardTotal": 32,
+  "v3StandardByFreq": {
+    "1.0": {
+      "detectedV3": 5,
+      "detectedV4": 5,
+      "total": 6
+    },
+    "2.0": {
+      "detectedV3": 5,
+      "detectedV4": 5,
+      "total": 10
+    },
+    "3.5": {
+      "detectedV3": 0,
+      "detectedV4": 1,
+      "total": 10
+    },
+    "5.0": {
+      "detectedV3": 0,
+      "detectedV4": 0,
+      "total": 6
+    }
+  },
+  "v3DirectionCorrect": 10,
+  "v4DirectionCorrect": 10,
+  "v3DegradedNys": 2,
+  "v4DegradedNys": 2,
+  "v3DegradedNysTotal": 4,
+  "v3NegativesFp": 0,
+  "v4NegativesFp": 0,
+  "v3NegativesTotal": 9,
+  "v3DegradedFixationFp": 0,
+  "v4DegradedFixationFp": 0,
+  "standardByVariant": {
+    "v3": 10,
+    "v4": 11,
+    "v41off": 11,
+    "v41b1b2": 11,
+    "v41full": 11
+  },
+  "negFpByVariant": {
+    "v3": 0,
+    "v4": 0,
+    "v41off": 0,
+    "v41b1b2": 0,
+    "v41full": 0
+  },
+  "degNysByVariant": {
+    "v3": 2,
+    "v4": 2,
+    "v41off": 2,
+    "v41b1b2": 2,
+    "v41full": 2
+  },
+  "degFixFpByVariant": {
+    "v3": 0,
+    "v4": 0,
+    "v41off": 0,
+    "v41b1b2": 0,
+    "v41full": 0
+  },
+  "dirOkByVariant": {
+    "v3": 10,
+    "v4": 10,
+    "v41off": 10,
+    "v41b1b2": 10,
+    "v41full": 10
+  },
+  "v41OffVsV4Mismatches": 0,
+  "v3BaselineExpected": {
+    "standard": 10,
+    "standardTotal": 32,
+    "degradedNysRaw": 3,
+    "degradedNysTotal": 4,
+    "negativesFp": 0,
+    "direction": 10
+  },
+  "items": [
+    {
+      "id": "bad_codec_fixation",
+      "category": "d",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "bad_codec_nys",
+      "category": "d",
+      "freqHz": 3.5,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 1,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "bad_dark_fixation",
+      "category": "d",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004147375043794018,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.006418585435120744,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004147375043794018,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 15,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.006418585435120744,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004147375043794018,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 15,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.006418585435120744,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004147375043794018,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 15,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.006418585435120744,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004147375043794018,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 15,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.006418585435120744,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "bad_dark_nys",
+      "category": "d",
+      "freqHz": 2.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.030875437566157213,
+          "sigma": 0.004980475121148109,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.006936720706837442,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.030875437566157213,
+          "sigma": 0.004980475121148109,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 16,
+          "dir": "up",
+          "slowV": 0.021646580244915753,
+          "sigma": 0.006936720706837442,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.030875437566157213,
+          "sigma": 0.004980475121148109,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 16,
+          "dir": "up",
+          "slowV": 0.021646580244915753,
+          "sigma": 0.006936720706837442,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "A1"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.030875437566157213,
+          "sigma": 0.004980475121148109,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 16,
+          "dir": "up",
+          "slowV": 0.021646580244915753,
+          "sigma": 0.006936720706837442,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "A1"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.030875437566157213,
+          "sigma": 0.004980475121148109,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 16,
+          "dir": "up",
+          "slowV": 0.021646580244915753,
+          "sigma": 0.006936720706837442,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "A1"
+      }
+    },
+    {
+      "id": "bad_headstrong_fixation",
+      "category": "d",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 17,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 17,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 17,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 17,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "bad_headstrong_nys",
+      "category": "d",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "left",
+          "slowV": 0.03359629289268915,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 16,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "left",
+          "slowV": 0.03359629289268915,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "left",
+          "slowV": 0.03359629289268915,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "left",
+          "slowV": 0.03359629289268915,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "left",
+          "slowV": 0.03359629289268915,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "bad_lowfps_nys",
+      "category": "d",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 0,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 0.6
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_blink_only",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_fixation_bright",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 1,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_fixation_dim",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 1,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_gaze_shift",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_gaze_shift_vertical",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_head_drift",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_head_sway",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 18,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_pursuit_fast",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 23,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.005880806300081154,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.005880806300081154,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.005880806300081154,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.005880806300081154,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.005880806300081154,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "neg_pursuit_slow",
+      "category": "n",
+      "freqHz": 0.0,
+      "truthDir": "",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f1p0_le_s10_a100",
+      "category": "p",
+      "freqHz": 1.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f1p0_le_s20_a100",
+      "category": "p",
+      "freqHz": 1.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 13,
+          "beatsHigh": 15,
+          "dir": "left",
+          "slowV": 0.025003801025674937,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 12,
+          "beatsHigh": 13,
+          "dir": "left",
+          "slowV": 0.023499025906762002,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 12,
+          "beatsHigh": 13,
+          "dir": "left",
+          "slowV": 0.023499025906762002,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 12,
+          "beatsHigh": 13,
+          "dir": "left",
+          "slowV": 0.023499025906762002,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 12,
+          "beatsHigh": 13,
+          "dir": "left",
+          "slowV": 0.023499025906762002,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f1p0_le_s40_a100",
+      "category": "p",
+      "freqHz": 1.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 27,
+          "dir": "left",
+          "slowV": 0.046791258181803325,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046791258181803325,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046791258181803325,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046791258181803325,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046791258181803325,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f1p0_ri_s10_a100",
+      "category": "p",
+      "freqHz": 1.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 14,
+          "dir": "right",
+          "slowV": -0.011534733398850234,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 14,
+          "dir": "right",
+          "slowV": -0.011534733398850234,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 14,
+          "dir": "right",
+          "slowV": -0.011534733398850234,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 14,
+          "dir": "right",
+          "slowV": -0.011534733398850234,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 14,
+          "dir": "right",
+          "slowV": -0.011534733398850234,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f1p0_ri_s20_a100",
+      "category": "p",
+      "freqHz": 1.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 14,
+          "dir": "right",
+          "slowV": -0.031740661842188135,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 13,
+          "dir": "right",
+          "slowV": -0.03308699669741869,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 13,
+          "dir": "right",
+          "slowV": -0.03308699669741869,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 13,
+          "dir": "right",
+          "slowV": -0.03308699669741869,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 13,
+          "dir": "right",
+          "slowV": -0.03308699669741869,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f1p0_ri_s40_a100",
+      "category": "p",
+      "freqHz": 1.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 14,
+          "beatsHigh": 28,
+          "dir": "right",
+          "slowV": -0.04305987360341197,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 18,
+          "dir": "right",
+          "slowV": -0.035636229170888316,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 18,
+          "dir": "right",
+          "slowV": -0.035636229170888316,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 18,
+          "dir": "right",
+          "slowV": -0.035636229170888316,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 18,
+          "dir": "right",
+          "slowV": -0.035636229170888316,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 13,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_le_s10_a100",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_le_s20_a100",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 30,
+          "beatsHigh": 30,
+          "dir": "left",
+          "slowV": 0.027628714901029104,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 30,
+          "beatsHigh": 30,
+          "dir": "left",
+          "slowV": 0.027628714901029104,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 30,
+          "beatsHigh": 30,
+          "dir": "left",
+          "slowV": 0.027628714901029104,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 30,
+          "beatsHigh": 30,
+          "dir": "left",
+          "slowV": 0.027628714901029104,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 30,
+          "beatsHigh": 30,
+          "dir": "left",
+          "slowV": 0.027628714901029104,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "B",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_le_s20_a50",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_le_s40_a100",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 26,
+          "beatsHigh": 29,
+          "dir": "left",
+          "slowV": 0.0548283851053456,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 17,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046832619502339114,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 17,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046832619502339114,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 17,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046832619502339114,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 17,
+          "beatsHigh": 25,
+          "dir": "left",
+          "slowV": 0.046832619502339114,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_le_s40_a50",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 14,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 24,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 24,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 24,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 24,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_ri_s10_a100",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_ri_s20_a100",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.026295432657928327,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 1,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 25,
+          "dir": "right",
+          "slowV": -0.03231112987257441,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 25,
+          "dir": "right",
+          "slowV": -0.03231112987257441,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 25,
+          "dir": "right",
+          "slowV": -0.03231112987257441,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 11,
+          "beatsHigh": 25,
+          "dir": "right",
+          "slowV": -0.03231112987257441,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_ri_s20_a50",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_ri_s40_a100",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 27,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.053019653821331,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 25,
+          "beatsHigh": 28,
+          "dir": "right",
+          "slowV": -0.054408455739060335,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 25,
+          "beatsHigh": 28,
+          "dir": "right",
+          "slowV": -0.054408455739060335,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 25,
+          "beatsHigh": 28,
+          "dir": "right",
+          "slowV": -0.054408455739060335,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 25,
+          "beatsHigh": 28,
+          "dir": "right",
+          "slowV": -0.054408455739060335,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f2p0_ri_s40_a50",
+      "category": "p",
+      "freqHz": 2.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 29,
+          "beatsHigh": 29,
+          "dir": "right",
+          "slowV": -0.027191455073393087,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 21,
+          "dir": "right",
+          "slowV": -0.027134160892901223,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 21,
+          "dir": "right",
+          "slowV": -0.027134160892901223,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 21,
+          "dir": "right",
+          "slowV": -0.027134160892901223,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "suspectedNystagmus",
+          "beats": 4,
+          "beatsHigh": 21,
+          "dir": "right",
+          "slowV": -0.027134160892901223,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "A1",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_le_s10_a100",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 8,
+          "dir": "up",
+          "slowV": 0.02949751500716443,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 8,
+          "dir": "up",
+          "slowV": 0.02949751500716443,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "A1"
+      },
+      "v41b1b2": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 8,
+          "dir": "up",
+          "slowV": 0.02949751500716443,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "A1"
+      },
+      "v41full": {
+        "combined": "suspectedNystagmus",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "suspectedNystagmus",
+          "beats": 3,
+          "beatsHigh": 8,
+          "dir": "up",
+          "slowV": 0.02949751500716443,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "A1"
+      }
+    },
+    {
+      "id": "pos_f3p5_le_s20_a100",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_le_s20_a50",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_le_s40_a100",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 17,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 34,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 34,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 34,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 34,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_le_s40_a50",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_ri_s10_a100",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_ri_s20_a100",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_ri_s20_a50",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_ri_s40_a100",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 15,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 8,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 22,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 22,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 22,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 22,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 12,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f3p5_ri_s40_a50",
+      "category": "p",
+      "freqHz": 3.5,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 5,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 11,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f5p0_le_s10_a100",
+      "category": "p",
+      "freqHz": 5.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 1,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f5p0_le_s20_a100",
+      "category": "p",
+      "freqHz": 5.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f5p0_le_s40_a100",
+      "category": "p",
+      "freqHz": 5.0,
+      "truthDir": "left",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f5p0_ri_s10_a100",
+      "category": "p",
+      "freqHz": 5.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 2,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f5p0_ri_s20_a100",
+      "category": "p",
+      "freqHz": 5.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 3,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 6,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    },
+    {
+      "id": "pos_f5p0_ri_s40_a100",
+      "category": "p",
+      "freqHz": 5.0,
+      "truthDir": "right",
+      "nFrames": 300,
+      "v3": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 4,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 9,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v4": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        }
+      },
+      "v41off": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41b1b2": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      },
+      "v41full": {
+        "combined": "notSeen",
+        "h": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 7,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "v": {
+          "tri": "notSeen",
+          "beats": 0,
+          "beatsHigh": 10,
+          "dir": null,
+          "slowV": null,
+          "sigma": 0.004,
+          "validFrac": 1.0
+        },
+        "chH": "none",
+        "chV": "none"
+      }
+    }
+  ]
+}

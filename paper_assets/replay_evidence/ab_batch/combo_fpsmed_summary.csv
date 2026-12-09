@@ -1,0 +1,5 @@
+metric,value
+neg_displayed_fp,1
+neg_raw_fp,1
+gate_ok_cells,442
+env112_raw_det,75

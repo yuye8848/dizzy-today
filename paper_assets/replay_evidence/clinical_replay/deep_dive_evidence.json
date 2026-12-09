@@ -1,0 +1,77 @@
+{
+ "note": "Phase 3 deep-dive evidence, derived 2026-11-22 from replay_out artifacts (frames CSVs) + a frame-level detection diagnostic run on VPS2 with the same face_landmarker.task model and default options as replay/extract_frames.py.",
+ "cr03_window_analysis": {
+  "gaze_plateaus_h_mean_u": {
+   "0-2s": -0.05,
+   "3-10s": -0.21,
+   "13-16s": 0.17
+  },
+  "within_second_ptp95_u_h": [
+   0.044,
+   0.028,
+   0.102,
+   0.067,
+   0.031,
+   0.061,
+   0.02,
+   0.035,
+   0.035,
+   0.019,
+   0.03,
+   0.156,
+   0.135,
+   0.014,
+   0.026,
+   0.022,
+   0.027
+  ],
+  "within_second_ptp95_u_v": [
+   0.037,
+   0.055,
+   0.051,
+   0.067,
+   0.058,
+   0.035,
+   0.02,
+   0.025,
+   0.021,
+   0.016,
+   0.034,
+   0.067,
+   0.082,
+   0.039,
+   0.026,
+   0.026,
+   0.025
+  ],
+  "windowed_fft": "3 s windows, H and V: peaks inconsistent across windows (0.67-4.33 Hz), peak magnitude ~0.11-0.13 vs second peak ~0.10-0.11 - no dominant rhythm",
+  "conclusion": "within steady gaze plateaus the total within-second variation (ptp95) is 0.016-0.067 u; per-beat excursion bound ~<=0.03 u; large ptp95 values (0.10-0.16 u) occur only in gaze-shift seconds (2s, 11s, 12s)"
+ },
+ "cr05_fragmentation": {
+  "valid_frames": "566/1186 (47.7%)",
+  "valid_runs": 116,
+  "longest_valid_run_frames": 38,
+  "longest_valid_run_s": 1.9,
+  "conclusion": "whole-series ACF/excursion measurement invalid (interpolation across gaps + rotating Frenzel goggles produce artefactual excursions up to 50 u in a naive pass - discarded); only detector outputs are reportable for CR-05"
+ },
+ "cr02_measurement_credibility": "valid fraction 0.305, ACF has no interior peak (best at shortest lag, freq pinned at 6.67 Hz band edge) - series measurement not credible, not reported",
+ "frame_detection_diagnostic": {
+  "method": "single frames from CR-01/02/03/09/15/17/18 run through the desktop Face Landmarker (default options) as (a) full frame, (b) centre 60% crop upscaled, (c) centre 45% crop upscaled (~2.2x zoom)",
+  "results": {
+   "CR-01 t=12s 480x270": "full=0 crop60=0 zoom45=0",
+   "CR-18 t=10s 640x360": "full=0 crop60=0 zoom45=0",
+   "CR-15 t=25s 640x360": "full=0 crop60=0 zoom45=0",
+   "CR-09 t=20s 320x240": "full=0 crop60=0 zoom45=0",
+   "CR-17 t=12s 640x248": "full=0 crop60=0 zoom45=0",
+   "CR-02 t=5s 1280x720": "full=0 crop60=0 zoom45=0 (intermittent across the clip: 30.5% of frames succeed)",
+   "CR-03 t=8s 720x480": "full=1 crop60=0 zoom45=0"
+  },
+  "conclusion": "zooming does not rescue detection - the failure is missing facial context (forehead/chin/jaw) for the face-detection front end, not face scale. CR-03 (complete face) detects at full frame and fails when cropped, confirming the mechanism."
+ },
+ "valid_frame_clusters": {
+  "CR-01": "18 valid frames, all within 3.86-6.11 s",
+  "CR-02": "61 valid frames spread 0.0-9.56 s (intermittent)",
+  "CR-09": "66 valid frames spread 9.55-42.57 s (intermittent)",
+  "CR-18": "2 valid frames at 0.30-0.35 s only"
+ }
+}

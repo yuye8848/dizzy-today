@@ -1,0 +1,19 @@
+{
+ "clip_id": "pos_f2p0_le_s20_a100",
+ "frame_count": 300,
+ "fps_valid": 20.0,
+ "fps_raw": 20.0,
+ "sigma_u_h": 0.004,
+ "sigma_abstained": false,
+ "gate_reason": "ok",
+ "tri_raw": "suspectedNystagmus",
+ "tri_display": "suspectedNystagmus",
+ "tri_h_raw": "suspectedNystagmus",
+ "tri_v_raw": "notSeen",
+ "beats_h": 30,
+ "beats_v": 0,
+ "dir_h": "left",
+ "dir_v": null,
+ "slow_v_h": 0.027629359770664223,
+ "valid_fraction_h": 1.0
+}

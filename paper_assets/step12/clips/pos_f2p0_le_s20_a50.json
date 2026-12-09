@@ -1,0 +1,30 @@
+{
+ "clip_id": "pos_f2p0_le_s20_a50",
+ "category": "positive",
+ "kind": "nystagmus",
+ "duration_s": 15.0,
+ "render_fps": 30,
+ "seed": 1025,
+ "lighting": "bright",
+ "head_motion": "mild",
+ "crf": 23,
+ "freq_hz": 2.0,
+ "direction": "left",
+ "spv_deg_s_nominal": 20,
+ "amp_scale": 0.5,
+ "blinks_s": [
+  10.211,
+  8.29,
+  3.621
+ ],
+ "render_route": "photo_base",
+ "base_photo": {
+  "nasa_id": "s90-38573",
+  "title": "Portrait of Astronaut Frank L. Culbertson",
+  "url": "https://images-assets.nasa.gov/image/s90-38573/s90-38573~orig.jpg",
+  "license": "Public domain (NASA / US Government work)"
+ },
+ "excursion_u": 0.0275,
+ "spv_u_s_realised": 0.0599,
+ "truth_beats": 30
+}

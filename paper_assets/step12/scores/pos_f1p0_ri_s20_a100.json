@@ -1,0 +1,19 @@
+{
+ "clip_id": "pos_f1p0_ri_s20_a100",
+ "frame_count": 300,
+ "fps_valid": 20.0,
+ "fps_raw": 20.0,
+ "sigma_u_h": 0.004,
+ "sigma_abstained": false,
+ "gate_reason": "ok",
+ "tri_raw": "suspectedNystagmus",
+ "tri_display": "suspectedNystagmus",
+ "tri_h_raw": "suspectedNystagmus",
+ "tri_v_raw": "notSeen",
+ "beats_h": 14,
+ "beats_v": 0,
+ "dir_h": "right",
+ "dir_v": null,
+ "slow_v_h": -0.03148296568627444,
+ "valid_fraction_h": 1.0
+}

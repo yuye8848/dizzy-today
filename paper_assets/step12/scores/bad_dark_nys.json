@@ -1,0 +1,19 @@
+{
+ "clip_id": "bad_dark_nys",
+ "frame_count": 300,
+ "fps_valid": 20.0,
+ "fps_raw": 20.0,
+ "sigma_u_h": 0.00498,
+ "sigma_abstained": false,
+ "gate_reason": "ok",
+ "tri_raw": "suspectedNystagmus",
+ "tri_display": "suspectedNystagmus",
+ "tri_h_raw": "suspectedNystagmus",
+ "tri_v_raw": "notSeen",
+ "beats_h": 29,
+ "beats_v": 0,
+ "dir_h": "right",
+ "dir_v": null,
+ "slow_v_h": -0.03087541666666698,
+ "valid_fraction_h": 1.0
+}

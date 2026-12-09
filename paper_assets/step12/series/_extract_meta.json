@@ -1,0 +1,386 @@
+{
+ "bad_codec_fixation": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_codec_fixation"
+ },
+ "bad_codec_nys": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_codec_nys"
+ },
+ "bad_dark_fixation": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_dark_fixation"
+ },
+ "bad_dark_nys": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_dark_nys"
+ },
+ "bad_headstrong_fixation": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_headstrong_fixation"
+ },
+ "bad_headstrong_nys": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_headstrong_nys"
+ },
+ "bad_lowfps_nys": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "bad_lowfps_nys"
+ },
+ "neg_blink_only": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_blink_only"
+ },
+ "neg_fixation_bright": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_fixation_bright"
+ },
+ "neg_fixation_dim": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_fixation_dim"
+ },
+ "neg_gaze_shift": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_gaze_shift"
+ },
+ "neg_gaze_shift_vertical": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_gaze_shift_vertical"
+ },
+ "neg_head_drift": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_head_drift"
+ },
+ "neg_head_sway": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_head_sway"
+ },
+ "neg_pursuit_fast": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_pursuit_fast"
+ },
+ "neg_pursuit_slow": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "neg_pursuit_slow"
+ },
+ "pos_f1p0_le_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f1p0_le_s10_a100"
+ },
+ "pos_f1p0_le_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f1p0_le_s20_a100"
+ },
+ "pos_f1p0_le_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f1p0_le_s40_a100"
+ },
+ "pos_f1p0_ri_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f1p0_ri_s10_a100"
+ },
+ "pos_f1p0_ri_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f1p0_ri_s20_a100"
+ },
+ "pos_f1p0_ri_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f1p0_ri_s40_a100"
+ },
+ "pos_f2p0_le_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_le_s10_a100"
+ },
+ "pos_f2p0_le_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_le_s20_a100"
+ },
+ "pos_f2p0_le_s20_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_le_s20_a50"
+ },
+ "pos_f2p0_le_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_le_s40_a100"
+ },
+ "pos_f2p0_le_s40_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_le_s40_a50"
+ },
+ "pos_f2p0_ri_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_ri_s10_a100"
+ },
+ "pos_f2p0_ri_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_ri_s20_a100"
+ },
+ "pos_f2p0_ri_s20_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_ri_s20_a50"
+ },
+ "pos_f2p0_ri_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_ri_s40_a100"
+ },
+ "pos_f2p0_ri_s40_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f2p0_ri_s40_a50"
+ },
+ "pos_f3p5_le_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_le_s10_a100"
+ },
+ "pos_f3p5_le_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_le_s20_a100"
+ },
+ "pos_f3p5_le_s20_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_le_s20_a50"
+ },
+ "pos_f3p5_le_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_le_s40_a100"
+ },
+ "pos_f3p5_le_s40_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_le_s40_a50"
+ },
+ "pos_f3p5_ri_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_ri_s10_a100"
+ },
+ "pos_f3p5_ri_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_ri_s20_a100"
+ },
+ "pos_f3p5_ri_s20_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_ri_s20_a50"
+ },
+ "pos_f3p5_ri_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_ri_s40_a100"
+ },
+ "pos_f3p5_ri_s40_a50": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f3p5_ri_s40_a50"
+ },
+ "pos_f5p0_le_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f5p0_le_s10_a100"
+ },
+ "pos_f5p0_le_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f5p0_le_s20_a100"
+ },
+ "pos_f5p0_le_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f5p0_le_s40_a100"
+ },
+ "pos_f5p0_ri_s10_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f5p0_ri_s10_a100"
+ },
+ "pos_f5p0_ri_s20_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f5p0_ri_s20_a100"
+ },
+ "pos_f5p0_ri_s40_a100": {
+  "sampled": 300,
+  "found": 300,
+  "found_rate": 1.0,
+  "duration_ms": 15000,
+  "sample_fps": 20.0,
+  "clip_id": "pos_f5p0_ri_s40_a100"
+ }
+}
