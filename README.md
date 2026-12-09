@@ -61,8 +61,8 @@ git for-each-ref refs/tags/v4.1d-promoted-paper-freeze --format='%(contents)'
   detection on 13 recordings; clinical sensitivity is not estimable
   from this material. Polanco case: 1/2.
 
-Every number traces to a frozen result file; Supplementary Table S4
-(`paper_assets/Supplementary_Table_S4.md`) maps each reported result
+Every number traces to a frozen result file; Supplementary Table S1
+(`paper_assets/Supplementary_Table_S1.md`) maps each reported result
 to its code version and data file.
 
 ## Paper assets
@@ -76,7 +76,7 @@ statement are under `paper_assets/`:
 | `paper_assets/step12/` | The step-12 validation assets: 48 synthetic clips with generation descriptors and ground-truth series, archived frame extractions, per-clip scores, generation/scoring code, the step-12 report and the result tallies. |
 | `paper_assets/replay_toolkit/` | The offline isomorphic replay toolkit: frame extraction, the Dart replay harness, the driver script and the comparison tools. |
 | `paper_assets/replay_evidence/` | The replay evidence bundle: the step-12 replay comparison, the A/B batch evidence, the clinical-panel replay outputs (verdict-level results and summary tables only), and the reproduced device sidecars. |
-| `paper_assets/Supplementary_Table_S4.md` | The data provenance table: frozen version timeline, and the mapping of reported results to code versions and data files. |
+| `paper_assets/Supplementary_Table_S1.md` | The data provenance table: frozen version timeline, and the mapping of reported results to code versions and data files. |
 | `paper_assets/DATA_DICTIONARY.md` | Field-by-field dictionary for the sidecar, audit-grid and step-12 schemas. |
 
 ## Data and material boundaries

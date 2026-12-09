@@ -11,7 +11,7 @@ Prepared for public release together with the manuscript submission
 - Frozen paper assets added under `paper_assets/` (audit grid,
   step-12 validation assets, replay toolkit, replay evidence bundle).
 - `FREEZE_MANIFEST_v4.1d.md` added at the repository root;
-  Supplementary Table S4 (data provenance) and the data dictionary
+  Supplementary Table S1 (data provenance) and the data dictionary
   added under `paper_assets/`.
 - This curated README and changelog; Apache-2.0 `LICENSE`;
   `RELEASE_BUILD_NOTE.md` recording the release-build decision.

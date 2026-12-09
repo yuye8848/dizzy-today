@@ -1,4 +1,4 @@
-**Supplementary Table S4. Frozen version timeline of the detector, capture layer and build.**
+**Supplementary Table S1. Frozen version timeline of the detector, capture layer and build.**
 
 | Component | Freeze | Role |
 |---|---|---|
@@ -12,7 +12,7 @@
 | App freeze tag `v1.0-freeze` | build 39, commit `a3e72f5`, 2026-11-26 | Frozen build |
 | Build environment | Flutter 3.47.9; `pubspec.lock` in the repository | Build toolchain |
 
-**Supplementary Table S4 (continued). Mapping of reported results to code version and data file.**
+**Supplementary Table S1 (continued). Mapping of reported results to code version and data file.**
 
 | Reported result | Code version | Data file |
 |---|---|---|
